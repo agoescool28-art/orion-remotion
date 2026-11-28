@@ -31,7 +31,7 @@ const VisualMotif: React.FC<{ scene: V7Scene; frame: number }> = ({ scene, frame
     </svg>;
   }
   if (scene.kind === "definition") return <svg viewBox="0 0 900 520" width="100%" height="100%">
-    {[90,620].map((x,i)=><g key={x} transform={`translate(${x} 130)`}><path d="M0 90 L95 20 L190 90" {...common}/><rect x="18" y="88" width="154" height="125" fill="#20352B" stroke={scene.accent} strokeWidth="4"/><rect x="78" y="145" width="34" height="68" fill={scene.accent}/></g>)}
+    {[90,620].map((x)=><g key={x} transform={`translate(${x} 130)`}><path d="M0 90 L95 20 L190 90" {...common}/><rect x="18" y="88" width="154" height="125" fill="#20352B" stroke={scene.accent} strokeWidth="4"/><rect x="78" y="145" width="34" height="68" fill={scene.accent}/></g>)}
     <path d="M290 260 C380 145 520 145 610 260" {...common} strokeDasharray="12 12" strokeDashoffset={-frame*3}/><circle cx="450" cy="245" r={75*pulse} fill="#1B3026" stroke={scene.accent} strokeWidth="5"/><text x="450" y="235" textAnchor="middle" fill={PAPER} fontSize="29" fontWeight="bold">HAK</text><text x="450" y="275" textAnchor="middle" fill={scene.accent} fontSize="22">↔</text>
   </svg>;
   if (scene.kind === "scripture") return <svg viewBox="0 0 900 520" width="100%" height="100%">

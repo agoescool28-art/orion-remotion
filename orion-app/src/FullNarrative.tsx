@@ -61,7 +61,7 @@ const ChapterVisual: React.FC<{
   frame: number;
   duration: number;
   accent: string;
-}> = ({ index, frame, duration, accent }) => {
+}> = ({ index, frame, accent }) => {
   const { fps } = useVideoConfig();
 
   const p = progress(frame, 8, duration * 0.82);
