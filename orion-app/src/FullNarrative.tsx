@@ -61,7 +61,7 @@ const ChapterVisual: React.FC<{
   frame: number;
   duration: number;
   accent: string;
-}> = ({ index, frame, accent }) => {
+}> = ({ index, frame,duration, accent }) => {
   const { fps } = useVideoConfig();
 
   const p = progress(frame, 8, duration * 0.82);
@@ -1233,7 +1233,7 @@ const CinematicMotionLayer: React.FC<{
   frame: number;
   duration: number;
   accent: string;
-}> = ({ index, frame, accent }) => {
+}> = ({ index, frame, duration, accent }) => {
   const reveal = interpolate(frame, [0, 35], [0, 1], clamp);
   const pulse = 0.5 + Math.sin(frame * 0.055) * 0.18;
   const sweep = ((frame * 2.2 + index * 137) % 1200) - 300;
