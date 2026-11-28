@@ -1233,7 +1233,7 @@ const CinematicMotionLayer: React.FC<{
   frame: number;
   duration: number;
   accent: string;
-}> = ({ index, frame, duration, accent }) => {
+}> = ({ index, frame, accent }) => {
   const reveal = interpolate(frame, [0, 35], [0, 1], clamp);
   const pulse = 0.5 + Math.sin(frame * 0.055) * 0.18;
   const sweep = ((frame * 2.2 + index * 137) % 1200) - 300;
