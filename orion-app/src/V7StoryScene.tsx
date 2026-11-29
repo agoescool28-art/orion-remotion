@@ -11,82 +11,155 @@ import {
 } from "remotion";
 import type { V7Scene } from "./v7Project";
 
-const PAPER = "#F4F0E7";
-const MUTED = "#D5D8D0";
+const PAPER = "#F7F1E5";
+const INK = "#18352E";
+const MUTED = "#D6D9CF";
 const clamp = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
 
-const VisualMotif: React.FC<{ scene: V7Scene; frame: number }> = ({ scene, frame }) => {
-  const pulse = 1 + Math.sin(frame / 10) * 0.025;
-  const line = interpolate(frame, [0, 22], [0, 1], clamp);
-  const common = { fill: "none", stroke: scene.accent, strokeWidth: 7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+type DioramaProps = { scene: V7Scene; frame: number; progress: number };
 
-  if (scene.kind === "neighborhood" || scene.kind === "closing") {
-    return <svg viewBox="0 0 900 520" width="100%" height="100%">
-      <path d="M0 420 Q220 365 450 420 T900 410 V520 H0Z" fill="#17241D" opacity=".8" />
-      {[80,360,650].map((x,i)=><g key={x} transform={`translate(${x} ${150 + (i%2)*35}) scale(${pulse})`}>
-        <path d="M0 105 L95 25 L190 105" {...common}/><rect x="18" y="103" width="154" height="128" rx="6" fill="#20352B" stroke={scene.accent} strokeWidth="4"/><rect x="75" y="155" width="38" height="76" fill={scene.accent} opacity=".75"/><rect x="35" y="130" width="28" height="30" fill={scene.accent} opacity=".5"/><rect x="127" y="130" width="28" height="30" fill={scene.accent} opacity=".5"/>
-      </g>)}
-      <path d="M110 430 Q450 340 790 430" {...common} strokeDasharray="12 16" strokeDashoffset={-frame*2} opacity={line}/>
-      {scene.kind === "closing" && <text x="450" y="500" textAnchor="middle" fill={scene.accent} fontSize="25" fontWeight="bold" letterSpacing="4">MULAI DARI RUMAH SENDIRI</text>}
-    </svg>;
-  }
-  if (scene.kind === "definition") return <svg viewBox="0 0 900 520" width="100%" height="100%">
-    {[90,620].map((x)=><g key={x} transform={`translate(${x} 130)`}><path d="M0 90 L95 20 L190 90" {...common}/><rect x="18" y="88" width="154" height="125" fill="#20352B" stroke={scene.accent} strokeWidth="4"/><rect x="78" y="145" width="34" height="68" fill={scene.accent}/></g>)}
-    <path d="M290 260 C380 145 520 145 610 260" {...common} strokeDasharray="12 12" strokeDashoffset={-frame*3}/><circle cx="450" cy="245" r={75*pulse} fill="#1B3026" stroke={scene.accent} strokeWidth="5"/><text x="450" y="235" textAnchor="middle" fill={PAPER} fontSize="29" fontWeight="bold">HAK</text><text x="450" y="275" textAnchor="middle" fill={scene.accent} fontSize="22">↔</text>
-  </svg>;
-  if (scene.kind === "scripture") return <svg viewBox="0 0 900 520" width="100%" height="100%">
-    <path d="M180 130 Q310 80 450 145 Q590 80 720 130 V390 Q590 340 450 405 Q310 340 180 390Z" fill="#F1E8D5" stroke={scene.accent} strokeWidth="7"/><path d="M450 145 V405" stroke="#B9A98A" strokeWidth="4"/><path d="M225 190 Q325 160 410 190 M490 190 Q575 160 675 190 M225 235 Q325 205 410 235 M490 235 Q575 205 675 235" stroke="#8B8B75" strokeWidth="5" fill="none" opacity=".55"/><text x="450" y="310" textAnchor="middle" fill="#26352E" fontSize="31" fontWeight="bold">QS. AN-NISA: 36</text><text x="450" y="355" textAnchor="middle" fill="#526055" fontSize="21">RUJUKAN AYAT DITAMBAHKAN MANUAL</text>
-  </svg>;
-  if (scene.kind === "speech") return <svg viewBox="0 0 900 520" width="100%" height="100%">
-    <path d="M120 130 Q120 80 180 80 H520 Q580 80 580 140 V260 Q580 320 520 320 H300 L220 390 V320 H180 Q120 320 120 260Z" fill="#20352B" stroke={scene.accent} strokeWidth="6"/><text x="350" y="190" textAnchor="middle" fill={PAPER} fontSize="37" fontWeight="bold">JAGA LISAN</text><text x="350" y="245" textAnchor="middle" fill={scene.accent} fontSize="31" fontWeight="bold">JAGA KETENANGAN</text><path d="M650 135 L790 285 M790 135 L650 285" stroke={scene.accent} strokeWidth="13" strokeLinecap="round" opacity={line}/>
-  </svg>;
-  if (scene.kind === "help" || scene.kind === "kindness") return <svg viewBox="0 0 900 520" width="100%" height="100%">
-    {[270,620].map((x,i)=><g key={x} transform={`translate(${x} ${190 + Math.sin(frame/9+i)*6})`}><circle cx="0" cy="0" r="66" fill={i===0?"#D9B28A":"#C58F72"}/><path d="M-100 245 Q-85 95 0 95 Q85 95 100 245Z" fill={i===0?"#4D7563":"#B8A68A"}/></g>)}
-    <path d="M370 325 Q450 245 520 325" {...common}/><rect x="390" y="290" width="120" height="90" rx="18" fill={scene.accent} transform={`translate(0 ${Math.sin(frame/8)*5})`}/><path d="M450 315 C415 285 390 340 450 365 C510 340 485 285 450 315Z" fill="#F4F0E7"/>
-  </svg>;
-  if (scene.kind === "privacy") return <svg viewBox="0 0 900 520" width="100%" height="100%">
-    <rect x="300" y="80" width="300" height="360" rx="30" fill="#20352B" stroke={scene.accent} strokeWidth="6"/><rect x="355" y="250" width="190" height="145" rx="18" fill={scene.accent}/><path d="M390 250 V205 Q390 135 450 135 Q510 135 510 205 V250" stroke={PAPER} strokeWidth="18" fill="none" strokeLinecap="round"/><circle cx="450" cy="310" r="17" fill="#20352B"/><path d="M450 325 V360" stroke="#20352B" strokeWidth="12" strokeLinecap="round"/><circle cx="450" cy="260" r={170*pulse} fill="none" stroke={scene.accent} strokeWidth="3" opacity=".4"/>
-  </svg>;
-  if (scene.kind === "safety") return <svg viewBox="0 0 900 520" width="100%" height="100%">
-    <path d="M450 45 L690 135 V290 Q665 425 450 490 Q235 425 210 290 V135Z" fill="#20352B" stroke={scene.accent} strokeWidth="9"/><path d="M340 265 L420 345 L570 190" fill="none" stroke={scene.accent} strokeWidth="24" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="400" strokeDashoffset={interpolate(frame,[5,35],[400,0],clamp)}/>
-  </svg>;
-  return <svg viewBox="0 0 900 520" width="100%" height="100%">
-    {Array.from({length:5},(_,i)=><g key={i} transform={`translate(${80+i*175} ${170+Math.sin(frame/10+i)*7})`}><circle cx="0" cy="0" r="48" fill={["#D9B28A","#C58F72","#A9B9A2","#D8C7A5","#B5A1C9"][i]}/><path d="M-72 185 Q-60 65 0 65 Q60 65 72 185Z" fill={["#4D7563","#6D7898","#927A9B","#B18B5C","#667D85"][i]}/></g>)}
-    <path d="M90 410 Q450 330 810 410" {...common} strokeDasharray="10 14" strokeDashoffset={-frame*2}/>
-  </svg>;
+const House: React.FC<{ x: number; y: number; scale?: number; accent: string; delay?: number }> = ({ x, y, scale = 1, accent, delay = 0 }) => (
+  <g transform={`translate(${x} ${y}) scale(${scale})`}>
+    <ellipse cx="0" cy="178" rx="112" ry="22" fill="#10251F" opacity=".2" />
+    <path d="M-100 45 L0 -35 L100 45 L100 145 L-100 145Z" fill="#E8D8BA" stroke="#A88D68" strokeWidth="5" />
+    <path d="M-116 48 L0 -48 L116 48 L95 60 L0 -18 L-95 60Z" fill={accent} stroke="#F7E5C4" strokeWidth="5" />
+    <path d="M-100 47 L0 -34 L100 47" fill="none" stroke="#FFF0D4" strokeWidth="7" />
+    <rect x="-25" y="75" width="50" height="70" rx="4" fill="#765B43" />
+    <circle cx="12" cy="111" r="4" fill="#F7D58B" />
+    <rect x="-78" y="70" width="34" height="38" rx="3" fill="#8FC6C0" stroke="#F9EBD3" strokeWidth="5" />
+    <rect x="44" y="70" width="34" height="38" rx="3" fill="#8FC6C0" stroke="#F9EBD3" strokeWidth="5" />
+    <path d="M-100 145 L100 145 L122 165 L-80 165Z" fill="#B69A75" />
+  </g>
+);
+
+const Tree: React.FC<{ x: number; y: number; scale?: number; sway: number }> = ({ x, y, scale = 1, sway }) => (
+  <g transform={`translate(${x} ${y}) scale(${scale})`}>
+    <path d="M0 15 L-8 142 L18 142 L10 15Z" fill="#79583B" />
+    <g transform={`rotate(${sway} 5 35)`}>
+      <circle cx="-32" cy="5" r="48" fill="#477B59" />
+      <circle cx="20" cy="-22" r="54" fill="#5C9366" />
+      <circle cx="48" cy="23" r="42" fill="#3E704F" />
+      <circle cx="-8" cy="-45" r="27" fill="#82A96F" opacity=".8" />
+    </g>
+  </g>
+);
+
+const Person: React.FC<{ x: number; y: number; color: string; skin?: string; phase: number; scale?: number; arm?: "wave" | "offer" | "rest" }> = ({ x, y, color, skin = "#D9A27D", phase, scale = 1, arm = "rest" }) => {
+  const lift = Math.sin(phase / 8) * 3;
+  return (
+    <g transform={`translate(${x} ${y + lift}) scale(${scale})`}>
+      <ellipse cx="0" cy="116" rx="35" ry="9" fill="#10251F" opacity=".2" />
+      <circle cx="0" cy="0" r="24" fill={skin} />
+      <path d="M-25 -4 Q-22 -36 5 -31 Q28 -26 25 -3 Q8 -17 -8 -13Z" fill="#47392F" />
+      <path d="M-33 88 Q-30 29 0 29 Q30 29 33 88Z" fill={color} />
+      <path d="M-22 82 L-28 112 M22 82 L28 112" stroke="#57493B" strokeWidth="9" strokeLinecap="round" />
+      {arm === "wave" ? <path d="M24 47 Q52 34 42 5" stroke={skin} strokeWidth="10" fill="none" strokeLinecap="round" /> : null}
+      {arm === "offer" ? <path d="M22 50 Q48 65 61 53" stroke={skin} strokeWidth="10" fill="none" strokeLinecap="round" /> : null}
+    </g>
+  );
+};
+
+const MiniatureDiorama: React.FC<DioramaProps> = ({ scene, frame, progress }) => {
+  const sway = Math.sin(frame / 13) * 2.5;
+  const roadShift = (frame * 1.4) % 38;
+  const accent = scene.accent;
+  const sceneIndex: Record<string, number> = { neighborhood: 0, definition: 1, scripture: 2, speech: 3, help: 4, privacy: 5, safety: 6, kindness: 7, respect: 8, closing: 9 };
+  const type = scene.kind;
+  return (
+    <svg viewBox="0 0 900 900" width="100%" height="100%" role="img" aria-label={`Diorama ${scene.chapter}`}>
+      <defs>
+        <linearGradient id="sky-v73" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8DC4C4"/><stop offset="1" stopColor="#EBD8B5"/></linearGradient>
+        <linearGradient id="base-v73" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F2D8A8"/><stop offset="1" stopColor="#B88C5C"/></linearGradient>
+        <filter id="shadow-v73" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="13"/></filter>
+      </defs>
+      <ellipse cx="450" cy="790" rx="380" ry="55" fill="#071A16" opacity=".25" filter="url(#shadow-v73)" />
+      <path d="M0 0 H900 V535 Q450 655 0 535Z" fill="url(#sky-v73)" />
+      <circle cx="735" cy="135" r="62" fill="#FFF1C6" opacity=".8" />
+      <path d="M0 420 Q180 300 360 420 T720 400 T1000 420 V650 H0Z" fill="#8FAF83" />
+      <path d="M0 500 Q220 390 430 505 T900 490 V690 H0Z" fill="#638D6A" />
+      <g opacity=".9"><Tree x={105} y={300} scale={1.05} sway={sway}/><Tree x={790} y={310} scale={.9} sway={-sway}/></g>
+      <path d="M0 560 Q450 475 900 560 V715 Q450 810 0 715Z" fill="#D5C29E" />
+      <path d="M-20 615 Q450 530 920 615 L920 720 Q450 805 -20 720Z" fill="#6D7C72" />
+      <path d="M-10 658 Q450 575 910 658" fill="none" stroke="#F5E8C8" strokeWidth="8" strokeDasharray="30 24" strokeDashoffset={-roadShift} opacity=".9" />
+      <g transform={`translate(0 ${Math.sin(frame / 17) * 5})`}>
+        <House x={230} y={395} scale={.78} accent="#C57D4B" />
+        <House x={670} y={385} scale={.84} accent="#D49B56" />
+        {type === "definition" || type === "neighborhood" || type === "closing" ? <House x={450} y={335} scale={1.03} accent="#B96F4B" /> : null}
+      </g>
+      {type === "scripture" ? (
+        <g transform={`translate(450 ${360 - Math.sin(frame / 9) * 8})`}>
+          <path d="M-160 -90 Q-65 -125 0 -70 Q65 -125 160 -90 V115 Q65 80 0 125 Q-65 80 -160 115Z" fill="#FFF1D6" stroke="#B58A4E" strokeWidth="8" />
+          <path d="M0 -70 V125" stroke="#C6A979" strokeWidth="6" />
+          {[0,1,2].map(i=><g key={i} stroke="#B5A58A" strokeWidth="5" opacity=".65"><path d={`M-125 ${-28+i*40} Q-65 ${-45+i*40} -25 ${-28+i*40}`} /><path d={`M25 ${-28+i*40} Q65 ${-45+i*40} 125 ${-28+i*40}`} /></g>)}
+          <text x="0" y="65" textAnchor="middle" fill={INK} fontSize="24" fontWeight="800">QS. AN-NISA: 36</text>
+        </g>
+      ) : null}
+      {type === "privacy" ? (
+        <g transform="translate(450 380)">
+          <rect x="-94" y="-125" width="188" height="240" rx="15" fill="#31564A" stroke="#E7D5B5" strokeWidth="9" />
+          <path d="M-60 -35 V-75 Q-60 -125 0 -125 Q60 -125 60 -75 V-35" fill="none" stroke="#F6E8CE" strokeWidth="15" strokeLinecap="round" />
+          <rect x="-63" y="-40" width="126" height="105" rx="15" fill="#8CB5B2" /><circle cx="0" cy="5" r="13" fill={INK}/>
+        </g>
+      ) : null}
+      {type === "safety" ? (
+        <g transform={`translate(450 350) scale(${1 + Math.sin(frame/10)*.025})`}>
+          <path d="M0 -160 L135 -105 V5 Q120 120 0 170 Q-120 120 -135 5 V-105Z" fill="#31564A" stroke="#A8D5C2" strokeWidth="11" />
+          <path d="M-60 0 L-12 50 L75 -50" fill="none" stroke="#A8D5C2" strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      ) : null}
+      {(type === "help" || type === "kindness" || type === "respect" || type === "speech" || type === "neighborhood" || type === "closing" || type === "definition") ? (
+        <g>
+          <Person x={type === "respect" ? 285 : 365} y={type === "respect" ? 430 : 465} color="#4E806D" phase={frame} arm={type === "help" || type === "kindness" ? "offer" : "wave"} scale={1.05}/>
+          <Person x={type === "respect" ? 450 : 535} y={type === "respect" ? 430 : 465} color="#C58B5C" phase={frame + 9} arm="wave" scale={1.05}/>
+          {type === "respect" ? <><Person x={165} y={438} color="#777FA2" phase={frame+4} scale={.88}/><Person x={625} y={438} color="#A48CB4" phase={frame+12} scale={.88}/><Person x={735} y={438} color="#5E8290" phase={frame+7} scale={.88}/></> : null}
+          {type === "help" || type === "kindness" ? <g transform={`translate(450 ${500 + Math.sin(frame/8)*5})`}><rect x="-35" y="-22" width="70" height="42" rx="10" fill="#E9B85F" stroke="#FFF0D4" strokeWidth="4"/><path d="M-18 -1 Q-10 -18 0 -4 Q10 -18 18 -1 Q15 15 0 21 Q-15 15 -18 -1Z" fill="#FFF4D9"/></g> : null}
+        </g>
+      ) : null}
+      {type === "speech" ? <g transform={`translate(450 ${275 + Math.sin(frame/8)*5})`}><path d="M-190 -65 Q-190 -110 -145 -110 H145 Q190 -110 190 -65 V35 Q190 80 145 80 H-55 L-115 130 V80 H-145 Q-190 80 -190 35Z" fill="#24483D" stroke={accent} strokeWidth="8"/><text x="0" y="-5" fill={PAPER} fontSize="34" fontWeight="900" textAnchor="middle">JAGA LISAN</text><text x="0" y="38" fill={accent} fontSize="25" fontWeight="800" textAnchor="middle">JAGA KETENANGAN</text></g> : null}
+      {type === "neighborhood" || type === "closing" || type === "definition" ? <path d="M160 550 Q450 475 740 550" fill="none" stroke={accent} strokeWidth="7" strokeDasharray="14 14" strokeDashoffset={-frame*2} /> : null}
+      <g transform={`translate(0 ${interpolate(progress,[0,1],[28,0])})`}>
+        <path d="M55 690 Q450 620 845 690 L815 795 Q450 875 85 795Z" fill="url(#base-v73)" stroke="#F8E5BE" strokeWidth="8" />
+        <path d="M85 790 Q450 865 815 790 L805 830 Q450 910 95 830Z" fill="#9A704C" />
+        <path d="M95 830 Q450 910 805 830" fill="none" stroke="#F4D48F" strokeWidth="12" opacity=".9" />
+        <path d="M135 720 Q450 665 765 720" fill="none" stroke="#FFF0CC" strokeWidth="5" opacity=".8" />
+      </g>
+      <g fill="#F5D99B"><circle cx="150" cy="725" r="7"/><circle cx="750" cy="725" r="7"/><circle cx="220" cy="770" r="5"/><circle cx="680" cy="770" r="5"/></g>
+      <text x="450" y="865" textAnchor="middle" fill="#FFF0D0" fontSize="17" letterSpacing="5" fontWeight="800">ORION • MINIATURE STORY WORLD • {String(sceneIndex[type] + 1).padStart(2,"0")}</text>
+    </svg>
+  );
 };
 
 export const V7StoryScene: React.FC<{ scene: V7Scene; index: number }> = ({ scene, index }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
-  const enter = spring({ frame, fps, config: { damping: 16, stiffness: 105, mass: .65 } });
-  const titleY = interpolate(enter, [0, 1], [75, 0]);
+  const enter = spring({ frame, fps, config: { damping: 17, stiffness: 90, mass: 0.8 } });
   const progress = interpolate(frame, [0, durationInFrames], [0, 1], { ...clamp, easing: Easing.inOut(Easing.quad) });
-  const cameraScale = interpolate(frame, [0, durationInFrames], [1.04, 1.14], clamp);
+  const cameraScale = interpolate(frame, [0, durationInFrames], [1.02, 1.12], clamp);
+  const cameraX = interpolate(frame, [0, durationInFrames], [12, -12], clamp);
+  const cameraY = interpolate(frame, [0, durationInFrames], [8, -14], clamp);
   const fadeOut = interpolate(frame, [durationInFrames - 12, durationInFrames], [1, 0], clamp);
-  const words = scene.title.split(" ");
+  const titleWords = scene.title.split(" ");
+  const titleY = interpolate(enter, [0, 1], [54, 0]);
+  const highlight = (word: string) => scene.emphasis.some((emphasis) => word.includes(emphasis));
 
-  return <AbsoluteFill style={{ background: "#101A15", color: PAPER, overflow: "hidden", opacity: fadeOut, fontFamily: "Arial, Helvetica, sans-serif" }}>
-    <AbsoluteFill style={{ transform: `scale(${cameraScale})` }}>
-      <Img src={staticFile(scene.imageSrc)} style={{ width: "100%", height: "100%", objectFit: "cover", opacity: .48 }} />
-    </AbsoluteFill>
-    <AbsoluteFill style={{ background: "linear-gradient(180deg,rgba(10,18,14,.78) 0%,rgba(10,18,14,.24) 35%,rgba(10,18,14,.78) 65%,#0D1511 100%)" }} />
-    <AbsoluteFill style={{ opacity: .10, backgroundImage: "linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px)", backgroundSize: "70px 70px" }} />
-
-    <div style={{ position: "absolute", left: 72, right: 72, top: 72, display: "flex", justifyContent: "space-between", fontSize: 16, letterSpacing: 4, color: MUTED, fontWeight: 800 }}><span>ORION / STORYTELLING V7.2</span><span>{String(index + 1).padStart(2, "0")} / 10</span></div>
-    <div style={{ position: "absolute", left: 72, right: 72, top: 130, height: 4, background: "#FFFFFF30" }}><div style={{ height: "100%", width: `${progress * 100}%`, background: scene.accent, boxShadow: `0 0 18px ${scene.accent}` }} /></div>
-
-    <div style={{ position: "absolute", left: 40, right: 40, top: 245, height: 600, filter: "drop-shadow(0 25px 35px #0009)" }}><VisualMotif scene={scene} frame={frame} /></div>
-
-    <div style={{ position: "absolute", left: 82, right: 82, top: 930, transform: `translateY(${titleY}px)` }}>
-      <div style={{ color: scene.accent, fontSize: 20, fontWeight: 800, letterSpacing: 5, marginBottom: 22 }}>{scene.chapter}</div>
-      <div style={{ fontSize: words.length > 4 ? 61 : 76, lineHeight: .98, fontWeight: 900, letterSpacing: -2.8, textTransform: "uppercase" }}>
-        {words.map((word, i) => <span key={`${word}-${i}`} style={{ display: "inline-block", marginRight: ".18em", opacity: interpolate(frame, [i * 3, i * 3 + 8], [0, 1], clamp), transform: `translateY(${interpolate(frame, [i * 3, i * 3 + 8], [28, 0], clamp)}px)`, color: scene.emphasis.some(e => word.includes(e)) ? scene.accent : PAPER }}>{word}</span>)}
+  return (
+    <AbsoluteFill style={{ background: "#142B25", color: PAPER, overflow: "hidden", opacity: fadeOut, fontFamily: "Arial, Helvetica, sans-serif" }}>
+      <AbsoluteFill style={{ opacity: 0.2 }}><Img src={staticFile(scene.imageSrc)} style={{ width: "100%", height: "100%", objectFit: "cover", filter: "blur(3px)" }} /></AbsoluteFill>
+      <AbsoluteFill style={{ background: "linear-gradient(180deg,rgba(13,32,27,.2),rgba(13,32,27,.72) 64%,#10231E 100%)" }} />
+      <div style={{ position: "absolute", left: 62, right: 62, top: 58, display: "flex", justifyContent: "space-between", fontSize: 16, letterSpacing: 4, color: MUTED, fontWeight: 800 }}><span>ORION / DIORAMA STORYTELLING V7.3</span><span>{String(index + 1).padStart(2, "0")} / 10</span></div>
+      <div style={{ position: "absolute", left: 62, right: 62, top: 105, height: 4, background: "#FFFFFF35", borderRadius: 8 }}><div style={{ height: "100%", width: `${progress * 100}%`, background: scene.accent, boxShadow: `0 0 18px ${scene.accent}`, borderRadius: 8 }} /></div>
+      <div style={{ position: "absolute", left: -30, right: -30, top: 170, height: 1050, transform: `translate(${cameraX}px,${cameraY}px) scale(${cameraScale})`, transformOrigin: "50% 45%", filter: "drop-shadow(0 38px 38px #0008)" }}>
+        <MiniatureDiorama scene={scene} frame={frame} progress={progress} />
       </div>
-      <div style={{ marginTop: 30, width: 100, height: 5, background: scene.accent, transform: `scaleX(${progress})`, transformOrigin: "left" }} />
-      <div style={{ marginTop: 28, fontSize: 29, lineHeight: 1.38, color: "#E2E3DC", maxWidth: 900 }}>{scene.subtitle}</div>
-    </div>
-
-    <div style={{ position: "absolute", left: 82, right: 82, bottom: 92, display: "flex", justifyContent: "space-between", alignItems: "center", color: MUTED, fontSize: 15, letterSpacing: 3 }}><span>ADAB • KEPEDULIAN • KERUKUNAN</span><span style={{ color: scene.accent }}>ORION V7.2</span></div>
-  </AbsoluteFill>;
+      <div style={{ position: "absolute", left: 78, right: 78, top: 1260, transform: `translateY(${titleY}px)` }}>
+        <div style={{ color: scene.accent, fontSize: 19, fontWeight: 900, letterSpacing: 5, marginBottom: 20 }}>{scene.chapter}</div>
+        <div style={{ fontSize: titleWords.length > 4 ? 54 : 65, lineHeight: 1.02, fontWeight: 900, letterSpacing: -2.2, textTransform: "uppercase" }}>
+          {titleWords.map((word, i) => <span key={`${word}-${i}`} style={{ display: "inline-block", marginRight: ".18em", opacity: interpolate(frame, [i * 3, i * 3 + 9], [0, 1], clamp), transform: `translateY(${interpolate(frame, [i * 3, i * 3 + 9], [25, 0], clamp)}px)`, color: highlight(word) ? scene.accent : PAPER }}>{word}</span>)}
+        </div>
+        <div style={{ marginTop: 25, width: 105, height: 5, background: scene.accent, transform: `scaleX(${progress})`, transformOrigin: "left" }} />
+        <div style={{ marginTop: 24, fontSize: 27, lineHeight: 1.35, color: "#E6E7DE", maxWidth: 900 }}>{scene.subtitle}</div>
+      </div>
+      <div style={{ position: "absolute", left: 78, right: 78, bottom: 68, display: "flex", justifyContent: "space-between", alignItems: "center", color: MUTED, fontSize: 14, letterSpacing: 3 }}><span>ADAB • KEPEDULIAN • KERUKUNAN</span><span style={{ color: scene.accent }}>ORION V7.3</span></div>
+    </AbsoluteFill>
+  );
 };
