@@ -1,0 +1,53 @@
+
+name: ORION V7 - Adab Bertetangga Render
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-v7:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: orion-app
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+          cache: npm
+          cache-dependency-path: orion-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check source
+        run: npm run lint
+
+      - name: Ensure Remotion browser
+        run: npx remotion browser ensure
+
+      - name: Render ORION V7
+        run: >
+          npx remotion render src/index.ts
+          ORION-V7-ADAB-BERTETANGGA
+          out/orion-v7-adab-bertetangga.mp4
+          --codec h264 --crf 19 --pixel-format yuv420p
+
+      - name: Upload MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORION-V7-Adab-Bertetangga-MP4
+          path: orion-app/out/orion-v7-adab-bertetangga.mp4
+          if-no-files-found: error
+          retention-days: 14
