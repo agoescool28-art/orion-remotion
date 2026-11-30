@@ -17,7 +17,6 @@ if (!GEMINI_API_KEY) {
   process.exit(1);
 }
 
-// Helper: Ambil gambar vertikal dari Pixabay
 async function fetchPixabayImage(keyword) {
   if (!PIXABAY_API_KEY || !keyword) return '';
   try {
@@ -34,7 +33,6 @@ async function fetchPixabayImage(keyword) {
   return '';
 }
 
-// Helper: Generate audio voiceover bahasa Indonesia
 async function generateTTS(fullText, outputPath) {
   try {
     const sentences = fullText
@@ -77,7 +75,6 @@ async function generateTTS(fullText, outputPath) {
   }
 }
 
-// Helper: Cek durasi MP3 menggunakan ffprobe
 function getAudioDurationSeconds(filePath) {
   try {
     const out = execSync(
@@ -92,7 +89,6 @@ function getAudioDurationSeconds(filePath) {
   }
 }
 
-// Helper: Panggil Gemini dengan fallback model otomatis
 async function callGeminiWithFallback(promptText) {
   const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
   let lastError = null;
@@ -136,7 +132,6 @@ async function callGeminiWithFallback(promptText) {
   throw lastError || new Error('Semua model Gemini gagal merespons.');
 }
 
-// Helper: Kirim video MP4 ke Telegram
 async function sendVideoToTelegram(videoPath, captionText) {
   if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
     console.warn('TELEGRAM_BOT_TOKEN atau TELEGRAM_CHAT_ID kosong. Lewati kirim Telegram.');
@@ -189,22 +184,36 @@ Gunakan format persis seperti ini:
       "subtitle": "Penjelasan ringkas 1 kalimat yang tampil di kartu bawah.",
       "narration": "Kalimat voiceover bahasa Indonesia yang natural untuk scene ini.",
       "textAnimation": "mask-reveal",
+      "visualStyle": "infographic",
+      "visualData": {
+        "items": [
+          { "label": "Normal", "value": 90 },
+          { "label": "Delay", "value": 35 }
+        ],
+        "leftLabel": "SEBELUM",
+        "rightLabel": "SESUDAH",
+        "metricValue": "85%",
+        "metricUnit": "%"
+      },
       "imageKeyword": "kata kunci bahasa Inggris untuk cari foto di Pixabay"
     }
   ]
 }
 
-ATURAN WAJIB PEMILIHAN "textAnimation" (pilih bervariasi di tiap scene):
-- "mask-reveal": untuk judul pembuka atau pernyataan tegas
-- "spring-pop": untuk poin penting atau kata kunci mengejutkan
-- "highlighter-wipe": untuk menyorot kata kunci penting
-- "counting": WAJIB dipakai jika "title" mengandung angka/persentase/nominal (contoh: "85% RUSAK", "3 PENYEBAB")
-- "blur-in": untuk pertanyaan pembuka atau transisi suasana
-- "tracking": untuk judul sinematik atau kalimat penutup
-- "scramble": untuk topik teknis, mesin, sistem, atau diagnosis
-- "text-morph": jika kondisi berubah dari A ke B (wajib isi "secondaryTitle")
-- "letter-wave": untuk sapaan santai atau fun fact
-- "typewriter": hanya untuk teks sangat pendek maksimal 3 kata
+ATURAN PILIHAN "textAnimation" (variasikan di tiap scene):
+- "mask-reveal", "spring-pop", "highlighter-wipe", "counting" (wajib jika ada angka), "blur-in", "tracking", "scramble", "text-morph" (wajib isi secondaryTitle), "letter-wave", "typewriter" (maks 3 kata).
+
+ATURAN PILIHAN "visualStyle" (pilih yang paling cocok dengan konteks tiap scene agar video dinamis dan tidak monoton):
+- "kinetic-typography": untuk hook kuat, kutipan, atau penekanan ritmis
+- "infographic": untuk data angka, perbandingan persentase, atau grafik (wajib isi visualData.items)
+- "flat-2d-vector": untuk ilustrasi cara kerja mesin, roda gigi, atau sistem minimalis
+- "isometric": untuk alur kerja pabrik, sistem 3D isometrik, atau tahapan proses (isi leftLabel & rightLabel)
+- "whiteboard": untuk penjelasan konsep edukasi / diagram papan tulis
+- "stick-figure": untuk ilustrasi perilaku, metafora, atau poin penting karakter
+- "paper-cutout": untuk sejarah, arsip, atau dokumentasi
+- "3d-motion": untuk tampilan objek 3D otomotif, produk, atau highlight utama
+- "mixed-media": untuk footage/foto nyata dengan overlay HUD sinematik (menggunakan imageKeyword Pixabay)
+- "abstract-glitch": untuk peringatan, masalah kritis, atau transisi energik
 `;
 
   let scenario;
@@ -281,7 +290,6 @@ ATURAN WAJIB PEMILIHAN "textAnimation" (pilih bervariasi di tiap scene):
   fs.mkdirSync(path.resolve('src'), { recursive: true });
   fs.writeFileSync(path.resolve('src/input-props.json'), JSON.stringify(finalProps, null, 2), 'utf-8');
 
-  // Render Video menggunakan Remotion CLI ke out/video_1.mp4
   const outDir = path.resolve('out');
   fs.mkdirSync(outDir, { recursive: true });
   const outputVideoPath = path.join(outDir, 'video_1.mp4');
@@ -294,7 +302,6 @@ ATURAN WAJIB PEMILIHAN "textAnimation" (pilih bervariasi di tiap scene):
 
   console.log('Render selesai:', outputVideoPath);
 
-  // Kirim langsung ke Telegram
   await sendVideoToTelegram(
     outputVideoPath,
     `🎬 *${finalProps.title}*\nDurasi: ${(totalFrames / FPS).toFixed(1)} detik | ${enrichedScenes.length} Scene`
