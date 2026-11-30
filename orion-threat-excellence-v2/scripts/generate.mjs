@@ -4,18 +4,20 @@ import { execSync } from 'child_process';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const PIXABAY_API_KEY = process.env.PIXABAY_API_KEY || '';
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
+const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID || '';
 const RAW_INPUT =
   process.env.IDE_KONTEN ||
   process.env.TOPIC ||
   process.argv.slice(2).join(' ') ||
-  '3 Alasan Kenapa Rem Transmisi Matic Bisa Telat Masuk Gigi Mundur';
+  'Perbandingan Takt Time vs Cycle Time';
 
 if (!GEMINI_API_KEY) {
-  console.error('ERROR: GEMINI_API_KEY belum diset di environment variables.');
+  console.error('ERROR: GEMINI_API_KEY belum diset di Secrets GitHub.');
   process.exit(1);
 }
 
-// Helper: Ambil gambar dari Pixabay jika API key tersedia
+// Helper: Ambil gambar vertikal dari Pixabay
 async function fetchPixabayImage(keyword) {
   if (!PIXABAY_API_KEY || !keyword) return '';
   try {
@@ -32,10 +34,9 @@ async function fetchPixabayImage(keyword) {
   return '';
 }
 
-// Helper: Generate audio TTS gratis via Google Translate TTS endpoint (fallback aman tanpa API berbayar)
+// Helper: Generate audio voiceover bahasa Indonesia
 async function generateTTS(fullText, outputPath) {
   try {
-    // Pecah teks per max 180 karakter agar tidak terpotong batas TTS
     const sentences = fullText
       .match(/[^.!?]+[.!?]*/g)
       ?.map((s) => s.trim())
@@ -76,7 +77,7 @@ async function generateTTS(fullText, outputPath) {
   }
 }
 
-// Helper: Cek durasi MP3 menggunakan ffprobe jika tersedia
+// Helper: Cek durasi MP3 menggunakan ffprobe
 function getAudioDurationSeconds(filePath) {
   try {
     const out = execSync(
@@ -91,6 +92,83 @@ function getAudioDurationSeconds(filePath) {
   }
 }
 
+// Helper: Panggil Gemini dengan fallback model otomatis
+async function callGeminiWithFallback(promptText) {
+  const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  let lastError = null;
+
+  for (const model of models) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        console.log(`Memanggil Gemini (${model}, percobaan ${attempt})...`);
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: promptText }] }],
+            generationConfig: {
+              temperature: 0.7,
+              responseMimeType: 'application/json',
+            },
+          }),
+        });
+
+        if (!response.ok) {
+          const errText = await response.text();
+          throw new Error(`HTTP ${response.status}: ${errText}`);
+        }
+
+        const result = await response.json();
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const cleanedJson = rawText
+          .replace(/^```json\s*/i, '')
+          .replace(/```\s*$/i, '')
+          .trim();
+        return JSON.parse(cleanedJson);
+      } catch (err) {
+        lastError = err;
+        console.warn(`Gagal dengan ${model} (percobaan ${attempt}):`, err.message);
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    }
+  }
+  throw lastError || new Error('Semua model Gemini gagal merespons.');
+}
+
+// Helper: Kirim video MP4 ke Telegram
+async function sendVideoToTelegram(videoPath, captionText) {
+  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
+    console.warn('TELEGRAM_BOT_TOKEN atau TELEGRAM_CHAT_ID kosong. Lewati kirim Telegram.');
+    return;
+  }
+  if (!fs.existsSync(videoPath)) {
+    throw new Error(`File video tidak ditemukan untuk dikirim ke Telegram: ${videoPath}`);
+  }
+
+  console.log('Mengirim video ke Telegram...');
+  const formData = new FormData();
+  formData.append('chat_id', TELEGRAM_CHAT_ID);
+  formData.append('caption', captionText.slice(0, 1000));
+  formData.append('supports_streaming', 'true');
+
+  const fileBuffer = fs.readFileSync(videoPath);
+  const blob = new Blob([fileBuffer], { type: 'video/mp4' });
+  formData.append('video', blob, path.basename(videoPath));
+
+  const tgUrl = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendVideo`;
+  const res = await fetch(tgUrl, {
+    method: 'POST',
+    body: formData,
+  });
+
+  const tgData = await res.json();
+  if (!res.ok || !tgData.ok) {
+    throw new Error(`Gagal kirim ke Telegram: ${JSON.stringify(tgData)}`);
+  }
+  console.log('SUKSES! Video berhasil terkirim ke Telegram.');
+}
+
 async function main() {
   console.log('Memproses topik/input:', RAW_INPUT);
 
@@ -98,7 +176,7 @@ async function main() {
 Kamu adalah Director Motion Graphic untuk video vertikal 9:16 (1080x1920, 30fps).
 Ubah topik atau naskah pengguna menjadi skenario JSON terstruktur dengan 4 sampai 6 scene yang padat, visual, dan enak dibaca.
 
-WAJIB keluarkan HANYA valid JSON tanpa markdown fence (\`\`\`json) atau teks tambahan apa pun.
+WAJIB keluarkan HANYA valid JSON tanpa markdown fence atau teks tambahan apa pun.
 Gunakan format persis seperti ini:
 {
   "title": "Judul Utama Video",
@@ -116,53 +194,26 @@ Gunakan format persis seperti ini:
   ]
 }
 
-ATURAN WAJIB PEMILIHAN "textAnimation" (pilih salah satu untuk setiap scene agar bervariasi):
-- "mask-reveal": untuk judul pembuka atau pernyataan tegas (cepat & bersih)
-- "spring-pop": untuk poin penting, peringatan, atau kata kunci mengejutkan
+ATURAN WAJIB PEMILIHAN "textAnimation" (pilih bervariasi di tiap scene):
+- "mask-reveal": untuk judul pembuka atau pernyataan tegas
+- "spring-pop": untuk poin penting atau kata kunci mengejutkan
 - "highlighter-wipe": untuk menyorot kata kunci penting
-- "counting": WAJIB dipakai jika "title" mengandung angka/persentase/nominal (contoh: "85% RUSAK", "3 PENYEBAB", "120 KM/JAM")
+- "counting": WAJIB dipakai jika "title" mengandung angka/persentase/nominal (contoh: "85% RUSAK", "3 PENYEBAB")
 - "blur-in": untuk pertanyaan pembuka atau transisi suasana
 - "tracking": untuk judul sinematik atau kalimat penutup
-- "scramble": untuk topik teknis, mesin, sistem, kode, atau diagnosis
-- "text-morph": jika kondisi berubah dari A ke B (wajib isi "secondaryTitle", misal title: "OLI ENCER", secondaryTitle: "GIGI TELAT")
+- "scramble": untuk topik teknis, mesin, sistem, atau diagnosis
+- "text-morph": jika kondisi berubah dari A ke B (wajib isi "secondaryTitle")
 - "letter-wave": untuk sapaan santai atau fun fact
 - "typewriter": hanya untuk teks sangat pendek maksimal 3 kata
 `;
 
-  // Cek apakah input sudah berupa JSON mentah dari user
   let scenario;
   const trimmed = RAW_INPUT.trim();
   if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
     console.log('Input terdeteksi sebagai JSON langsung, melewati pemanggilan Gemini...');
     scenario = JSON.parse(trimmed);
   } else {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: `${systemPrompt}\n\nINPUT USER:\n${RAW_INPUT}` }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.7,
-          responseMimeType: 'application/json',
-        },
-      }),
-    });
-
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`Gemini API Error (${response.status}): ${errText}`);
-    }
-
-    const result = await response.json();
-    const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-    const cleanedJson = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-    scenario = JSON.parse(cleanedJson);
+    scenario = await callGeminiWithFallback(`${systemPrompt}\n\nINPUT USER:\n${RAW_INPUT}`);
   }
 
   const scenes = Array.isArray(scenario.scenes) ? scenario.scenes : [];
@@ -170,7 +221,6 @@ ATURAN WAJIB PEMILIHAN "textAnimation" (pilih salah satu untuk setiap scene agar
     throw new Error('JSON tidak memiliki array scenes yang valid.');
   }
 
-  // Ambil gambar Pixabay untuk tiap scene
   for (let i = 0; i < scenes.length; i++) {
     const s = scenes[i];
     if (!s.imageUrl && s.imageKeyword) {
@@ -178,7 +228,6 @@ ATURAN WAJIB PEMILIHAN "textAnimation" (pilih salah satu untuk setiap scene agar
     }
   }
 
-  // Gabungkan semua narasi untuk membuat 1 file voiceover utuh
   const fullNarration = scenes
     .map((s) => (s.narration || s.subtitle || s.title || '').trim())
     .filter(Boolean)
@@ -187,7 +236,6 @@ ATURAN WAJIB PEMILIHAN "textAnimation" (pilih salah satu untuk setiap scene agar
   const audioOutputPath = path.resolve('public/vo_generated.mp3');
   const hasAudio = await generateTTS(fullNarration, audioOutputPath);
 
-  // Hitung proporsi durasi tiap scene berdasarkan jumlah kata narasi agar sinkron dengan audio
   const totalAudioDuration = hasAudio ? getAudioDurationSeconds(audioOutputPath) : 0;
   const wordCounts = scenes.map((s) => {
     const txt = (s.narration || s.subtitle || s.title || '').trim();
@@ -228,22 +276,29 @@ ATURAN WAJIB PEMILIHAN "textAnimation" (pilih salah satu untuk setiap scene agar
     scenes: enrichedScenes,
   };
 
-  // Simpan hasil props untuk dibaca oleh Remotion Root / CLI
+  const propsPath = path.resolve('props.json');
+  fs.writeFileSync(propsPath, JSON.stringify(finalProps, null, 2), 'utf-8');
   fs.mkdirSync(path.resolve('src'), { recursive: true });
-  fs.writeFileSync(
-    path.resolve('src/input-props.json'),
-    JSON.stringify(finalProps, null, 2),
-    'utf-8'
+  fs.writeFileSync(path.resolve('src/input-props.json'), JSON.stringify(finalProps, null, 2), 'utf-8');
+
+  // Render Video menggunakan Remotion CLI ke out/video_1.mp4
+  const outDir = path.resolve('out');
+  fs.mkdirSync(outDir, { recursive: true });
+  const outputVideoPath = path.join(outDir, 'video_1.mp4');
+
+  console.log(`Mulai merender DynamicMotionVideo (${totalFrames} frames / ${(totalFrames / FPS).toFixed(1)}s)...`);
+  execSync(
+    `npx remotion render DynamicMotionVideo "${outputVideoPath}" --props="${propsPath}" --crf=24`,
+    { stdio: 'inherit' }
   );
 
-  // Simpan juga salinan di root bila workflow membaca props.json
-  fs.writeFileSync(
-    path.resolve('props.json'),
-    JSON.stringify(finalProps, null, 2),
-    'utf-8'
-  );
+  console.log('Render selesai:', outputVideoPath);
 
-  console.log(`Selesai! ${enrichedScenes.length} scene disiapkan (${(totalFrames / FPS).toFixed(1)} detik).`);
+  // Kirim langsung ke Telegram
+  await sendVideoToTelegram(
+    outputVideoPath,
+    `🎬 *${finalProps.title}*\nDurasi: ${(totalFrames / FPS).toFixed(1)} detik | ${enrichedScenes.length} Scene`
+  );
 }
 
 main().catch((err) => {
