@@ -1,0 +1,24 @@
+{
+  "title": "Orion Motion Video",
+  "accentColor": "#38BDF8",
+  "bgColor": "#0A0F1C",
+  "totalDurationInFrames": 180,
+  "scenes": [
+    {
+      "badge": "SYSTEM READY",
+      "title": "ORION MOTION ENGINE",
+      "subtitle": "Automated Text & Visual Pipeline",
+      "textAnimation": "mask-reveal",
+      "durationInSeconds": 3,
+      "durationInFrames": 90
+    },
+    {
+      "badge": "PERFORMANCE",
+      "title": "100% FRAME ACCURATE",
+      "subtitle": "Sinkronisasi presisi dengan voiceover",
+      "textAnimation": "counting",
+      "durationInSeconds": 3,
+      "durationInFrames": 90
+    }
+  ]
+}
