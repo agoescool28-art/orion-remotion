@@ -1,379 +1,252 @@
-import fs from "fs";
-import path from "path";
-import { execSync } from "child_process";
-import { bundle } from "@remotion/bundler";
-import { renderMedia, selectComposition } from "@remotion/renderer";
-import * as googleTTS from "google-tts-api";
+import fs from 'fs';
+import path from 'path';
+import { execSync } from 'child_process';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const PIXABAY_API_KEY = process.env.PIXABAY_API_KEY;
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
-const IDE_KONTEN = (process.env.IDE_KONTEN || "Perbandingan Takt Time vs Cycle Time").trim();
+const PIXABAY_API_KEY = process.env.PIXABAY_API_KEY || '';
+const RAW_INPUT =
+  process.env.IDE_KONTEN ||
+  process.env.TOPIC ||
+  process.argv.slice(2).join(' ') ||
+  '3 Alasan Kenapa Rem Transmisi Matic Bisa Telat Masuk Gigi Mundur';
 
-// 1. Fungsi TTS Bahasa Indonesia (Mengembalikan dataUri & byteLength)
-async function generateIndonesianTtsBase64(text) {
-  const cleanText = text.replace(/[*#_`]/g, "").trim();
-  const parts = await googleTTS.getAllAudioBase64(cleanText, {
-    lang: "id",
-    slow: false,
-    host: "https://translate.google.com",
-    splitPunct: ",.?!;:",
-  });
-  const buffers = parts.map((p) => Buffer.from(p.base64, "base64"));
-  const merged = Buffer.concat(buffers);
-  return {
-    dataUri: `data:audio/mp3;base64,${merged.toString("base64")}`,
-    byteLength: merged.length,
-  };
+if (!GEMINI_API_KEY) {
+  console.error('ERROR: GEMINI_API_KEY belum diset di environment variables.');
+  process.exit(1);
 }
 
-// 2. Fungsi Pengunduh Foto & Ilustrasi HD dari Pixabay
-async function fetchPixabayMedia(query, index) {
-  if (!PIXABAY_API_KEY) {
-    console.warn("⚠️ PIXABAY_API_KEY kosong! Pastikan sudah diatur di GitHub Secrets & render-gemini.yml.");
-    return null;
-  }
-
-  const searchQueries = [query, "automotive engine mechanic", "modern technology"].filter(Boolean);
-
-  for (const q of searchQueries) {
-    try {
-      const url = `https://pixabay.com/api/?key=${PIXABAY_API_KEY}&q=${encodeURIComponent(q)}&image_type=all&safesearch=true&per_page=5`;
-      const res = await fetch(url);
-      if (!res.ok) continue;
-
-      const data = await res.json();
-      const hit = data.hits?.[index % Math.max(1, data.hits.length)] || data.hits?.[0];
-      const imageUrl = hit?.largeImageURL || hit?.webformatURL;
-      if (!imageUrl) continue;
-
-      const imgRes = await fetch(imageUrl);
-      if (!imgRes.ok) continue;
-
-      const buffer = Buffer.from(await imgRes.arrayBuffer());
-      const fileName = `pixabay_scene_${index + 1}.jpg`;
-      fs.writeFileSync(`./public/${fileName}`, buffer);
-      console.log(`✅ Visual Pixabay terpasang [Adegan ${index + 1}]: ${fileName} ("${q}")`);
-      return fileName;
-    } catch (err) {
-      console.warn(`⚠️ Gagal ambil visual Pixabay ("${q}"):`, err.message);
+// Helper: Ambil gambar dari Pixabay jika API key tersedia
+async function fetchPixabayImage(keyword) {
+  if (!PIXABAY_API_KEY || !keyword) return '';
+  try {
+    const query = encodeURIComponent(keyword);
+    const url = `https://pixabay.com/api/?key=${PIXABAY_API_KEY}&q=${query}&image_type=photo&orientation=vertical&per_page=3`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.hits && data.hits.length > 0) {
+      return data.hits[0].largeImageURL || data.hits[0].webformatURL || '';
     }
+  } catch (err) {
+    console.warn(`Gagal ambil gambar Pixabay untuk "${keyword}":`, err.message);
   }
-
-  return null;
+  return '';
 }
 
-// 3. Fungsi Panggil Gemini dengan Retry, Fallback Model, & Fallback Lokal Anti-Gagal
-async function callGeminiWithRetry(prompt) {
-  if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY tidak ditemukan di environment!");
+// Helper: Generate audio TTS gratis via Google Translate TTS endpoint (fallback aman tanpa API berbayar)
+async function generateTTS(fullText, outputPath) {
+  try {
+    // Pecah teks per max 180 karakter agar tidak terpotong batas TTS
+    const sentences = fullText
+      .match(/[^.!?]+[.!?]*/g)
+      ?.map((s) => s.trim())
+      .filter(Boolean) || [fullText];
 
-  const models = [
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-3.8-flash",
-    "gemini-flash-latest"
-  ];
-  const delays = [5000, 10000, 15000, 20000];
-
-  for (let i = 0; i < models.length; i++) {
-    const model = models[i];
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: {
-                temperature: 0.7,
-                responseMimeType: "application/json",
-              },
-            }),
-          }
-        );
-
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`HTTP ${res.status}: ${errText}`);
-        }
-
-        const data = await res.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!rawText) throw new Error("Respons Gemini kosong");
-        return rawText;
-      } catch (err) {
-        console.warn(`⚠️ Percobaan ${attempt} gagal (${model}): ${err.message}`);
-        await new Promise((r) => setTimeout(r, delays[i] || 5000));
+    const chunks = [];
+    let current = '';
+    for (const s of sentences) {
+      if ((current + ' ' + s).trim().length <= 180) {
+        current = (current + ' ' + s).trim();
+      } else {
+        if (current) chunks.push(current);
+        current = s.slice(0, 180);
       }
     }
-  }
+    if (current) chunks.push(current);
 
-  // Fallback otomatis jika server Gemini 503/sibuk agar video tetap ter-render
-  console.warn("⚠️ Semua server Gemini sedang sibuk (503). Menggunakan generator kerangka lokal otomatis...");
-  const judulSingkat = IDE_KONTEN.slice(0, 60).toUpperCase();
-  return JSON.stringify({
-    title: judulSingkat,
-    subtitle: "Ringkasan Visual & Analisis Utama",
-    styleConfig: {
-      bgColor: "#061338",
-      accentColor: "#facc15",
-      dangerColor: "#ef4444",
-      successColor: "#22c55e",
-      watermark: "orionmotion"
-    },
-    scenes: [
-      {
-        tag: "01 • PENGENALAN",
-        heading: "KONTEKS UTAMA",
-        headingTone: "gold",
-        heroStat: "100%",
-        heroLabel: "FOKUS PEMBAHASAN",
-        body: `Mari kita bahas topik penting mengenai ${IDE_KONTEN} secara ringkas dan terstruktur.`,
-        overlayType: "pills",
-        points: [
-          { text: "Pemahaman konsep dasar", tone: "neutral" },
-          { text: "Dampak langsung di lapangan", tone: "gold" }
-        ],
-        visualType: "bulb",
-        visualQuery: "industrial engineering technology"
-      },
-      {
-        tag: "02 • ANALISIS",
-        heading: "TANTANGAN UTAMA",
-        headingTone: "red",
-        heroStat: "RISIKO",
-        heroLabel: "YANG PERLU DIHINDARI",
-        body: "Tanpa perencanaan dan kontrol yang tepat, proses operasional rentan mengalami hambatan.",
-        overlayType: "bars",
-        points: [
-          { text: "Potensi pemborosan waktu", tone: "red" },
-          { text: "Penurunan efisiensi kerja", tone: "neutral" }
-        ],
-        visualType: "gear",
-        visualQuery: "manufacturing assembly line"
-      },
-      {
-        tag: "03 • SOLUSI",
-        heading: "LANGKAH PERBAIKAN",
-        headingTone: "green",
-        heroStat: "OPTIMAL",
-        heroLabel: "STANDAR TERBAIK",
-        body: "Penerapan standar kerja yang konsisten membantu menjaga stabilitas dan kualitas hasil.",
-        overlayType: "pills",
-        points: [
-          { text: "Evaluasi parameter secara berkala", tone: "green" },
-          { text: "Standardisasi alur kerja", tone: "gold" }
-        ],
-        visualType: "chart",
-        visualQuery: "data analytics dashboard"
-      },
-      {
-        tag: "04 • KESIMPULAN",
-        heading: "POIN KUNCI",
-        headingTone: "gold",
-        heroStat: "SIAP",
-        heroLabel: "IMPLEMENTASI",
-        body: "Dengan memahami prinsip utamanya, eksekusi di lapangan menjadi jauh lebih efektif dan terukur.",
-        overlayType: "checklist",
-        points: [
-          { text: "Identifikasi akar masalah", tone: "green" },
-          { text: "Terapkan perbaikan berkelanjutan", tone: "gold" }
-        ],
-        visualType: "shield",
-        visualQuery: "modern factory automation"
-      }
-    ]
-  });
+    const buffers = [];
+    for (const chunk of chunks) {
+      const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(
+        chunk
+      )}&tl=id&client=tw-ob`;
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'Mozilla/5.0' },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const arrayBuf = await res.arrayBuffer();
+      buffers.push(Buffer.from(arrayBuf));
+    }
+
+    fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+    fs.writeFileSync(outputPath, Buffer.concat(buffers));
+    console.log('Audio voiceover berhasil dibuat:', outputPath);
+    return true;
+  } catch (err) {
+    console.warn('Gagal membuat TTS otomatis, lanjut tanpa audio baru:', err.message);
+    return false;
+  }
 }
-// 4. Kirim Video ke Telegram
-async function sendVideoToTelegram(videoPath, caption) {
-  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
-    console.log("ℹ️ Telegram credentials tidak diset, melewati pengiriman Telegram.");
-    return;
-  }
 
-  const form = new FormData();
-  form.append("chat_id", TELEGRAM_CHAT_ID);
-  form.append("caption", caption);
-  const fileBuffer = fs.readFileSync(videoPath);
-  form.append("video", new Blob([fileBuffer], { type: "video/mp4" }), "video_1.mp4");
-
-  const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendVideo`, {
-    method: "POST",
-    body: form,
-  });
-
-  if (!res.ok) {
-    console.warn("⚠️ Gagal mengirim ke Telegram:", await res.text());
-  } else {
-    console.log("✅ Video berhasil terkirim ke Telegram!");
+// Helper: Cek durasi MP3 menggunakan ffprobe jika tersedia
+function getAudioDurationSeconds(filePath) {
+  try {
+    const out = execSync(
+      `ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${filePath}"`
+    )
+      .toString()
+      .trim();
+    const sec = parseFloat(out);
+    return isNaN(sec) ? 0 : sec;
+  } catch {
+    return 0;
   }
 }
 
 async function main() {
-  if (!fs.existsSync("./public")) fs.mkdirSync("./public", { recursive: true });
-  if (!fs.existsSync("./out")) fs.mkdirSync("./out", { recursive: true });
+  console.log('Memproses topik/input:', RAW_INPUT);
 
-  let sceneData = null;
+  const systemPrompt = `
+Kamu adalah Director Motion Graphic untuk video vertikal 9:16 (1080x1920, 30fps).
+Ubah topik atau naskah pengguna menjadi skenario JSON terstruktur dengan 4 sampai 6 scene yang padat, visual, dan enak dibaca.
 
-  // Cek apakah IDE_KONTEN sudah berupa JSON (baik langsung atau terbungkus markdown ```json)
-  const cleanedInput = IDE_KONTEN.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
-  if (cleanedInput.startsWith("{")) {
-    try {
-      const parsed = JSON.parse(cleanedInput);
-      if (parsed && Array.isArray(parsed.scenes)) {
-        console.log("🎬 Mode Manual JSON: Membaca skenario kustom (Bypass Gemini API)...");
-        sceneData = parsed;
-      }
-    } catch (e) {
-      console.warn("⚠️ Input diawali '{' tapi gagal parse JSON, beralih ke Mode Otomatis Gemini:", e.message);
-    }
-  }
-
-  if (!sceneData) {
-    console.log(`🧠 Mode Otomatis: Meracik skenario dari ide: "${IDE_KONTEN}"...`);
-
-    const prompt = `Kamu adalah sutradara video motion graphic edukasi vertikal (9:16) bergaya Technical Explainer modern (latar biru gelap #061338, sorotan emas #facc15, merah #ef4444 untuk masalah/risiko, hijau #22c55e untuk solusi).
-Buat skenario video dari ide berikut: "${IDE_KONTEN}"
-
-Aturan wajib:
-1. Buat tepat 4 adegan (scenes) yang tuntas dari awal sampai kesimpulan (total 55-75 kata, maks 18 kata per adegan):
-  - Adegan 01: Pengenalan topik & konteks utama.
-  - Adegan 02: Perbandingan / inti perbedaan (gunakan "overlayType": "compare" jika topik membandingkan 2 hal).
-  - Adegan 03: Data, fakta lapangan, atau dampak utama ("bars" atau "pills").
-  - Adegan 04: Kesimpulan praktis & rekomendasi penutup yang tuntas ("checklist").
-2. Pilih "visualType" yang paling sesuai dari: "medical", "history", "globe", "bulb", "gear", "chart", "shield", "flow".
-3. Jika topik mengandung perbandingan ("vs", "perbedaan", "dibanding", "mana lebih baik"), WAJIB gunakan "overlayType": "compare" pada adegan ke-2 dengan mengisi "compareLeft" dan "compareRight" (masing-masing punya "title", "badge", "tone", dan 3 string singkat di "items").
-4. Setiap adegan WAJIB menyertakan "visualQuery": "2-3 kata kunci bahasa Inggris spesifik yang relevan dengan konteks industri/teknologi/edukasi (hindari kata ambigu seperti 'speed' atau 'race'; gunakan misalnya 'manufacturing assembly', 'warehouse logistics', 'engineering blueprint', 'data analytics')".
-5. Keluarkan HANYA JSON murni tanpa markdown:
+WAJIB keluarkan HANYA valid JSON tanpa markdown fence (\`\`\`json) atau teks tambahan apa pun.
+Gunakan format persis seperti ini:
 {
-  "title": "JUDUL UTAMA SINGKAT",
-  "subtitle": "Subjudul singkat",
-  "styleConfig": {
-    "bgColor": "#061338",
-    "accentColor": "#facc15",
-    "dangerColor": "#ef4444",
-    "successColor": "#22c55e",
-    "watermark": "orionmotion"
-  },
+  "title": "Judul Utama Video",
+  "accentColor": "#38BDF8",
   "scenes": [
     {
-      "tag": "01 • PENGENALAN",
-      "heading": "JUDUL BAB SINGKAT",
-      "headingTone": "gold",
-      "heroStat": "2 OPSI",
-      "heroLabel": "PERBANDINGAN UTAMA",
-      "body": "Kalimat pembuka yang menarik tentang topik yang dibahas.",
-      "overlayType": "pills",
-      "points": [
-        { "text": "Poin pengantar pertama", "tone": "neutral" },
-        { "text": "Poin pengantar kedua", "tone": "gold" }
-      ],
-      "visualType": "bulb",
-      "visualQuery": "factory production"
+      "badge": "HOOK",
+      "title": "TEKS UTAMA SINGKAT (2-5 KATA)",
+      "secondaryTitle": "TEKS PENGGANTI (hanya diisi jika textAnimation adalah text-morph)",
+      "subtitle": "Penjelasan ringkas 1 kalimat yang tampil di kartu bawah.",
+      "narration": "Kalimat voiceover bahasa Indonesia yang natural untuk scene ini.",
+      "textAnimation": "mask-reveal",
+      "imageKeyword": "kata kunci bahasa Inggris untuk cari foto di Pixabay"
     }
   ]
-}`;
+}
 
-    const rawJson = await callGeminiWithRetry(prompt);
-    const cleanedJson = rawJson.replace(/```json|```/g, "").trim();
-    sceneData = JSON.parse(cleanedJson);
+ATURAN WAJIB PEMILIHAN "textAnimation" (pilih salah satu untuk setiap scene agar bervariasi):
+- "mask-reveal": untuk judul pembuka atau pernyataan tegas (cepat & bersih)
+- "spring-pop": untuk poin penting, peringatan, atau kata kunci mengejutkan
+- "highlighter-wipe": untuk menyorot kata kunci penting
+- "counting": WAJIB dipakai jika "title" mengandung angka/persentase/nominal (contoh: "85% RUSAK", "3 PENYEBAB", "120 KM/JAM")
+- "blur-in": untuk pertanyaan pembuka atau transisi suasana
+- "tracking": untuk judul sinematik atau kalimat penutup
+- "scramble": untuk topik teknis, mesin, sistem, kode, atau diagnosis
+- "text-morph": jika kondisi berubah dari A ke B (wajib isi "secondaryTitle", misal title: "OLI ENCER", secondaryTitle: "GIGI TELAT")
+- "letter-wave": untuk sapaan santai atau fun fact
+- "typewriter": hanya untuk teks sangat pendek maksimal 3 kata
+`;
+
+  // Cek apakah input sudah berupa JSON mentah dari user
+  let scenario;
+  const trimmed = RAW_INPUT.trim();
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    console.log('Input terdeteksi sebagai JSON langsung, melewati pemanggilan Gemini...');
+    scenario = JSON.parse(trimmed);
+  } else {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: `${systemPrompt}\n\nINPUT USER:\n${RAW_INPUT}` }],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.7,
+          responseMimeType: 'application/json',
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      throw new Error(`Gemini API Error (${response.status}): ${errText}`);
+    }
+
+    const result = await response.json();
+    const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+    const cleanedJson = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+    scenario = JSON.parse(cleanedJson);
   }
 
-  // Jalankan pengunduhan foto/ilustrasi HD Pixabay untuk SEMUA mode
-  if (Array.isArray(sceneData.scenes)) {
-    for (let i = 0; i < sceneData.scenes.length; i++) {
-      const sc = sceneData.scenes[i];
-      if (!sc.media && sc.overlayType !== "compare") {
-        const query = sc.visualQuery || sc.heading;
-        const downloadedFile = await fetchPixabayMedia(query, i);
-        if (downloadedFile) {
-          sc.media = downloadedFile;
-          sc.mediaType = "image";
-          sc.motion = i % 2 === 0 ? "zoom-in" : "zoom-out";
-        }
-      }
+  const scenes = Array.isArray(scenario.scenes) ? scenario.scenes : [];
+  if (scenes.length === 0) {
+    throw new Error('JSON tidak memiliki array scenes yang valid.');
+  }
+
+  // Ambil gambar Pixabay untuk tiap scene
+  for (let i = 0; i < scenes.length; i++) {
+    const s = scenes[i];
+    if (!s.imageUrl && s.imageKeyword) {
+      s.imageUrl = await fetchPixabayImage(s.imageKeyword);
     }
   }
 
-  // Baca durasi ASLI audio kustom atau buat TTS Bahasa Indonesia
-  if (Array.isArray(sceneData.scenes)) {
-    if (sceneData.audioSrc && !sceneData.audioSrc.startsWith("data:")) {
-      const localAudioPath = path.resolve("./public", sceneData.audioSrc);
-      if (fs.existsSync(localAudioPath)) {
-        if (!sceneData.durationInFrames) {
-          let exactAudioSec = 84;
-          try {
-            const probeOut = execSync(
-              `ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${localAudioPath}"`
-            )
-              .toString()
-              .trim();
-            const parsed = parseFloat(probeOut);
-            if (!isNaN(parsed) && parsed > 0) exactAudioSec = parsed;
-          } catch (e) {
-            const stats = fs.statSync(localAudioPath);
-            exactAudioSec = stats.size / 16000;
-          }
+  // Gabungkan semua narasi untuk membuat 1 file voiceover utuh
+  const fullNarration = scenes
+    .map((s) => (s.narration || s.subtitle || s.title || '').trim())
+    .filter(Boolean)
+    .join('. ');
 
-          sceneData.durationInFrames = Math.ceil((exactAudioSec + 0.8) * 30);
-        }
+  const audioOutputPath = path.resolve('public/vo_generated.mp3');
+  const hasAudio = await generateTTS(fullNarration, audioOutputPath);
 
-        console.log(
-          `🎙️ VO Kustom: ${sceneData.audioSrc} -> Render: ${(sceneData.durationInFrames / 30).toFixed(2)} dtk (${sceneData.durationInFrames} frames)`
-        );
-      }
-    } else if (!sceneData.audioSrc) {
-      const teksNarasi = sceneData.scenes.map((s) => s.body).join(". ");
-      console.log("🎙️ Membuat suara narator TTS Bahasa Indonesia...");
-      const ttsResult = await generateIndonesianTtsBase64(teksNarasi);
-      sceneData.audioSrc = ttsResult.dataUri;
+  // Hitung proporsi durasi tiap scene berdasarkan jumlah kata narasi agar sinkron dengan audio
+  const totalAudioDuration = hasAudio ? getAudioDurationSeconds(audioOutputPath) : 0;
+  const wordCounts = scenes.map((s) => {
+    const txt = (s.narration || s.subtitle || s.title || '').trim();
+    return Math.max(3, txt.split(/\s+/).length);
+  });
+  const totalWords = wordCounts.reduce((a, b) => a + b, 0);
 
-      const actualAudioSec = Math.ceil(ttsResult.byteLength / 8000);
-      const totalSec = Math.max(30, actualAudioSec + 3);
-      sceneData.durationInFrames = totalSec * 30;
-      console.log(`✅ TTS berhasil dibuat (${ttsResult.byteLength} bytes, ~${totalSec} detik)`);
+  const FPS = 30;
+  let totalFrames = 0;
+
+  const enrichedScenes = scenes.map((s, idx) => {
+    let sec;
+    if (s.durationInSeconds) {
+      sec = s.durationInSeconds;
+    } else if (totalAudioDuration > 0) {
+      sec = Math.max(2.5, (wordCounts[idx] / totalWords) * (totalAudioDuration + 0.8));
+    } else {
+      sec = Math.max(3, wordCounts[idx] * 0.42);
     }
-  }
 
-  // Aktifkan BGM & Whoosh otomatis jika file tersedia di folder public/
-  if (fs.existsSync("./public/bgm.mp3")) sceneData.bgmSrc = "bgm.mp3";
-  if (fs.existsSync("./public/whoosh.mp3")) sceneData.whooshSrc = "whoosh.mp3";
+    const durationInFrames = Math.round(sec * FPS);
+    totalFrames += durationInFrames;
 
-  console.log("📦 Membundel proyek Remotion...");
-  const bundleLocation = await bundle({
-    entryPoint: path.resolve("./src/index.ts"),
+    return {
+      ...s,
+      id: idx + 1,
+      durationInSeconds: Number(sec.toFixed(2)),
+      durationInFrames,
+    };
   });
 
-  const composition = await selectComposition({
-    serveUrl: bundleLocation,
-    id: "DynamicMotionVideo",
-    inputProps: sceneData,
-  });
+  const finalProps = {
+    title: scenario.title || 'Orion Motion Video',
+    accentColor: scenario.accentColor || '#38BDF8',
+    bgColor: '#0A0F1C',
+    audioFile: hasAudio ? 'vo_generated.mp3' : undefined,
+    totalDurationInFrames: totalFrames,
+    scenes: enrichedScenes,
+  };
 
-  const outputLocation = path.resolve("./out/video_1.mp4");
-  console.log(`🎬 Merender video (${sceneData.durationInFrames} frames)...`);
+  // Simpan hasil props untuk dibaca oleh Remotion Root / CLI
+  fs.mkdirSync(path.resolve('src'), { recursive: true });
+  fs.writeFileSync(
+    path.resolve('src/input-props.json'),
+    JSON.stringify(finalProps, null, 2),
+    'utf-8'
+  );
 
-  await renderMedia({
-    composition: {
-      ...composition,
-      durationInFrames: sceneData.durationInFrames || composition.durationInFrames,
-    },
-    serveUrl: bundleLocation,
-    codec: "h264",
-    outputLocation,
-    inputProps: sceneData,
-  });
+  // Simpan juga salinan di root bila workflow membaca props.json
+  fs.writeFileSync(
+    path.resolve('props.json'),
+    JSON.stringify(finalProps, null, 2),
+    'utf-8'
+  );
 
-  console.log("🎉 Render selesai:", outputLocation);
-  const labelIde = sceneData.title || IDE_KONTEN;
-  await sendVideoToTelegram(outputLocation, `🎬 *${sceneData.title || "Video Selesai"}*\nTopik: ${labelIde}`);
+  console.log(`Selesai! ${enrichedScenes.length} scene disiapkan (${(totalFrames / FPS).toFixed(1)} detik).`);
 }
 
 main().catch((err) => {
-  console.error("❌ Fatal Error:", err);
+  console.error('Fatal Error di generate.mjs:', err);
   process.exit(1);
 });
