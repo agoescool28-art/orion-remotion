@@ -18,7 +18,7 @@ const clamp = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as 
 
 type DioramaProps = { scene: V7Scene; frame: number; progress: number };
 
-const House: React.FC<{ x: number; y: number; scale?: number; accent: string; delay?: number }> = ({ x, y, scale = 1, accent, delay = 0 }) => (
+const House: React.FC<{ x: number; y: number; scale?: number; accent: string }> = ({ x, y, scale = 1, accent }) => (
   <g transform={`translate(${x} ${y}) scale(${scale})`}>
     <ellipse cx="0" cy="178" rx="112" ry="22" fill="#10251F" opacity=".2" />
     <path d="M-100 45 L0 -35 L100 45 L100 145 L-100 145Z" fill="#E8D8BA" stroke="#A88D68" strokeWidth="5" />
