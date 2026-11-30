@@ -34,6 +34,7 @@ export interface DynamicMotionVideoProps {
   audioFile?: string;
   bgColor?: string;
   accentColor?: string;
+  totalDurationInFrames?: number;
 }
 
 const DEFAULT_SCENES: SceneData[] = [
@@ -88,7 +89,6 @@ const SceneRenderer: React.FC<{
 
   const activeAccent = scene.accentColor || accentColor;
 
-  // Animasi masuk & keluar container scene
   const enterSpring = spring({
     frame,
     fps,
@@ -102,7 +102,6 @@ const SceneRenderer: React.FC<{
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
 
-  // Zoom perlahan untuk gambar latar (Ken Burns effect)
   const imgScale = interpolate(frame, [0, durationInFrames], [1.0, 1.12], {
     extrapolateRight: 'clamp',
   });
@@ -140,7 +139,8 @@ const SceneRenderer: React.FC<{
         style={{
           padding: '64px 56px',
           justifyContent: 'space-between',
-          fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          fontFamily:
+            'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
         }}
       >
         {/* Header Bar */}
@@ -186,7 +186,8 @@ const SceneRenderer: React.FC<{
             display: 'flex',
             flexDirection: 'column',
             gap: 28,
-            my: 'auto',
+            marginTop: 'auto',
+            marginBottom: 'auto',
           }}
         >
           {/* Garis Aksen Atas */}
@@ -207,12 +208,16 @@ const SceneRenderer: React.FC<{
               animation={animType}
               delay={4}
               durationInFrames={Math.min(28, Math.floor(durationInFrames * 0.45))}
-              highlightColor={activeAccent}
+              highlightColor="#0284C7"
               style={{
                 fontSize: safeTitle.length > 28 ? 58 : 74,
                 fontWeight: 900,
-                color: animType === 'highlighter-wipe' ? '#0F172A' : '#FFFFFF',
+                color: '#FFFFFF',
                 letterSpacing: '-0.02em',
+                textShadow:
+                  animType === 'highlighter-wipe'
+                    ? '0 2px 10px rgba(0, 0, 0, 0.55)'
+                    : 'none',
               }}
             />
           </div>
@@ -282,7 +287,6 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
   const { fps } = useVideoConfig();
   const validScenes = Array.isArray(scenes) && scenes.length > 0 ? scenes : DEFAULT_SCENES;
 
-  // Hitung timeline masing-masing scene secara berurutan
   let currentStartFrame = 0;
   const timeline = validScenes.map((scene) => {
     const duration =
@@ -297,7 +301,6 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
     return item;
   });
 
-  // Resolve sumber audio (URL eksternal atau file di folder public/)
   const resolvedAudio = audioUrl
     ? audioUrl
     : audioFile
