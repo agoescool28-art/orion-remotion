@@ -2,7 +2,6 @@ import React from 'react';
 import {
   useCurrentFrame,
   useVideoConfig,
-  interpolate,
   spring,
 } from 'remotion';
 
@@ -13,6 +12,8 @@ export type VisualLayoutType =
   | 'bullet-cards'
   | 'cycle-loop'
   | 'metric-chart';
+
+export type IconKind = 'gear' | 'alert' | 'check' | 'chart' | 'bolt' | 'shield';
 
 export interface ComparisonSide {
   label: string;
@@ -27,15 +28,13 @@ export interface ChartItem {
 }
 
 export interface ContentVisualData {
-  // Untuk split-comparison
   leftSide?: ComparisonSide;
   rightSide?: ComparisonSide;
-  // Untuk process-flow, bullet-cards, dan cycle-loop
   steps?: {
     title: string;
     detail?: string;
+    icon?: IconKind;
   }[];
-  // Untuk metric-chart
   metrics?: ChartItem[];
   highlightStat?: string;
 }
@@ -46,6 +45,62 @@ export interface VisualStageProps {
   visualData?: ContentVisualData;
 }
 
+// Ikon Vektor Teknis Otomatis
+const SmartTechIcon: React.FC<{ kind?: IconKind; color: string; index: number }> = ({
+  kind,
+  color,
+  index,
+}) => {
+  const autoKinds: IconKind[] = ['bolt', 'gear', 'shield', 'chart'];
+  const resolved = kind || autoKinds[index % autoKinds.length];
+
+  if (resolved === 'alert') {
+    return (
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+    );
+  }
+  if (resolved === 'check') {
+    return (
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.8">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    );
+  }
+  if (resolved === 'chart') {
+    return (
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5">
+        <line x1="18" y1="20" x2="18" y2="10" />
+        <line x1="12" y1="20" x2="12" y2="4" />
+        <line x1="6" y1="20" x2="6" y2="14" />
+      </svg>
+    );
+  }
+  if (resolved === 'shield') {
+    return (
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+      </svg>
+    );
+  }
+  if (resolved === 'gear') {
+    return (
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5">
+      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+    </svg>
+  );
+};
+
 export const VisualStage: React.FC<VisualStageProps> = ({
   layoutType = 'bullet-cards',
   accentColor = '#38BDF8',
@@ -54,7 +109,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
-  // 1. SPLIT COMPARISON (Membandingkan 2 kondisi secara kontras)
+  // 1. SPLIT COMPARISON
   if (layoutType === 'split-comparison') {
     const left = visualData?.leftSide || {
       label: 'SEBELUM / MASALAH',
@@ -69,7 +124,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
 
     const leftEnter = spring({ frame, fps, config: { damping: 14, stiffness: 120 } });
     const rightEnter = spring({
-      frame: Math.max(0, frame - 10),
+      frame: Math.max(0, frame - 12),
       fps,
       config: { damping: 14, stiffness: 120 },
     });
@@ -77,14 +132,15 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     const renderCard = (side: ComparisonSide, progress: number, defaultGood: boolean) => {
       const good = side.isPositive ?? defaultGood;
       const borderColor = good ? '#10B981' : '#EF4444';
-      const badgeBg = good ? 'rgba(16, 185, 129, 0.18)' : 'rgba(239, 68, 68, 0.18)';
+      const badgeBg = good ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)';
 
       return (
         <div
           style={{
             flex: 1,
-            backgroundColor: 'rgba(15, 23, 42, 0.88)',
+            backgroundColor: 'rgba(15, 23, 42, 0.9)',
             border: `2px solid ${borderColor}`,
+            boxShadow: `0 12px 32px ${good ? 'rgba(16,185,129,0.16)' : 'rgba(239,68,68,0.16)'}`,
             borderRadius: 28,
             padding: '28px 32px',
             transform: `translateY(${(1 - progress) * 40}px) scale(${0.95 + progress * 0.05})`,
@@ -97,7 +153,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span
               style={{
-                padding: '6px 16px',
+                padding: '7px 18px',
                 borderRadius: 999,
                 backgroundColor: badgeBg,
                 color: borderColor,
@@ -109,6 +165,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
               {good ? '✓ ' : '✕ '}
               {side.label}
             </span>
+            <SmartTechIcon kind={good ? 'check' : 'alert'} color={borderColor} index={0} />
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -149,7 +206,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // 2. PROCESS FLOW (Diagram alur berurutan dengan panah menyala)
+  // 2. PROCESS FLOW
   if (layoutType === 'process-flow') {
     const steps =
       visualData?.steps && visualData.steps.length > 0
@@ -184,17 +241,18 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                   padding: '22px 26px',
                   borderRadius: 24,
                   backgroundColor: isCurrent
-                    ? 'rgba(14, 116, 144, 0.35)'
-                    : 'rgba(15, 23, 42, 0.85)',
+                    ? 'rgba(14, 116, 144, 0.38)'
+                    : 'rgba(15, 23, 42, 0.88)',
                   border: `2px solid ${isCurrent ? accentColor : 'rgba(148,163,184,0.28)'}`,
+                  boxShadow: isCurrent ? `0 0 28px ${accentColor}33` : 'none',
                   transform: `translateX(${(1 - spr) * -50}px)`,
                   opacity: spr,
                 }}
               >
                 <div
                   style={{
-                    width: 56,
-                    height: 56,
+                    width: 58,
+                    height: 58,
                     borderRadius: 16,
                     backgroundColor: isCurrent ? accentColor : '#1E293B',
                     color: isCurrent ? '#0F172A' : '#FFFFFF',
@@ -208,7 +266,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                 >
                   {idx + 1}
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
                   <span style={{ color: '#FFFFFF', fontSize: 30, fontWeight: 800 }}>
                     {st.title}
                   </span>
@@ -218,6 +276,11 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                     </span>
                   ) : null}
                 </div>
+                <SmartTechIcon
+                  kind={st.icon}
+                  color={isCurrent ? accentColor : '#64748B'}
+                  index={idx}
+                />
               </div>
 
               {idx < steps.length - 1 ? (
@@ -249,7 +312,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // 3. CYCLE LOOP (Diagram siklus berputar: PDCA / Kaizen / Continuous Improvement)
+  // 3. CYCLE LOOP
   if (layoutType === 'cycle-loop') {
     const steps =
       visualData?.steps && visualData.steps.length > 0
@@ -261,7 +324,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
             { title: 'ACT', detail: 'Standarisasi' },
           ];
 
-    const ringRotate = (frame * 0.8) % 360;
+    const ringRotate = (frame * 1.1) % 360;
     const stepInterval = Math.max(10, Math.floor((durationInFrames * 0.65) / steps.length));
 
     return (
@@ -274,7 +337,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           gap: 28,
         }}
       >
-        {/* Visual Lingkaran Siklus */}
         <div style={{ position: 'relative', width: 230, height: 230 }}>
           <svg
             width="230"
@@ -309,7 +371,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           </div>
         </div>
 
-        {/* Grid 2x2 Tahapan Siklus */}
         <div
           style={{
             width: '100%',
@@ -328,7 +389,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
               <div
                 key={idx}
                 style={{
-                  backgroundColor: 'rgba(15, 23, 42, 0.88)',
+                  backgroundColor: 'rgba(15, 23, 42, 0.9)',
                   border: `2px solid ${accentColor}66`,
                   borderRadius: 22,
                   padding: '20px 22px',
@@ -355,7 +416,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // 4. METRIC CHART (Grafik batang & perbandingan angka nyata)
+  // 4. METRIC CHART (Diperbaiki: mendukung angka negatif seperti -50% secara proporsional)
   if (layoutType === 'metric-chart') {
     const metrics: ChartItem[] =
       visualData?.metrics && visualData.metrics.length > 0
@@ -364,13 +425,13 @@ export const VisualStage: React.FC<VisualStageProps> = ({
             { label: 'Sebelum', value: 45, unit: '%' },
             { label: 'Sesudah', value: 90, unit: '%' },
           ];
-    const maxVal = Math.max(...metrics.map((m) => m.value), 100);
+    const maxVal = Math.max(...metrics.map((m) => Math.abs(m.value)), 100);
 
     return (
       <div
         style={{
           width: '100%',
-          backgroundColor: 'rgba(15, 23, 42, 0.88)',
+          backgroundColor: 'rgba(15, 23, 42, 0.9)',
           border: `2px solid ${accentColor}55`,
           borderRadius: 28,
           padding: '32px 36px',
@@ -402,8 +463,10 @@ export const VisualStage: React.FC<VisualStageProps> = ({
               fps,
               config: { damping: 14, stiffness: 100 },
             });
-            const widthPct = Math.min(100, Math.max(8, (m.value / maxVal) * 100));
+            const absVal = Math.abs(m.value);
+            const widthPct = Math.min(100, Math.max(12, (absVal / maxVal) * 100));
             const animatedVal = Math.round(m.value * spr);
+            const isReduction = m.value < 0;
 
             return (
               <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -413,7 +476,11 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                   </span>
                   <span
                     style={{
-                      color: idx === metrics.length - 1 ? '#10B981' : accentColor,
+                      color: isReduction
+                        ? '#38BDF8'
+                        : idx === metrics.length - 1
+                        ? '#10B981'
+                        : accentColor,
                       fontSize: 34,
                       fontWeight: 900,
                       fontVariantNumeric: 'tabular-nums',
@@ -436,10 +503,11 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                     style={{
                       width: `${widthPct * spr}%`,
                       height: '100%',
-                      background:
-                        idx === metrics.length - 1
-                          ? 'linear-gradient(90deg, #059669, #10B981)'
-                          : `linear-gradient(90deg, #0284C7, ${accentColor})`,
+                      background: isReduction
+                        ? 'linear-gradient(90deg, #0284C7, #38BDF8)'
+                        : idx === metrics.length - 1
+                        ? 'linear-gradient(90deg, #059669, #10B981)'
+                        : `linear-gradient(90deg, #0284C7, ${accentColor})`,
                       borderRadius: 999,
                     }}
                   />
@@ -452,7 +520,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // 5. BULLET CARDS (Default: Kartu poin terstruktur muncul sinkron mengikuti narasi)
+  // 5. BULLET CARDS
   const items =
     visualData?.steps && visualData.steps.length > 0
       ? visualData.steps.slice(0, 4)
@@ -479,33 +547,33 @@ export const VisualStage: React.FC<VisualStageProps> = ({
             key={idx}
             style={{
               display: 'flex',
-              alignItems: 'flex-start',
+              alignItems: 'center',
               gap: 20,
               padding: '24px 28px',
               borderRadius: 24,
               backgroundColor: active
-                ? 'rgba(14, 116, 144, 0.32)'
-                : 'rgba(15, 23, 42, 0.85)',
+                ? 'rgba(14, 116, 144, 0.36)'
+                : 'rgba(15, 23, 42, 0.88)',
               border: `2px solid ${active ? accentColor : 'rgba(148,163,184,0.25)'}`,
+              boxShadow: active ? `0 0 26px ${accentColor}33` : 'none',
               transform: `translateY(${(1 - spr) * 32}px) scale(${0.96 + spr * 0.04})`,
               opacity: spr,
             }}
           >
             <div
               style={{
-                padding: '6px 14px',
-                borderRadius: 12,
+                padding: '8px 16px',
+                borderRadius: 14,
                 backgroundColor: active ? accentColor : 'rgba(56, 189, 248, 0.18)',
                 color: active ? '#0F172A' : accentColor,
                 fontSize: 24,
                 fontWeight: 900,
                 flexShrink: 0,
-                marginTop: 2,
               }}
             >
               0{idx + 1}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
               <span style={{ color: '#FFFFFF', fontSize: 30, fontWeight: 800, lineHeight: 1.25 }}>
                 {item.title}
               </span>
@@ -515,6 +583,11 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                 </span>
               ) : null}
             </div>
+            <SmartTechIcon
+              kind={item.icon}
+              color={active ? accentColor : '#64748B'}
+              index={idx}
+            />
           </div>
         );
       })}
