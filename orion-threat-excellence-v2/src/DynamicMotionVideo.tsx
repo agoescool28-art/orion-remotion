@@ -13,24 +13,25 @@ import {
 import { TextAnimator, TextAnimationType } from './components/TextAnimator';
 import {
   VisualStage,
-  VisualStyleType,
-  VisualStageProps,
+  VisualLayoutType,
+  ContentVisualData,
 } from './components/VisualStage';
 
 export interface SceneData {
   id?: string | number;
+  badge?: string;
   title: string;
   secondaryTitle?: string;
   subtitle?: string;
   narration?: string;
   textAnimation?: TextAnimationType;
-  visualStyle?: VisualStyleType;
-  visualData?: VisualStageProps['visualData'];
+  layoutType?: VisualLayoutType;
+  visualData?: ContentVisualData;
+  audioFile?: string;
   durationInFrames?: number;
   durationInSeconds?: number;
   imageUrl?: string;
   accentColor?: string;
-  badge?: string;
 }
 
 export interface DynamicMotionVideoProps {
@@ -45,19 +46,11 @@ export interface DynamicMotionVideoProps {
 
 const DEFAULT_SCENES: SceneData[] = [
   {
-    badge: 'SYSTEM READY',
-    title: 'ORION MOTION ENGINE',
-    subtitle: 'Automated Text & Visual Pipeline',
+    badge: 'ORION ENGINE',
+    title: 'MOTION GRAPHIC BERBASIS KONTEN',
+    subtitle: 'Visual otomatis menyesuaikan alur penjelasan & sinkronisasi suara.',
     textAnimation: 'mask-reveal',
-    visualStyle: '3d-motion',
-    durationInSeconds: 3,
-  },
-  {
-    badge: 'PERFORMANCE',
-    title: '100% FRAME ACCURATE',
-    subtitle: 'Sinkronisasi presisi dengan voiceover',
-    textAnimation: 'counting',
-    visualStyle: 'infographic',
+    layoutType: 'hero-hook',
     durationInSeconds: 3,
   },
 ];
@@ -67,15 +60,15 @@ const BlueprintGridBackground: React.FC<{ bgColor: string; accentColor: string }
   accentColor,
 }) => {
   const frame = useCurrentFrame();
-  const offset = (frame * 0.5) % 60;
+  const offset = (frame * 0.4) % 60;
 
   return (
     <AbsoluteFill
       style={{
         backgroundColor: bgColor,
         backgroundImage: `
-          linear-gradient(to right, ${accentColor}18 1px, transparent 1px),
-          linear-gradient(to bottom, ${accentColor}18 1px, transparent 1px)
+          linear-gradient(to right, ${accentColor}16 1px, transparent 1px),
+          linear-gradient(to bottom, ${accentColor}16 1px, transparent 1px)
         `,
         backgroundSize: '60px 60px',
         backgroundPosition: `${offset}px ${offset}px`,
@@ -94,6 +87,8 @@ const SceneRenderer: React.FC<{
   const { fps, durationInFrames } = useVideoConfig();
 
   const activeAccent = scene.accentColor || accentColor;
+  const layout: VisualLayoutType =
+    scene.layoutType || (sceneIndex === 0 ? 'hero-hook' : 'bullet-cards');
 
   const enterSpring = spring({
     frame,
@@ -103,29 +98,34 @@ const SceneRenderer: React.FC<{
 
   const exitOpacity = interpolate(
     frame,
-    [Math.max(0, durationInFrames - 8), durationInFrames],
+    [Math.max(0, durationInFrames - 7), durationInFrames],
     [1, 0],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
 
   const safeTitle = (scene.title || '').trim();
-  const safeSubtitle = (scene.subtitle || scene.narration || '').trim();
+  const safeSubtitle = (scene.subtitle || '').trim();
   const animType: TextAnimationType = scene.textAnimation || 'mask-reveal';
-  const vStyle: VisualStyleType =
-    scene.visualStyle || (scene.imageUrl ? 'mixed-media' : 'flat-2d-vector');
+
+  const sceneAudioSrc = scene.audioFile
+    ? staticFile(scene.audioFile.replace(/^\/+/, ''))
+    : null;
 
   return (
     <AbsoluteFill style={{ opacity: exitOpacity }}>
-      {/* Background tipis samar jika ada imageUrl */}
+      {/* Putar Audio Khusus Scene Ini agar 100% Sinkron */}
+      {sceneAudioSrc ? <Audio src={sceneAudioSrc} /> : null}
+
+      {/* Background foto samar jika tersedia */}
       {scene.imageUrl ? (
-        <AbsoluteFill style={{ overflow: 'hidden', opacity: 0.16 }}>
+        <AbsoluteFill style={{ overflow: 'hidden', opacity: 0.14 }}>
           <Img
             src={scene.imageUrl}
             style={{
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              filter: 'blur(12px)',
+              filter: 'blur(8px)',
             }}
           />
         </AbsoluteFill>
@@ -161,7 +161,7 @@ const SceneRenderer: React.FC<{
               textTransform: 'uppercase',
             }}
           >
-            {scene.badge || `SCENE 0${sceneIndex + 1}`}
+            {scene.badge || `BAGIAN 0${sceneIndex + 1}`}
           </div>
 
           <div
@@ -176,72 +176,125 @@ const SceneRenderer: React.FC<{
           </div>
         </div>
 
-        {/* Bagian Atas: Judul Utama */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {/* LAYOUT KHUSUS HERO-HOOK (Pembuka / Penutup Full-Screen Berdampak Kuat) */}
+        {layout === 'hero-hook' ? (
           <div
             style={{
-              width: interpolate(enterSpring, [0, 1], [0, 110]),
-              height: 7,
-              backgroundColor: activeAccent,
-              borderRadius: 4,
-            }}
-          />
-          <div style={{ lineHeight: 1.15 }}>
-            <TextAnimator
-              text={safeTitle}
-              secondaryText={scene.secondaryTitle}
-              animation={animType}
-              delay={3}
-              durationInFrames={Math.min(26, Math.floor(durationInFrames * 0.45))}
-              highlightColor="#0284C7"
-              style={{
-                fontSize: safeTitle.length > 26 ? 52 : 66,
-                fontWeight: 900,
-                color: '#FFFFFF',
-                letterSpacing: '-0.02em',
-                textShadow:
-                  animType === 'highlighter-wipe'
-                    ? '0 2px 10px rgba(0, 0, 0, 0.55)'
-                    : 'none',
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Bagian Tengah: Visual Stage (10 Gaya Visual Dinamis) */}
-        <VisualStage
-          styleType={vStyle}
-          accentColor={activeAccent}
-          title={safeTitle}
-          imageUrl={scene.imageUrl}
-          visualData={scene.visualData}
-        />
-
-        {/* Bagian Bawah: Kartu Subjudul */}
-        {safeSubtitle ? (
-          <div
-            style={{
-              padding: '22px 26px',
-              backgroundColor: 'rgba(15, 23, 42, 0.85)',
-              borderLeft: `6px solid ${activeAccent}`,
-              borderRadius: '0 16px 16px 0',
-              backdropFilter: 'blur(8px)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              gap: 32,
+              marginTop: 'auto',
+              marginBottom: 'auto',
             }}
           >
-            <TextAnimator
-              text={safeSubtitle}
-              animation="blur-in"
-              delay={8}
-              durationInFrames={16}
+            <div
               style={{
-                fontSize: 32,
-                fontWeight: 500,
-                color: '#E2E8F0',
-                lineHeight: 1.4,
+                width: interpolate(enterSpring, [0, 1], [0, 140]),
+                height: 10,
+                backgroundColor: activeAccent,
+                borderRadius: 5,
               }}
             />
+            <div style={{ lineHeight: 1.12 }}>
+              <TextAnimator
+                text={safeTitle}
+                secondaryText={scene.secondaryTitle}
+                animation={animType}
+                delay={3}
+                durationInFrames={Math.min(28, Math.floor(durationInFrames * 0.45))}
+                highlightColor="#0284C7"
+                style={{
+                  fontSize: safeTitle.length > 26 ? 68 : 84,
+                  fontWeight: 900,
+                  color: '#FFFFFF',
+                  letterSpacing: '-0.02em',
+                }}
+              />
+            </div>
+            {safeSubtitle ? (
+              <div
+                style={{
+                  padding: '26px 30px',
+                  backgroundColor: 'rgba(15, 23, 42, 0.85)',
+                  borderLeft: `8px solid ${activeAccent}`,
+                  borderRadius: '0 20px 20px 0',
+                }}
+              >
+                <TextAnimator
+                  text={safeSubtitle}
+                  animation="blur-in"
+                  delay={10}
+                  durationInFrames={18}
+                  style={{
+                    fontSize: 36,
+                    fontWeight: 600,
+                    color: '#E2E8F0',
+                    lineHeight: 1.4,
+                  }}
+                />
+              </div>
+            ) : null}
           </div>
-        ) : null}
+        ) : (
+          /* LAYOUT KONTEN INTERAKTIF (Judul + Diagram/Kartu/Grafik Konten) */
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 28,
+              marginTop: 'auto',
+              marginBottom: 'auto',
+            }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div
+                style={{
+                  width: interpolate(enterSpring, [0, 1], [0, 100]),
+                  height: 7,
+                  backgroundColor: activeAccent,
+                  borderRadius: 4,
+                }}
+              />
+              <div style={{ lineHeight: 1.15 }}>
+                <TextAnimator
+                  text={safeTitle}
+                  secondaryText={scene.secondaryTitle}
+                  animation={animType}
+                  delay={3}
+                  durationInFrames={Math.min(24, Math.floor(durationInFrames * 0.4))}
+                  highlightColor="#0284C7"
+                  style={{
+                    fontSize: safeTitle.length > 26 ? 50 : 62,
+                    fontWeight: 900,
+                    color: '#FFFFFF',
+                    letterSpacing: '-0.02em',
+                  }}
+                />
+              </div>
+              {safeSubtitle ? (
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 28,
+                    fontWeight: 500,
+                    color: '#94A3B8',
+                    lineHeight: 1.35,
+                  }}
+                >
+                  {safeSubtitle}
+                </p>
+              ) : null}
+            </div>
+
+            {/* Panggung Visual Berbasis Konten Nyata */}
+            <VisualStage
+              layoutType={layout}
+              accentColor={activeAccent}
+              visualData={scene.visualData}
+            />
+          </div>
+        )}
 
         {/* Footer Progress Bar */}
         <div style={{ width: '100%' }}>
@@ -294,7 +347,8 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
     return item;
   });
 
-  const resolvedAudio = audioUrl
+  // Fallback jika menggunakan 1 audio global lama
+  const globalAudioSrc = audioUrl
     ? audioUrl
     : audioFile
     ? staticFile(audioFile.replace(/^\/+/, ''))
@@ -304,7 +358,7 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
     <AbsoluteFill style={{ backgroundColor: bgColor }}>
       <BlueprintGridBackground bgColor={bgColor} accentColor={accentColor} />
 
-      {resolvedAudio ? <Audio src={resolvedAudio} /> : null}
+      {globalAudioSrc ? <Audio src={globalAudioSrc} /> : null}
 
       {timeline.map((item, index) => (
         <Sequence
