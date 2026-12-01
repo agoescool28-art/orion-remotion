@@ -138,9 +138,7 @@ export const V7StoryScene: React.FC<{ scene: V7Scene; index: number }> = ({ scen
   const cameraX = interpolate(frame, [0, durationInFrames], [12, -12], clamp);
   const cameraY = interpolate(frame, [0, durationInFrames], [8, -14], clamp);
   const fadeOut = interpolate(frame, [durationInFrames - 12, durationInFrames], [1, 0], clamp);
-  const titleWords = scene.title.split(" ");
   const titleY = interpolate(enter, [0, 1], [54, 0]);
-  const highlight = (word: string) => scene.emphasis.some((emphasis) => word.includes(emphasis));
 
   return (
     <AbsoluteFill style={{ background: "#142B25", color: PAPER, overflow: "hidden", opacity: fadeOut, fontFamily: "Arial, Helvetica, sans-serif" }}>
