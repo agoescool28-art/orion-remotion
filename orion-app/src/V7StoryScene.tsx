@@ -10,7 +10,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import type { V7Scene } from "./v7Project";
-
+import { V7AnimatedText } from "./V7TextMotion";
 const PAPER = "#F7F1E5";
 const INK = "#18352E";
 const MUTED = "#D6D9CF";
@@ -151,14 +151,68 @@ export const V7StoryScene: React.FC<{ scene: V7Scene; index: number }> = ({ scen
       <div style={{ position: "absolute", left: -30, right: -30, top: 170, height: 1050, transform: `translate(${cameraX}px,${cameraY}px) scale(${cameraScale})`, transformOrigin: "50% 45%", filter: "drop-shadow(0 38px 38px #0008)" }}>
         <MiniatureDiorama scene={scene} frame={frame} progress={progress} />
       </div>
-      <div style={{ position: "absolute", left: 78, right: 78, top: 1260, transform: `translateY(${titleY}px)` }}>
-        <div style={{ color: scene.accent, fontSize: 19, fontWeight: 900, letterSpacing: 5, marginBottom: 20 }}>{scene.chapter}</div>
-        <div style={{ fontSize: titleWords.length > 4 ? 54 : 65, lineHeight: 1.02, fontWeight: 900, letterSpacing: -2.2, textTransform: "uppercase" }}>
-          {titleWords.map((word, i) => <span key={`${word}-${i}`} style={{ display: "inline-block", marginRight: ".18em", opacity: interpolate(frame, [i * 3, i * 3 + 9], [0, 1], clamp), transform: `translateY(${interpolate(frame, [i * 3, i * 3 + 9], [25, 0], clamp)}px)`, color: highlight(word) ? scene.accent : PAPER }}>{word}</span>)}
-        </div>
-        <div style={{ marginTop: 25, width: 105, height: 5, background: scene.accent, transform: `scaleX(${progress})`, transformOrigin: "left" }} />
-        <div style={{ marginTop: 24, fontSize: 27, lineHeight: 1.35, color: "#E6E7DE", maxWidth: 900 }}>{scene.subtitle}</div>
-      </div>
+      <div
+  style={{
+    position: "absolute",
+    left: 78,
+    right: 78,
+    top: 1260,
+    transform: `translateY(${titleY}px)`,
+  }}
+>
+  <div
+    style={{
+      color: scene.accent,
+      fontSize: 19,
+      fontWeight: 900,
+      letterSpacing: 5,
+      marginBottom: 20,
+    }}
+  >
+    {scene.chapter}
+  </div>
+
+  <V7AnimatedText
+    text={scene.title}
+    preset={scene.textMotion ?? "spring-pop"}
+    accent={scene.accent}
+    color={PAPER}
+    fontSize={scene.title.length > 24 ? 54 : 65}
+    fontWeight={900}
+    lineHeight={1.02}
+    letterSpacing={-2.2}
+    startFrame={0}
+    stagger={3}
+    duration={30}
+  />
+
+  <div
+    style={{
+      marginTop: 25,
+      width: 105,
+      height: 5,
+      background: scene.accent,
+      transform: `scaleX(${progress})`,
+      transformOrigin: "left",
+    }}
+  />
+
+  <div style={{ marginTop: 24 }}>
+    <V7AnimatedText
+      text={scene.subtitle}
+      preset={scene.subtitleMotion ?? "blur-in"}
+      accent={scene.accent}
+      color="#E6E7DE"
+      fontSize={27}
+      fontWeight={500}
+      lineHeight={1.35}
+      letterSpacing={0}
+      startFrame={12}
+      stagger={2}
+      duration={36}
+    />
+  </div>
+</div>
       <div style={{ position: "absolute", left: 78, right: 78, bottom: 68, display: "flex", justifyContent: "space-between", alignItems: "center", color: MUTED, fontSize: 14, letterSpacing: 3 }}><span>ADAB • KEPEDULIAN • KERUKUNAN</span><span style={{ color: scene.accent }}>ORION V7.3</span></div>
     </AbsoluteFill>
   );
