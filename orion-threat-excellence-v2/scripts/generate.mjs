@@ -17,6 +17,46 @@ if (!GEMINI_API_KEY) {
   process.exit(1);
 }
 
+// Generate BGM Ambient & SFX Whoosh secara otomatis menggunakan FFmpeg
+function generateSoundDesignAssets(totalDurationSec) {
+  const publicDir = path.resolve('public');
+  fs.mkdirSync(publicDir, { recursive: true });
+
+  const whooshPath = path.join(publicDir, 'sfx_whoosh.mp3');
+  const bgmPath = path.join(publicDir, 'bgm_ambient.mp3');
+
+  let hasWhoosh = false;
+  let hasBgm = false;
+
+  try {
+    // SFX Whoosh halus 0.35 detik (pink noise terfilter sweep)
+    execSync(
+      `ffmpeg -y -f lavfi -i "anoisesrc=d=0.35:c=pink:r=44100:a=0.4" -af "bandpass=f=650:w=500,afade=t=in:st=0:d=0.08,afade=t=out:st=0.12:d=0.23" -c:a libmp3lame -q:a 4 "${whooshPath}"`,
+      { stdio: 'ignore' }
+    );
+    hasWhoosh = fs.existsSync(whooshPath);
+  } catch (err) {
+    console.warn('Lewati pembuatan SFX Whoosh:', err.message);
+  }
+
+  try {
+    // BGM Ambient Synth Pad hangat (akor harmonis frekuensi rendah + modulasi halus)
+    const dur = Math.max(10, Math.ceil(totalDurationSec + 2));
+    execSync(
+      `ffmpeg -y -f lavfi -i "aevalsrc=0.18*sin(2*PI*130.81*t)+0.14*sin(2*PI*196.00*t)+0.12*sin(2*PI*246.94*t)+0.10*sin(2*PI*293.66*t):d=${dur}:s=44100" -af "lowpass=f=480,tremolo=f=0.25:d=0.35,afade=t=in:st=0:d=1.5,afade=t=out:st=${dur - 1.5}:d=1.5" -c:a libmp3lame -q:a 5 "${bgmPath}"`,
+      { stdio: 'ignore' }
+    );
+    hasBgm = fs.existsSync(bgmPath);
+  } catch (err) {
+    console.warn('Lewati pembuatan BGM Ambient:', err.message);
+  }
+
+  return {
+    sfxWhooshFile: hasWhoosh ? 'sfx_whoosh.mp3' : undefined,
+    bgmFile: hasBgm ? 'bgm_ambient.mp3' : undefined,
+  };
+}
+
 async function fetchPixabayImage(keyword) {
   if (!PIXABAY_API_KEY || !keyword) return '';
   try {
@@ -175,7 +215,7 @@ async function main() {
 
   const systemPrompt = `
 Kamu adalah Information Designer & Motion Graphic Director untuk video vertikal edukasi 9:16 (1080x1920, 30fps).
-Tugas utamamu: ubah topik atau naskah menjadi 4 sampai 5 scene motion graphic di mana SETIAP ELEMEN VISUAL DI LAYAR BENAR-BENAR MEMVISUALISASIKAN ISI NARASI (bukan sekadar dekorasi abstrak).
+Tugas utamamu: ubah topik atau naskah menjadi 4 sampai 5 scene motion graphic di mana SETIAP ELEMEN VISUAL DI LAYAR BENAR-BENAR MEMVISUALISASIKAN ISI NARASI.
 
 WAJIB keluarkan HANYA valid JSON tanpa markdown fence atau teks tambahan apa pun.
 Gunakan struktur berikut:
@@ -203,9 +243,9 @@ Gunakan struktur berikut:
           "isPositive": true
         },
         "steps": [
-          { "title": "Nama Poin / Tahap 1", "detail": "Penjelasan singkat 3-5 kata" },
-          { "title": "Nama Poin / Tahap 2", "detail": "Penjelasan singkat 3-5 kata" },
-          { "title": "Nama Poin / Tahap 3", "detail": "Penjelasan singkat 3-5 kata" }
+          { "title": "Nama Poin / Tahap 1", "detail": "Penjelasan singkat 3-5 kata", "icon": "bolt" },
+          { "title": "Nama Poin / Tahap 2", "detail": "Penjelasan singkat 3-5 kata", "icon": "gear" },
+          { "title": "Nama Poin / Tahap 3", "detail": "Penjelasan singkat 3-5 kata", "icon": "check" }
         ],
         "metrics": [
           { "label": "Metrik A", "value": 40, "unit": "%" },
@@ -218,16 +258,16 @@ Gunakan struktur berikut:
   ]
 }
 
-ATURAN WAJIB PEMILIHAN "layoutType" AGAR VISUAL BERFUNGSI MENJELASKAN KONSEP:
+ATURAN WAJIB PEMILIHAN "layoutType":
 1. "hero-hook": WAJIB untuk Scene 1 (pembuka hook) dan boleh untuk Scene terakhir (kesimpulan tajam).
-2. "split-comparison": WAJIB jika narasi membandingkan dua hal (misal: Masalah vs Solusi, Sebelum vs Sesudah, Value vs Waste). Isi "leftSide" dan "rightSide" sesuai narasi!
-3. "process-flow": WAJIB jika narasi menjelaskan langkah berurutan, cara kerja sistem, atau sebab-akibat. Isi 3-4 item di "steps"!
-4. "bullet-cards": WAJIB jika narasi menyebutkan daftar poin/jenis (misal: jenis pemborosan, 3 penyebab utama, 3 prinsip). Isi 3-4 item di "steps" sesuai poin yang diucapkan di narasi!
-5. "cycle-loop": WAJIB jika narasi membahas siklus berulang (PDCA, Kaizen, perbaikan berkelanjutan). Isi 4 tahap di "steps"!
-6. "metric-chart": WAJIB jika narasi menyebut angka perbandingan, persentase, atau efisiensi. Isi "metrics" dan "highlightStat"!
+2. "split-comparison": WAJIB jika narasi membandingkan dua hal (Masalah vs Solusi, Sebelum vs Sesudah). Isi "leftSide" dan "rightSide".
+3. "process-flow": WAJIB jika narasi menjelaskan langkah berurutan, cara kerja sistem, atau sebab-akibat. Isi 3-4 item di "steps".
+4. "bullet-cards": WAJIB jika narasi menyebutkan daftar poin/jenis (jenis pemborosan, 3 penyebab utama, 3 prinsip). Isi 3-4 item di "steps" sesuai poin di narasi.
+5. "cycle-loop": WAJIB jika narasi membahas siklus berulang (PDCA, Kaizen, perbaikan berkelanjutan). Isi 4 tahap di "steps".
+6. "metric-chart": WAJIB jika narasi menyebut angka perbandingan, persentase, atau efisiensi. Isi "metrics" dan "highlightStat".
 
-ATURAN PILIHAN "textAnimation" (variasikan antar scene):
-- "mask-reveal", "spring-pop", "highlighter-wipe", "counting" (jika judul ada angka), "blur-in", "tracking", "scramble", "text-morph" (wajib isi secondaryTitle), "letter-wave", "typewriter" (maks 3 kata).
+ATURAN PILIHAN "icon" pada steps: "gear", "alert", "check", "chart", "bolt", atau "shield".
+ATURAN PILIHAN "textAnimation": "mask-reveal", "spring-pop", "highlighter-wipe", "counting", "blur-in", "tracking", "scramble", "text-morph", "letter-wave", "typewriter".
 `;
 
   let scenario;
@@ -248,7 +288,6 @@ ATURAN PILIHAN "textAnimation" (variasikan antar scene):
   let totalFrames = 0;
   const enrichedScenes = [];
 
-  // Generate audio & hitung durasi tepat PER SCENE agar 100% sinkron
   for (let i = 0; i < scenes.length; i++) {
     const s = scenes[i];
 
@@ -267,7 +306,6 @@ ATURAN PILIHAN "textAnimation" (variasikan antar scene):
     if (s.durationInSeconds) {
       sec = s.durationInSeconds;
     } else if (audioDurSec > 0) {
-      // Tambahkan jeda napas 0.45 detik setelah narasi scene selesai
       sec = audioDurSec + 0.45;
     } else {
       const words = Math.max(3, narrationText.split(/\s+/).length);
@@ -290,10 +328,15 @@ ATURAN PILIHAN "textAnimation" (variasikan antar scene):
     });
   }
 
+  const totalDurationSec = totalFrames / FPS;
+  const soundAssets = generateSoundDesignAssets(totalDurationSec);
+
   const finalProps = {
     title: scenario.title || 'Orion Motion Video',
     accentColor: scenario.accentColor || '#38BDF8',
     bgColor: '#0A0F1C',
+    bgmFile: soundAssets.bgmFile,
+    sfxWhooshFile: soundAssets.sfxWhooshFile,
     totalDurationInFrames: totalFrames,
     scenes: enrichedScenes,
   };
@@ -307,7 +350,7 @@ ATURAN PILIHAN "textAnimation" (variasikan antar scene):
   fs.mkdirSync(outDir, { recursive: true });
   const outputVideoPath = path.join(outDir, 'video_1.mp4');
 
-  console.log(`Mulai merender DynamicMotionVideo (${totalFrames} frames / ${(totalFrames / FPS).toFixed(1)}s)...`);
+  console.log(`Mulai merender DynamicMotionVideo (${totalFrames} frames / ${totalDurationSec.toFixed(1)}s)...`);
   execSync(
     `npx remotion render DynamicMotionVideo "${outputVideoPath}" --props="${propsPath}" --crf=24`,
     { stdio: 'inherit' }
@@ -317,7 +360,7 @@ ATURAN PILIHAN "textAnimation" (variasikan antar scene):
 
   await sendVideoToTelegram(
     outputVideoPath,
-    `🎬 *${finalProps.title}*\nDurasi: ${(totalFrames / FPS).toFixed(1)} detik | ${enrichedScenes.length} Scene (100% Audio Sync)`
+    `🎬 *${finalProps.title}*\nDurasi: ${totalDurationSec.toFixed(1)} detik | ${enrichedScenes.length} Scene`
   );
 }
 
