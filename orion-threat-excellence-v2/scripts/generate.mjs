@@ -33,12 +33,15 @@ async function fetchPixabayImage(keyword) {
   return '';
 }
 
-async function generateTTS(fullText, outputPath) {
+async function generateTTSForScene(text, outputPath) {
   try {
-    const sentences = fullText
+    const cleanText = text.replace(/\s+/g, ' ').trim();
+    if (!cleanText) return false;
+
+    const sentences = cleanText
       .match(/[^.!?]+[.!?]*/g)
       ?.map((s) => s.trim())
-      .filter(Boolean) || [fullText];
+      .filter(Boolean) || [cleanText];
 
     const chunks = [];
     let current = '';
@@ -67,10 +70,9 @@ async function generateTTS(fullText, outputPath) {
 
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });
     fs.writeFileSync(outputPath, Buffer.concat(buffers));
-    console.log('Audio voiceover berhasil dibuat:', outputPath);
     return true;
   } catch (err) {
-    console.warn('Gagal membuat TTS otomatis, lanjut tanpa audio baru:', err.message);
+    console.warn(`Gagal membuat TTS untuk "${outputPath}":`, err.message);
     return false;
   }
 }
@@ -172,52 +174,60 @@ async function main() {
   console.log('Memproses topik/input:', RAW_INPUT);
 
   const systemPrompt = `
-Kamu adalah Director Motion Graphic untuk video vertikal 9:16 (1080x1920, 30fps).
-Ubah topik atau naskah pengguna menjadi skenario JSON terstruktur dengan 4 sampai 6 scene yang padat, visual, dan enak dibaca.
+Kamu adalah Information Designer & Motion Graphic Director untuk video vertikal edukasi 9:16 (1080x1920, 30fps).
+Tugas utamamu: ubah topik atau naskah menjadi 4 sampai 5 scene motion graphic di mana SETIAP ELEMEN VISUAL DI LAYAR BENAR-BENAR MEMVISUALISASIKAN ISI NARASI (bukan sekadar dekorasi abstrak).
 
 WAJIB keluarkan HANYA valid JSON tanpa markdown fence atau teks tambahan apa pun.
-Gunakan format persis seperti ini:
+Gunakan struktur berikut:
 {
   "title": "Judul Utama Video",
   "accentColor": "#38BDF8",
   "scenes": [
     {
-      "badge": "HOOK",
-      "title": "TEKS UTAMA SINGKAT (2-5 KATA)",
-      "secondaryTitle": "TEKS PENGGANTI (hanya diisi jika textAnimation adalah text-morph)",
-      "subtitle": "Penjelasan ringkas 1 kalimat yang tampil di kartu bawah.",
-      "narration": "Kalimat voiceover bahasa Indonesia yang natural untuk scene ini.",
+      "badge": "KONSEP INTI",
+      "title": "JUDUL SINGKAT SCENE (2-5 KATA)",
+      "secondaryTitle": "TEKS PENGGANTI (hanya jika textAnimation = text-morph)",
+      "subtitle": "Ringkasan 1 kalimat singkat.",
+      "narration": "Kalimat voiceover bahasa Indonesia yang natural, padat, dan jelas (15-25 kata per scene).",
       "textAnimation": "mask-reveal",
-      "visualStyle": "infographic",
+      "layoutType": "split-comparison",
       "visualData": {
-        "items": [
-          { "label": "Normal", "value": 90 },
-          { "label": "Delay", "value": 35 }
+        "leftSide": {
+          "label": "CARA LAMA",
+          "points": ["Poin masalah 1", "Poin masalah 2"],
+          "isPositive": false
+        },
+        "rightSide": {
+          "label": "CARA BARU",
+          "points": ["Poin solusi 1", "Poin solusi 2"],
+          "isPositive": true
+        },
+        "steps": [
+          { "title": "Nama Poin / Tahap 1", "detail": "Penjelasan singkat 3-5 kata" },
+          { "title": "Nama Poin / Tahap 2", "detail": "Penjelasan singkat 3-5 kata" },
+          { "title": "Nama Poin / Tahap 3", "detail": "Penjelasan singkat 3-5 kata" }
         ],
-        "leftLabel": "SEBELUM",
-        "rightLabel": "SESUDAH",
-        "metricValue": "85%",
-        "metricUnit": "%"
+        "metrics": [
+          { "label": "Metrik A", "value": 40, "unit": "%" },
+          { "label": "Metrik B", "value": 85, "unit": "%" }
+        ],
+        "highlightStat": "EFISIENSI +45%"
       },
-      "imageKeyword": "kata kunci bahasa Inggris untuk cari foto di Pixabay"
+      "imageKeyword": "kata kunci bahasa Inggris untuk latar halus"
     }
   ]
 }
 
-ATURAN PILIHAN "textAnimation" (variasikan di tiap scene):
-- "mask-reveal", "spring-pop", "highlighter-wipe", "counting" (wajib jika ada angka), "blur-in", "tracking", "scramble", "text-morph" (wajib isi secondaryTitle), "letter-wave", "typewriter" (maks 3 kata).
+ATURAN WAJIB PEMILIHAN "layoutType" AGAR VISUAL BERFUNGSI MENJELASKAN KONSEP:
+1. "hero-hook": WAJIB untuk Scene 1 (pembuka hook) dan boleh untuk Scene terakhir (kesimpulan tajam).
+2. "split-comparison": WAJIB jika narasi membandingkan dua hal (misal: Masalah vs Solusi, Sebelum vs Sesudah, Value vs Waste). Isi "leftSide" dan "rightSide" sesuai narasi!
+3. "process-flow": WAJIB jika narasi menjelaskan langkah berurutan, cara kerja sistem, atau sebab-akibat. Isi 3-4 item di "steps"!
+4. "bullet-cards": WAJIB jika narasi menyebutkan daftar poin/jenis (misal: jenis pemborosan, 3 penyebab utama, 3 prinsip). Isi 3-4 item di "steps" sesuai poin yang diucapkan di narasi!
+5. "cycle-loop": WAJIB jika narasi membahas siklus berulang (PDCA, Kaizen, perbaikan berkelanjutan). Isi 4 tahap di "steps"!
+6. "metric-chart": WAJIB jika narasi menyebut angka perbandingan, persentase, atau efisiensi. Isi "metrics" dan "highlightStat"!
 
-ATURAN PILIHAN "visualStyle" (pilih yang paling cocok dengan konteks tiap scene agar video dinamis dan tidak monoton):
-- "kinetic-typography": untuk hook kuat, kutipan, atau penekanan ritmis
-- "infographic": untuk data angka, perbandingan persentase, atau grafik (wajib isi visualData.items)
-- "flat-2d-vector": untuk ilustrasi cara kerja mesin, roda gigi, atau sistem minimalis
-- "isometric": untuk alur kerja pabrik, sistem 3D isometrik, atau tahapan proses (isi leftLabel & rightLabel)
-- "whiteboard": untuk penjelasan konsep edukasi / diagram papan tulis
-- "stick-figure": untuk ilustrasi perilaku, metafora, atau poin penting karakter
-- "paper-cutout": untuk sejarah, arsip, atau dokumentasi
-- "3d-motion": untuk tampilan objek 3D otomotif, produk, atau highlight utama
-- "mixed-media": untuk footage/foto nyata dengan overlay HUD sinematik (menggunakan imageKeyword Pixabay)
-- "abstract-glitch": untuk peringatan, masalah kritis, atau transisi energik
+ATURAN PILIHAN "textAnimation" (variasikan antar scene):
+- "mask-reveal", "spring-pop", "highlighter-wipe", "counting" (jika judul ada angka), "blur-in", "tracking", "scramble", "text-morph" (wajib isi secondaryTitle), "letter-wave", "typewriter" (maks 3 kata).
 `;
 
   let scenario;
@@ -234,57 +244,56 @@ ATURAN PILIHAN "visualStyle" (pilih yang paling cocok dengan konteks tiap scene 
     throw new Error('JSON tidak memiliki array scenes yang valid.');
   }
 
+  const FPS = 30;
+  let totalFrames = 0;
+  const enrichedScenes = [];
+
+  // Generate audio & hitung durasi tepat PER SCENE agar 100% sinkron
   for (let i = 0; i < scenes.length; i++) {
     const s = scenes[i];
+
     if (!s.imageUrl && s.imageKeyword) {
       s.imageUrl = await fetchPixabayImage(s.imageKeyword);
     }
-  }
 
-  const fullNarration = scenes
-    .map((s) => (s.narration || s.subtitle || s.title || '').trim())
-    .filter(Boolean)
-    .join('. ');
+    const narrationText = (s.narration || s.subtitle || s.title || '').trim();
+    const sceneAudioFilename = `scene_${i + 1}.mp3`;
+    const sceneAudioFullPath = path.resolve('public', sceneAudioFilename);
 
-  const audioOutputPath = path.resolve('public/vo_generated.mp3');
-  const hasAudio = await generateTTS(fullNarration, audioOutputPath);
+    const hasSceneAudio = await generateTTSForScene(narrationText, sceneAudioFullPath);
+    const audioDurSec = hasSceneAudio ? getAudioDurationSeconds(sceneAudioFullPath) : 0;
 
-  const totalAudioDuration = hasAudio ? getAudioDurationSeconds(audioOutputPath) : 0;
-  const wordCounts = scenes.map((s) => {
-    const txt = (s.narration || s.subtitle || s.title || '').trim();
-    return Math.max(3, txt.split(/\s+/).length);
-  });
-  const totalWords = wordCounts.reduce((a, b) => a + b, 0);
-
-  const FPS = 30;
-  let totalFrames = 0;
-
-  const enrichedScenes = scenes.map((s, idx) => {
     let sec;
     if (s.durationInSeconds) {
       sec = s.durationInSeconds;
-    } else if (totalAudioDuration > 0) {
-      sec = Math.max(2.5, (wordCounts[idx] / totalWords) * (totalAudioDuration + 0.8));
+    } else if (audioDurSec > 0) {
+      // Tambahkan jeda napas 0.45 detik setelah narasi scene selesai
+      sec = audioDurSec + 0.45;
     } else {
-      sec = Math.max(3, wordCounts[idx] * 0.42);
+      const words = Math.max(3, narrationText.split(/\s+/).length);
+      sec = Math.max(3, words * 0.45);
     }
 
     const durationInFrames = Math.round(sec * FPS);
     totalFrames += durationInFrames;
 
-    return {
+    console.log(
+      `Scene ${i + 1} [${s.layoutType || 'auto'}]: audio=${audioDurSec.toFixed(2)}s -> durasi=${sec.toFixed(2)}s (${durationInFrames} frames)`
+    );
+
+    enrichedScenes.push({
       ...s,
-      id: idx + 1,
+      id: i + 1,
+      audioFile: hasSceneAudio ? sceneAudioFilename : undefined,
       durationInSeconds: Number(sec.toFixed(2)),
       durationInFrames,
-    };
-  });
+    });
+  }
 
   const finalProps = {
     title: scenario.title || 'Orion Motion Video',
     accentColor: scenario.accentColor || '#38BDF8',
     bgColor: '#0A0F1C',
-    audioFile: hasAudio ? 'vo_generated.mp3' : undefined,
     totalDurationInFrames: totalFrames,
     scenes: enrichedScenes,
   };
@@ -308,7 +317,7 @@ ATURAN PILIHAN "visualStyle" (pilih yang paling cocok dengan konteks tiap scene 
 
   await sendVideoToTelegram(
     outputVideoPath,
-    `🎬 *${finalProps.title}*\nDurasi: ${(totalFrames / FPS).toFixed(1)} detik | ${enrichedScenes.length} Scene`
+    `🎬 *${finalProps.title}*\nDurasi: ${(totalFrames / FPS).toFixed(1)} detik | ${enrichedScenes.length} Scene (100% Audio Sync)`
   );
 }
 
