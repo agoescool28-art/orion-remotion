@@ -90,11 +90,15 @@ function getAudioDurationSeconds(filePath) {
 }
 
 async function callGeminiWithFallback(promptText) {
-  const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  const models = [
+    'gemini-3.8-flash',
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+  ];
   let lastError = null;
 
   for (const model of models) {
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         console.log(`Memanggil Gemini (${model}, percobaan ${attempt})...`);
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
@@ -125,7 +129,7 @@ async function callGeminiWithFallback(promptText) {
       } catch (err) {
         lastError = err;
         console.warn(`Gagal dengan ${model} (percobaan ${attempt}):`, err.message);
-        await new Promise((r) => setTimeout(r, 2000));
+        await new Promise((r) => setTimeout(r, 3000 * attempt));
       }
     }
   }
