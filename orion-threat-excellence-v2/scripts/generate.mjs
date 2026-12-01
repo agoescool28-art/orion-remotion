@@ -92,8 +92,8 @@ function getAudioDurationSeconds(filePath) {
 async function callGeminiWithFallback(promptText) {
   const models = [
     'gemini-3.8-flash',
-    'gemini-2.5-flash',
-    'gemini-2.5-flash-lite',
+    'gemini-3.5-flash-lite',
+    'gemini-3.5-flash',
   ];
   let lastError = null;
 
@@ -129,7 +129,7 @@ async function callGeminiWithFallback(promptText) {
       } catch (err) {
         lastError = err;
         console.warn(`Gagal dengan ${model} (percobaan ${attempt}):`, err.message);
-        await new Promise((r) => setTimeout(r, 3000 * attempt));
+        await new Promise((r) => setTimeout(r, 4000 * attempt));
       }
     }
   }
