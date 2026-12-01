@@ -39,6 +39,8 @@ export interface DynamicMotionVideoProps {
   scenes?: SceneData[];
   audioUrl?: string;
   audioFile?: string;
+  bgmFile?: string;
+  sfxWhooshFile?: string;
   bgColor?: string;
   accentColor?: string;
   totalDurationInFrames?: number;
@@ -55,20 +57,72 @@ const DEFAULT_SCENES: SceneData[] = [
   },
 ];
 
+// Komponen Karaoke Highlight Caption (Kata menyala satu per satu mengikuti narasi)
+const KaraokeCaption: React.FC<{
+  text: string;
+  accentColor: string;
+  durationInFrames: number;
+}> = ({ text, accentColor, durationInFrames }) => {
+  const frame = useCurrentFrame();
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return null;
+
+  const activeWordIndex = Math.min(
+    words.length - 1,
+    Math.floor((frame / Math.max(1, durationInFrames - 10)) * words.length)
+  );
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '8px 10px',
+        padding: '20px 26px',
+        backgroundColor: 'rgba(15, 23, 42, 0.88)',
+        borderLeft: `6px solid ${accentColor}`,
+        borderRadius: '0 18px 18px 0',
+        boxShadow: '0 10px 28px rgba(0, 0, 0, 0.35)',
+      }}
+    >
+      {words.map((word, idx) => {
+        const isCurrent = idx === activeWordIndex;
+        const isSpoken = idx <= activeWordIndex;
+        return (
+          <span
+            key={idx}
+            style={{
+              fontSize: 30,
+              fontWeight: isCurrent ? 900 : 600,
+              color: isCurrent ? accentColor : isSpoken ? '#F8FAFC' : '#64748B',
+              backgroundColor: isCurrent ? `${accentColor}22` : 'transparent',
+              padding: isCurrent ? '0 6px' : '0',
+              borderRadius: 6,
+              transition: 'all 0.1s ease',
+            }}
+          >
+            {word}
+          </span>
+        );
+      })}
+    </div>
+  );
+};
+
 const BlueprintGridBackground: React.FC<{ bgColor: string; accentColor: string }> = ({
   bgColor,
   accentColor,
 }) => {
   const frame = useCurrentFrame();
-  const offset = (frame * 0.4) % 60;
+  const offset = (frame * 0.45) % 60;
 
   return (
     <AbsoluteFill
       style={{
         backgroundColor: bgColor,
         backgroundImage: `
-          linear-gradient(to right, ${accentColor}16 1px, transparent 1px),
-          linear-gradient(to bottom, ${accentColor}16 1px, transparent 1px)
+          linear-gradient(to right, ${accentColor}18 1px, transparent 1px),
+          linear-gradient(to bottom, ${accentColor}18 1px, transparent 1px)
         `,
         backgroundSize: '60px 60px',
         backgroundPosition: `${offset}px ${offset}px`,
@@ -82,7 +136,8 @@ const SceneRenderer: React.FC<{
   accentColor: string;
   sceneIndex: number;
   totalScenes: number;
-}> = ({ scene, accentColor, sceneIndex, totalScenes }) => {
+  sfxWhooshFile?: string;
+}> = ({ scene, accentColor, sceneIndex, totalScenes, sfxWhooshFile }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
@@ -93,8 +148,14 @@ const SceneRenderer: React.FC<{
   const enterSpring = spring({
     frame,
     fps,
-    config: { damping: 15, stiffness: 120 },
+    config: { damping: 14, stiffness: 130 },
   });
+
+  // Dynamic Camera Motion (Zoom-in halus + transisi masuk geser)
+  const cameraScale = interpolate(frame, [0, durationInFrames], [1.0, 1.035], {
+    extrapolateRight: 'clamp',
+  });
+  const slideInY = interpolate(enterSpring, [0, 1], [36, 0]);
 
   const exitOpacity = interpolate(
     frame,
@@ -104,19 +165,29 @@ const SceneRenderer: React.FC<{
   );
 
   const safeTitle = (scene.title || '').trim();
-  const safeSubtitle = (scene.subtitle || '').trim();
+  const captionText = (scene.narration || scene.subtitle || '').trim();
   const animType: TextAnimationType = scene.textAnimation || 'mask-reveal';
 
   const sceneAudioSrc = scene.audioFile
     ? staticFile(scene.audioFile.replace(/^\/+/, ''))
     : null;
+  const whooshSrc = sfxWhooshFile
+    ? staticFile(sfxWhooshFile.replace(/^\/+/, ''))
+    : null;
 
   return (
-    <AbsoluteFill style={{ opacity: exitOpacity }}>
-      {/* Putar Audio Khusus Scene Ini agar 100% Sinkron */}
-      {sceneAudioSrc ? <Audio src={sceneAudioSrc} /> : null}
+    <AbsoluteFill
+      style={{
+        opacity: exitOpacity,
+        transform: `scale(${cameraScale}) translateY(${slideInY}px)`,
+      }}
+    >
+      {/* Audio Voiceover Khusus Scene */}
+      {sceneAudioSrc ? <Audio src={sceneAudioSrc} volume={1.0} /> : null}
 
-      {/* Background foto samar jika tersedia */}
+      {/* SFX Whoosh saat pergantian scene */}
+      {whooshSrc ? <Audio src={whooshSrc} volume={0.35} /> : null}
+
       {scene.imageUrl ? (
         <AbsoluteFill style={{ overflow: 'hidden', opacity: 0.14 }}>
           <Img
@@ -176,7 +247,7 @@ const SceneRenderer: React.FC<{
           </div>
         </div>
 
-        {/* LAYOUT KHUSUS HERO-HOOK (Pembuka / Penutup Full-Screen Berdampak Kuat) */}
+        {/* LAYOUT HERO-HOOK */}
         {layout === 'hero-hook' ? (
           <div
             style={{
@@ -212,42 +283,26 @@ const SceneRenderer: React.FC<{
                 }}
               />
             </div>
-            {safeSubtitle ? (
-              <div
-                style={{
-                  padding: '26px 30px',
-                  backgroundColor: 'rgba(15, 23, 42, 0.85)',
-                  borderLeft: `8px solid ${activeAccent}`,
-                  borderRadius: '0 20px 20px 0',
-                }}
-              >
-                <TextAnimator
-                  text={safeSubtitle}
-                  animation="blur-in"
-                  delay={10}
-                  durationInFrames={18}
-                  style={{
-                    fontSize: 36,
-                    fontWeight: 600,
-                    color: '#E2E8F0',
-                    lineHeight: 1.4,
-                  }}
-                />
-              </div>
+            {captionText ? (
+              <KaraokeCaption
+                text={captionText}
+                accentColor={activeAccent}
+                durationInFrames={durationInFrames}
+              />
             ) : null}
           </div>
         ) : (
-          /* LAYOUT KONTEN INTERAKTIF (Judul + Diagram/Kartu/Grafik Konten) */
+          /* LAYOUT KONTEN INTERAKTIF */
           <div
             style={{
               display: 'flex',
               flexDirection: 'column',
-              gap: 28,
+              gap: 26,
               marginTop: 'auto',
               marginBottom: 'auto',
             }}
           >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div
                 style={{
                   width: interpolate(enterSpring, [0, 1], [0, 100]),
@@ -272,27 +327,21 @@ const SceneRenderer: React.FC<{
                   }}
                 />
               </div>
-              {safeSubtitle ? (
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: 28,
-                    fontWeight: 500,
-                    color: '#94A3B8',
-                    lineHeight: 1.35,
-                  }}
-                >
-                  {safeSubtitle}
-                </p>
-              ) : null}
             </div>
 
-            {/* Panggung Visual Berbasis Konten Nyata */}
             <VisualStage
               layoutType={layout}
               accentColor={activeAccent}
               visualData={scene.visualData}
             />
+
+            {captionText ? (
+              <KaraokeCaption
+                text={captionText}
+                accentColor={activeAccent}
+                durationInFrames={durationInFrames}
+              />
+            ) : null}
           </div>
         )}
 
@@ -327,6 +376,8 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
   scenes = DEFAULT_SCENES,
   audioUrl,
   audioFile,
+  bgmFile,
+  sfxWhooshFile,
   bgColor = '#0A0F1C',
   accentColor = '#38BDF8',
 }) => {
@@ -347,18 +398,22 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
     return item;
   });
 
-  // Fallback jika menggunakan 1 audio global lama
   const globalAudioSrc = audioUrl
     ? audioUrl
     : audioFile
     ? staticFile(audioFile.replace(/^\/+/, ''))
     : null;
 
+  const bgmSrc = bgmFile ? staticFile(bgmFile.replace(/^\/+/, '')) : null;
+
   return (
     <AbsoluteFill style={{ backgroundColor: bgColor }}>
       <BlueprintGridBackground bgColor={bgColor} accentColor={accentColor} />
 
-      {globalAudioSrc ? <Audio src={globalAudioSrc} /> : null}
+      {/* BGM Ambient halus di latar belakang */}
+      {bgmSrc ? <Audio src={bgmSrc} volume={0.14} loop /> : null}
+
+      {globalAudioSrc ? <Audio src={globalAudioSrc} volume={1.0} /> : null}
 
       {timeline.map((item, index) => (
         <Sequence
@@ -371,6 +426,7 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
             accentColor={accentColor}
             sceneIndex={index}
             totalScenes={timeline.length}
+            sfxWhooshFile={sfxWhooshFile}
           />
         </Sequence>
       ))}
