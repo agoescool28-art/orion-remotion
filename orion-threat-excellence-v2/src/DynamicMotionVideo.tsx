@@ -3,6 +3,7 @@ import {
   AbsoluteFill,
   Audio,
   Img,
+  OffthreadVideo,
   Sequence,
   useCurrentFrame,
   useVideoConfig,
@@ -31,6 +32,9 @@ export interface SceneData {
   durationInFrames?: number;
   durationInSeconds?: number;
   imageUrl?: string;
+  videoUrl?: string;
+  localImageFile?: string;
+  localVideoFile?: string;
   accentColor?: string;
 }
 
@@ -43,6 +47,7 @@ export interface DynamicMotionVideoProps {
   sfxWhooshFile?: string;
   bgColor?: string;
   accentColor?: string;
+  visualFocus?: 'media-dominant' | 'balanced';
   totalDurationInFrames?: number;
 }
 
@@ -57,7 +62,7 @@ const DEFAULT_SCENES: SceneData[] = [
   },
 ];
 
-// Komponen Karaoke Highlight Caption (Kata menyala satu per satu mengikuti narasi)
+// Komponen Karaoke Caption ringkas di bagian bawah
 const KaraokeCaption: React.FC<{
   text: string;
   accentColor: string;
@@ -77,12 +82,13 @@ const KaraokeCaption: React.FC<{
       style={{
         display: 'flex',
         flexWrap: 'wrap',
-        gap: '8px 10px',
-        padding: '20px 26px',
-        backgroundColor: 'rgba(15, 23, 42, 0.88)',
-        borderLeft: `6px solid ${accentColor}`,
-        borderRadius: '0 18px 18px 0',
-        boxShadow: '0 10px 28px rgba(0, 0, 0, 0.35)',
+        gap: '6px 8px',
+        padding: '14px 20px',
+        backgroundColor: 'rgba(10, 15, 28, 0.88)',
+        backdropFilter: 'blur(8px)',
+        borderLeft: `5px solid ${accentColor}`,
+        borderRadius: '0 14px 14px 0',
+        boxShadow: '0 10px 28px rgba(0, 0, 0, 0.45)',
       }}
     >
       {words.map((word, idx) => {
@@ -92,13 +98,12 @@ const KaraokeCaption: React.FC<{
           <span
             key={idx}
             style={{
-              fontSize: 30,
+              fontSize: 25,
               fontWeight: isCurrent ? 900 : 600,
               color: isCurrent ? accentColor : isSpoken ? '#F8FAFC' : '#64748B',
               backgroundColor: isCurrent ? `${accentColor}22` : 'transparent',
               padding: isCurrent ? '0 6px' : '0',
               borderRadius: 6,
-              transition: 'all 0.1s ease',
             }}
           >
             {word}
@@ -121,13 +126,83 @@ const BlueprintGridBackground: React.FC<{ bgColor: string; accentColor: string }
       style={{
         backgroundColor: bgColor,
         backgroundImage: `
-          linear-gradient(to right, ${accentColor}18 1px, transparent 1px),
-          linear-gradient(to bottom, ${accentColor}18 1px, transparent 1px)
+          linear-gradient(to right, ${accentColor}16 1px, transparent 1px),
+          linear-gradient(to bottom, ${accentColor}16 1px, transparent 1px)
         `,
         backgroundSize: '60px 60px',
         backgroundPosition: `${offset}px ${offset}px`,
       }}
     />
+  );
+};
+
+// Bingkai Visual Utama (Video Footage Lokal/Pixabay atau Foto Resolusi Tinggi)
+const PrimaryVisualMedia: React.FC<{
+  scene: SceneData;
+  accentColor: string;
+  height: number;
+  imageZoom: number;
+}> = ({ scene, accentColor, height, imageZoom }) => {
+  const localVid = scene.localVideoFile
+    ? staticFile(scene.localVideoFile.replace(/^\/+/, ''))
+    : null;
+  const localImg = scene.localImageFile
+    ? staticFile(scene.localImageFile.replace(/^\/+/, ''))
+    : null;
+
+  const videoSrc = localVid || scene.videoUrl || null;
+  const imageSrc = localImg || scene.imageUrl || null;
+
+  if (!videoSrc && !imageSrc) return null;
+
+  return (
+    <div
+      style={{
+        width: '100%',
+        height,
+        borderRadius: 26,
+        overflow: 'hidden',
+        border: `2.5px solid ${accentColor}99`,
+        boxShadow: `0 18px 44px rgba(0, 0, 0, 0.55), 0 0 24px ${accentColor}22`,
+        position: 'relative',
+        backgroundColor: '#0F172A',
+        flexShrink: 0,
+      }}
+    >
+      {videoSrc ? (
+        <OffthreadVideo
+          src={videoSrc}
+          muted
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            transform: `scale(${imageZoom})`,
+          }}
+        />
+      ) : imageSrc ? (
+        <Img
+          src={imageSrc}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            transform: `scale(${imageZoom})`,
+          }}
+        />
+      ) : null}
+
+      {/* Vignette halus di tepi bawah bingkai visual */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background:
+            'linear-gradient(to top, rgba(10,15,28,0.45) 0%, transparent 35%)',
+          pointerEvents: 'none',
+        }}
+      />
+    </div>
   );
 };
 
@@ -151,11 +226,13 @@ const SceneRenderer: React.FC<{
     config: { damping: 14, stiffness: 130 },
   });
 
-  // Dynamic Camera Motion (Zoom-in halus + transisi masuk geser)
-  const cameraScale = interpolate(frame, [0, durationInFrames], [1.0, 1.035], {
+  const cameraScale = interpolate(frame, [0, durationInFrames], [1.0, 1.03], {
     extrapolateRight: 'clamp',
   });
-  const slideInY = interpolate(enterSpring, [0, 1], [36, 0]);
+  const imageZoom = interpolate(frame, [0, durationInFrames], [1.0, 1.12], {
+    extrapolateRight: 'clamp',
+  });
+  const slideInY = interpolate(enterSpring, [0, 1], [32, 0]);
 
   const exitOpacity = interpolate(
     frame,
@@ -175,6 +252,14 @@ const SceneRenderer: React.FC<{
     ? staticFile(sfxWhooshFile.replace(/^\/+/, ''))
     : null;
 
+  const bgImageSrc = scene.localImageFile
+    ? staticFile(scene.localImageFile.replace(/^\/+/, ''))
+    : scene.imageUrl;
+
+  const hasVisualMedia = Boolean(
+    scene.localVideoFile || scene.localImageFile || scene.videoUrl || scene.imageUrl
+  );
+
   return (
     <AbsoluteFill
       style={{
@@ -182,21 +267,19 @@ const SceneRenderer: React.FC<{
         transform: `scale(${cameraScale}) translateY(${slideInY}px)`,
       }}
     >
-      {/* Audio Voiceover Khusus Scene */}
       {sceneAudioSrc ? <Audio src={sceneAudioSrc} volume={1.0} /> : null}
-
-      {/* SFX Whoosh saat pergantian scene */}
       {whooshSrc ? <Audio src={whooshSrc} volume={0.35} /> : null}
 
-      {scene.imageUrl ? (
-        <AbsoluteFill style={{ overflow: 'hidden', opacity: 0.42 }}>
+      {/* Latar belakang atmosferik halus */}
+      {bgImageSrc ? (
+        <AbsoluteFill style={{ overflow: 'hidden', opacity: 0.2 }}>
           <Img
-            src={scene.imageUrl}
+            src={bgImageSrc}
             style={{
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              filter: 'blur(1px)',
+              filter: 'blur(6px)',
             }}
           />
         </AbsoluteFill>
@@ -204,7 +287,7 @@ const SceneRenderer: React.FC<{
 
       <AbsoluteFill
         style={{
-          padding: '56px 52px',
+          padding: '46px 46px',
           justifyContent: 'space-between',
           fontFamily:
             'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
@@ -221,12 +304,12 @@ const SceneRenderer: React.FC<{
         >
           <div
             style={{
-              padding: '10px 22px',
+              padding: '9px 20px',
               borderRadius: '999px',
               backgroundColor: `${activeAccent}22`,
               border: `2px solid ${activeAccent}`,
               color: activeAccent,
-              fontSize: 22,
+              fontSize: 21,
               fontWeight: 800,
               letterSpacing: '0.08em',
               textTransform: 'uppercase',
@@ -238,7 +321,7 @@ const SceneRenderer: React.FC<{
           <div
             style={{
               color: '#94A3B8',
-              fontSize: 22,
+              fontSize: 21,
               fontWeight: 700,
               fontVariantNumeric: 'tabular-nums',
             }}
@@ -254,19 +337,18 @@ const SceneRenderer: React.FC<{
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
-              gap: 32,
+              gap: 24,
               marginTop: 'auto',
               marginBottom: 'auto',
             }}
           >
-            <div
-              style={{
-                width: interpolate(enterSpring, [0, 1], [0, 140]),
-                height: 10,
-                backgroundColor: activeAccent,
-                borderRadius: 5,
-              }}
+            <PrimaryVisualMedia
+              scene={scene}
+              accentColor={activeAccent}
+              height={620}
+              imageZoom={imageZoom}
             />
+
             <div style={{ lineHeight: 1.12 }}>
               <TextAnimator
                 text={safeTitle}
@@ -276,13 +358,14 @@ const SceneRenderer: React.FC<{
                 durationInFrames={Math.min(28, Math.floor(durationInFrames * 0.45))}
                 highlightColor="#0284C7"
                 style={{
-                  fontSize: safeTitle.length > 26 ? 68 : 84,
+                  fontSize: safeTitle.length > 26 ? 54 : 66,
                   fontWeight: 900,
                   color: '#FFFFFF',
                   letterSpacing: '-0.02em',
                 }}
               />
             </div>
+
             {captionText ? (
               <KaraokeCaption
                 text={captionText}
@@ -292,42 +375,39 @@ const SceneRenderer: React.FC<{
             ) : null}
           </div>
         ) : (
-          /* LAYOUT KONTEN INTERAKTIF */
+          /* LAYOUT KONTEN VISUAL DOMINAN + DIAGRAM RINGKAS */
           <div
             style={{
               display: 'flex',
               flexDirection: 'column',
-              gap: 26,
+              gap: 18,
               marginTop: 'auto',
               marginBottom: 'auto',
             }}
           >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div
+            <div style={{ lineHeight: 1.15 }}>
+              <TextAnimator
+                text={safeTitle}
+                secondaryText={scene.secondaryTitle}
+                animation={animType}
+                delay={3}
+                durationInFrames={Math.min(24, Math.floor(durationInFrames * 0.4))}
+                highlightColor="#0284C7"
                 style={{
-                  width: interpolate(enterSpring, [0, 1], [0, 100]),
-                  height: 7,
-                  backgroundColor: activeAccent,
-                  borderRadius: 4,
+                  fontSize: safeTitle.length > 26 ? 42 : 52,
+                  fontWeight: 900,
+                  color: '#FFFFFF',
+                  letterSpacing: '-0.02em',
                 }}
               />
-              <div style={{ lineHeight: 1.15 }}>
-                <TextAnimator
-                  text={safeTitle}
-                  secondaryText={scene.secondaryTitle}
-                  animation={animType}
-                  delay={3}
-                  durationInFrames={Math.min(24, Math.floor(durationInFrames * 0.4))}
-                  highlightColor="#0284C7"
-                  style={{
-                    fontSize: safeTitle.length > 26 ? 50 : 62,
-                    fontWeight: 900,
-                    color: '#FFFFFF',
-                    letterSpacing: '-0.02em',
-                  }}
-                />
-              </div>
             </div>
+
+            <PrimaryVisualMedia
+              scene={scene}
+              accentColor={activeAccent}
+              height={hasVisualMedia ? 450 : 0}
+              imageZoom={imageZoom}
+            />
 
             <VisualStage
               layoutType={layout}
@@ -409,10 +489,7 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
   return (
     <AbsoluteFill style={{ backgroundColor: bgColor }}>
       <BlueprintGridBackground bgColor={bgColor} accentColor={accentColor} />
-
-      {/* BGM Ambient halus di latar belakang */}
       {bgmSrc ? <Audio src={bgmSrc} volume={0.14} loop /> : null}
-
       {globalAudioSrc ? <Audio src={globalAudioSrc} volume={1.0} /> : null}
 
       {timeline.map((item, index) => (
@@ -435,3 +512,4 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
 };
 
 export default DynamicMotionVideo;
+```[cite: 3]
