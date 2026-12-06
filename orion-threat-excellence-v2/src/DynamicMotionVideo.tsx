@@ -189,14 +189,14 @@ const SceneRenderer: React.FC<{
       {whooshSrc ? <Audio src={whooshSrc} volume={0.35} /> : null}
 
       {scene.imageUrl ? (
-        <AbsoluteFill style={{ overflow: 'hidden', opacity: 0.14 }}>
+        <AbsoluteFill style={{ overflow: 'hidden', opacity: 0.42 }}>
           <Img
             src={scene.imageUrl}
             style={{
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              filter: 'blur(8px)',
+              filter: 'blur(1px)',
             }}
           />
         </AbsoluteFill>
