@@ -485,3 +485,18 @@ main().catch((err) => {
 ```[cite: 4]
 
 
+console.log('Render selesai:', outputVideoPath);
+
+  await sendVideoToTelegram(
+    outputVideoPath,
+    `🎬 *${finalProps.title}*\nDurasi: ${totalDurationSec.toFixed(1)} detik | ${enrichedScenes.length} Scene`
+  );
+}
+
+main().catch((err) => {
+  console.error('Fatal Error di generate.mjs:', err);
+  process.exit(1);
+});
+```[cite: 4]
+
+3. Pastikan di atas blok `console.log('Render selesai:'...` tersebut perintah `execSync` tidak terpotong, lalu klik **Commit changes** dan jalankan ulang workflow **render-gemini-video**[cite: 4, 5].
