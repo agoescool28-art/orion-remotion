@@ -59,6 +59,12 @@ export const PaperCharacter: React.FC<PaperCharacterProps> = ({
   const bob = Math.sin((local / fps) * 2.4) * 3.5;
   const walk = Math.sin(local * 0.22);
   const armWave = Math.sin(local * 0.12) * 7;
+  const washProgress = action === 'wash'
+    ? interpolate(local, [40, 78, 215, 252], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+    : 0;
+  const washRub = Math.sin(local * 0.72) * 4 * washProgress;
+  const washHandX = 49 + washProgress * 141 + washRub;
+  const washHandY = 81 + washProgress * 4;
 
   const armLeft =
     action === 'wash' ? -48 + Math.sin(local * 0.34) * 18 :
@@ -99,10 +105,21 @@ export const PaperCharacter: React.FC<PaperCharacterProps> = ({
         <path d="M -28 34 Q -44 48 -49 79" fill="none" stroke={skin} strokeWidth="17" strokeLinecap="round" />
         <circle cx="-49" cy="81" r="10" fill={skin} />
       </g>
-      <g transform={`rotate(${armRight} 28 38)`}>
-        <path d="M 28 34 Q 44 48 49 79" fill="none" stroke={skin} strokeWidth="17" strokeLinecap="round" />
-        <circle cx="49" cy="81" r="10" fill={skin} />
-      </g>
+      {action === 'wash' ? (
+        <g>
+          <path
+            d={`M 28 34 Q 94 43 ${washHandX - 28} ${washHandY - 9} L ${washHandX} ${washHandY}`}
+            fill="none" stroke={skin} strokeWidth="18" strokeLinecap="round" strokeLinejoin="round"
+          />
+          <circle cx={washHandX} cy={washHandY} r="11" fill={skin} stroke="#805d4e" strokeOpacity="0.18" strokeWidth="2" />
+          <path d={`M ${washHandX - 7} ${washHandY - 2} q 7 -5 13 0`} fill="none" stroke="#f1c2a6" strokeWidth="3" strokeLinecap="round" />
+        </g>
+      ) : (
+        <g transform={`rotate(${armRight} 28 38)`}>
+          <path d="M 28 34 Q 44 48 49 79" fill="none" stroke={skin} strokeWidth="17" strokeLinecap="round" />
+          <circle cx="49" cy="81" r="10" fill={skin} />
+        </g>
+      )}
       {/* Head */}
       <ellipse cx="0" cy="-22" rx="43" ry="48" fill={skin} stroke="#805d4e" strokeOpacity="0.22" strokeWidth="3" />
       {/* Ears */}
@@ -249,20 +266,20 @@ export const OrionV3CharacterLab: React.FC = () => {
         </g>
         {/* Faucet interaction */}
         <g transform={`translate(0 ${(1 - sceneIn) * 60})`}>
-          <InteractiveFaucet x={610} y={710} activeFrom={50} activeUntil={260} />
+          <InteractiveFaucet x={610} y={880} activeFrom={95} activeUntil={230} />
         </g>
         {/* Character demonstrates washing rather than posing */}
         <PaperCharacter
-          x={360} y={960} scale={1.55}
+          x={interpolate(frame, [10, 55], [360, 490], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })} y={835} scale={1.25}
           shirt="#c77a4b" trousers="#3e5357" skin="#d99b78"
           headwear="peci" action={washPhase ? 'wash' : 'explain'}
           mood={frame > 160 ? 'happy' : 'focused'} enterAt={10}
         />
-        {/* Animated guide line points from hand to water */}
-        <g opacity={washPhase ? 1 : 0.25}>
-          <path d="M 445 1040 Q 520 990 610 1010" fill="none" stroke="#3e91a7" strokeWidth="6"
-            strokeDasharray="12 12" strokeDashoffset={-frame * 2} />
-          <circle cx="610" cy="1010" r="11" fill="#3e91a7" />
+        {/* Contact cue: ripples appear where the hand meets the water stream */}
+        <g opacity={washPhase ? 1 : 0}>
+          <ellipse cx="730" cy="946" rx={18 + Math.sin(frame * 0.5) * 5} ry="9"
+            fill="none" stroke="#3e91a7" strokeWidth="4" opacity="0.8" />
+          <circle cx="730" cy="946" r="5" fill="#e7fbff" />
         </g>
         {/* Before/after water-use visual */}
         <g transform={`translate(0 ${interpolate(frame, [145, 190], [80, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })})`}
