@@ -14,7 +14,13 @@ import {
  * Coordinates use a 1080 × 1920 vertical stage.
  */
 
-export type CharacterAction = 'idle' | 'explain' | 'point' | 'wash' | 'carry';
+export type CharacterAction =
+  | 'idle'
+  | 'walk'
+  | 'explain'
+  | 'point'
+  | 'wash'
+  | 'carry';
 export type CharacterMood = 'calm' | 'happy' | 'focused' | 'concerned';
 
 export interface PaperCharacterProps {
@@ -57,7 +63,13 @@ export const PaperCharacter: React.FC<PaperCharacterProps> = ({
     config: { damping: 16, stiffness: 115, mass: 0.8 },
   });
   const bob = Math.sin((local / fps) * 2.4) * 3.5;
-  const walk = Math.sin(local * 0.22);
+  const isWalking = action === 'walk';
+
+const walkPhase = local * 0.28;
+const walk = isWalking ? Math.sin(walkPhase) : 0;
+const bodyBounce = isWalking
+  ? Math.abs(Math.sin(walkPhase)) * 5
+  : Math.sin(local * 0.08) * 1.5;
   const armWave = Math.sin(local * 0.12) * 7;
   const washProgress = action === 'wash'
     ? interpolate(local, [75, 112, 215, 250], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
@@ -86,7 +98,7 @@ export const PaperCharacter: React.FC<PaperCharacterProps> = ({
     'M -8 9 Q 0 14 8 9';
 
   return (
-    <g transform={`translate(${x} ${y + bob + (1 - entrance) * 90}) scale(${scale * entrance})`}>
+    <g transform={`translate(${x} ${y + bodyBounce + (1 - entrance) * 90}) scale(${scale * entrance})`}>
       {/* Soft paper shadow */}
       <ellipse cx="0" cy="184" rx="66" ry="13" fill="#23343a" opacity="0.16" />
       {/* Legs and shoes */}
@@ -284,7 +296,13 @@ export const OrionV3CharacterLab: React.FC = () => {
         <PaperCharacter
           x={interpolate(frame, [10, 95], [235, 490], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })} y={835} scale={1.25}
           shirt="#c77a4b" trousers="#3e5357" skin="#d99b78"
-          headwear="peci" action={washPhase ? 'wash' : 'explain'}
+          headwear="peci" action={
+  frame >= 10 && frame < 95
+    ? 'walk'
+    : washPhase
+      ? 'wash'
+      : 'explain'
+}
           mood={frame > 160 ? 'happy' : 'focused'} enterAt={10}
         />
         {/* Contact cue: ripples appear where the hand meets the water stream */}
