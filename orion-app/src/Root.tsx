@@ -10,6 +10,7 @@ import {
   V7Metadata,
 } from "./V7Composition";
 import { V8VisualBenchmarkRegistration } from "./V8VisualBenchmark";
+import { V8ChoreographyRegistration } from "./V8ChoreographyBenchmark";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -41,6 +42,9 @@ export const RemotionRoot: React.FC = () => {
 
       {/* ISOLATED ORION V8 VISUAL BENCHMARK — DOES NOT REPLACE V7 */}
       <V8VisualBenchmarkRegistration />
+
+      {/* ISOLATED ORION V8 MOTION CHOREOGRAPHY BENCHMARK */}
+      <V8ChoreographyRegistration />
     </>
   );
 };
