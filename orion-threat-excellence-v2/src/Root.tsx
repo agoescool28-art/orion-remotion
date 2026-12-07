@@ -25,6 +25,7 @@ import {
   OrionV70MotionTestRevision3
 } from "./OrionV70MotionTest-REVISION3";
 import { DynamicMotionVideo } from "./DynamicMotionVideo";
+import { OrionV3CharacterLab } from "./OrionV3CharacterLab";
 export const RemotionRoot: React.FC = () => {
   return (
     <>
@@ -203,6 +204,14 @@ export const RemotionRoot: React.FC = () => {
   durationInFrames: (props as any)?.durationInFrames || 1800,
   };
     }}
+      />
+      <Composition
+        id="OrionV3CharacterLab"
+        component={OrionV3CharacterLab}
+        durationInFrames={360}
+        fps={30}
+        width={1080}
+        height={1920}
       />
     </>
   );
