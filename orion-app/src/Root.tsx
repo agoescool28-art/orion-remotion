@@ -43,7 +43,7 @@ export const RemotionRoot: React.FC = () => {
       {/* ISOLATED ORION V8 VISUAL BENCHMARK — DOES NOT REPLACE V7 */}
       <V8VisualBenchmarkRegistration />
 
-      {/* ISOLATED ORION V8 MOTION CHOREOGRAPHY BENCHMARK */}
+      {/* ISOLATED ORION V8 MOTION CHOREOGRAPHY BENCHMARK — V8.1 */}
       <V8ChoreographyRegistration />
     </>
   );
