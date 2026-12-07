@@ -1,0 +1,55 @@
+name: ORION V8 Visual Benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/orion-v8-zero-cost
+    paths:
+      - "orion-app/src/**"
+      - "orion-app/public/v7/**"
+      - ".github/workflows/orion-v8-benchmark.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: orion-app
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+          cache: npm
+          cache-dependency-path: orion-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint and TypeScript check
+        run: npm run lint
+
+      - name: Ensure Remotion browser
+        run: npx remotion browser ensure
+
+      - name: Render ORION V8 visual benchmark
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts ORION-V8-VISUAL-BENCHMARK out/orion-v8-visual-benchmark.mp4 --codec h264 --crf 20 --pixel-format yuv420p
+
+      - name: Upload benchmark MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORION-V8-VISUAL-BENCHMARK
+          path: orion-app/out/orion-v8-visual-benchmark.mp4
+          if-no-files-found: error
+          retention-days: 14
