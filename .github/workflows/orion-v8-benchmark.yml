@@ -46,10 +46,17 @@ jobs:
           mkdir -p out
           npx remotion render src/index.ts ORION-V8-VISUAL-BENCHMARK out/orion-v8-visual-benchmark.mp4 --codec h264 --crf 20 --pixel-format yuv420p
 
-      - name: Upload benchmark MP4
+      - name: Render ORION V8 motion choreography
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts ORION-V8-CHOREOGRAPHY out/orion-v8-choreography.mp4 --codec h264 --crf 20 --pixel-format yuv420p
+
+      - name: Upload benchmark MP4 files
         uses: actions/upload-artifact@v4
         with:
-          name: ORION-V8-VISUAL-BENCHMARK
-          path: orion-app/out/orion-v8-visual-benchmark.mp4
+          name: ORION-V8-BENCHMARKS
+          path: |
+            orion-app/out/orion-v8-visual-benchmark.mp4
+            orion-app/out/orion-v8-choreography.mp4
           if-no-files-found: error
           retention-days: 14
