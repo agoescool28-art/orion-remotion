@@ -1,3 +1,5 @@
+import dns from "node:dns";
+dns.setDefaultResultOrder("ipv4first");
 import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
