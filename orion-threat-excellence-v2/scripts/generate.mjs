@@ -218,38 +218,51 @@ async function callGeminiWithFallback(promptText) {
   throw lastError || new Error('Semua model Gemini gagal merespons.');
 }
 
-async function sendVideoToTelegram(videoPath, captionText) {
-  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
-    console.warn('TELEGRAM_BOT_TOKEN atau TELEGRAM_CHAT_ID kosong. Lewati kirim Telegram.');
+async function sendVideoToTelegram(videoPath, caption) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) {
+    console.log("Kredensial Telegram tidak ditemukan, melewati pengiriman Telegram.");
     return;
   }
-  if (!fs.existsSync(videoPath)) {
-    throw new Error(`File video tidak ditemukan untuk dikirim ke Telegram: ${videoPath}`);
+
+  let fileToSend = videoPath;
+  const stats = fs.statSync(videoPath);
+  const fileSizeMB = stats.size / (1024 * 1024);
+  console.log(`Ukuran video: ${fileSizeMB.toFixed(2)} MB`);
+
+  // Telegram Bot API maksimal 50 MB -> kompres otomatis jika > 48 MB
+  if (fileSizeMB > 48) {
+    console.log("Ukuran melebihi 48 MB, mengompres video untuk Telegram...");
+    const compressedPath = videoPath.replace(/\.mp4$/, "_tg.mp4");
+    execSync(
+      `ffmpeg -y -i "${videoPath}" -c:v libx264 -crf 28 -preset fast -c:a aac -b:a 96k "${compressedPath}"`,
+      { stdio: "inherit" }
+    );
+    fileToSend = compressedPath;
+    const newSizeMB = fs.statSync(fileToSend).size / (1024 * 1024);
+    console.log(`Ukuran setelah kompresi: ${newSizeMB.toFixed(2)} MB`);
   }
 
-  console.log('Mengirim video ke Telegram...');
-  const formData = new FormData();
-  formData.append('chat_id', TELEGRAM_CHAT_ID);
-  formData.append('caption', captionText.slice(0, 1000));
-  formData.append('supports_streaming', 'true');
+  const form = new FormData();
+  form.append("chat_id", chatId);
+  form.append("caption", caption || "");
+  const fileBuffer = fs.readFileSync(fileToSend);
+  form.append("video", new Blob([fileBuffer], { type: "video/mp4" }), path.basename(fileToSend));
 
-  const fileBuffer = fs.readFileSync(videoPath);
-  const blob = new Blob([fileBuffer], { type: 'video/mp4' });
-  formData.append('video', blob, path.basename(videoPath));
-
-  const tgUrl = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendVideo`;
-  const res = await fetch(tgUrl, {
-    method: 'POST',
-    body: formData,
+  const res = await fetch(`https://api.telegram.org/bot${token}/sendVideo`, {
+    method: "POST",
+    body: form,
   });
+  const data = await res.json();
 
-  const tgData = await res.json();
-  if (!res.ok || !tgData.ok) {
-    throw new Error(`Gagal kirim ke Telegram: ${JSON.stringify(tgData)}`);
+  if (!data.ok) {
+    // Gunakan console.warn agar Upload Video Artifact di GitHub Actions tetap jalan
+    console.warn(`Peringatan: Gagal kirim ke Telegram (${JSON.stringify(data)}). Video tetap disimpan sebagai Artifact.`);
+  } else {
+    console.log("Video berhasil terkirim ke Telegram!");
   }
-  console.log('SUKSES! Video berhasil terkirim ke Telegram.');
 }
-
 async function main() {
   console.log('Memproses topik/input:', RAW_INPUT);
 
