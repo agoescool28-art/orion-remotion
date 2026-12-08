@@ -156,22 +156,26 @@ const KineticHeadline:React.FC<{text:string;emphasis:string[];frame:number}> = (
 const BeatScene:React.FC<{scene:V7Scene;index:number}> = ({scene,index})=>{
  const frame=useCurrentFrame();
  const duration=Math.round(scene.duration*FPS);
- const cameraZoom=interpolate(frame,[0,duration*.32,duration*.68,duration],[.96,1.04,1.12,1.02],clamp);
- const cameraX=Math.sin(frame/27)*20;
+ const cameraZoom=interpolate(frame,[0,duration*.22,duration*.48,duration*.76,duration],[.94,1.04,1.12,1.02,1.08],clamp)+Math.sin(frame*.055)*.012;
+ const cameraX=Math.sin(frame*.045)*28+interpolate(frame,[0,duration],[18,-18],clamp);
+ const cameraY=Math.cos(frame*.038)*18;
+ const beat=Math.floor(frame/72)%4;
+ const actionScale=[1,1.045,.985,1.025][beat];
+ const actionTilt=[0,-1.2,.8,0][beat];
  const subtitleWords=scene.subtitle.split(" ");
  const active=Math.min(subtitleWords.length-1,Math.floor(frame/Math.max(1,duration)*subtitleWords.length));
  return <AbsoluteFill style={{overflow:"hidden",color:C.ink}}>
   <Background frame={frame} index={index}/>
-  <div style={{position:"absolute",top:38,left:55,right:55,display:"flex",justifyContent:"space-between",fontSize:16,fontWeight:900,letterSpacing:4,color:C.green}}><span>ORION • MOTION STORY</span><span>{String(index+1).padStart(2,"0")} / 10</span></div>
+  <div style={{position:"absolute",top:38,left:55,right:55,display:"flex",justifyContent:"space-between",fontSize:16,fontWeight:900,letterSpacing:4,color:C.green,transform:`translateX(${Math.sin(frame*.07)*8}px)`}}><span>ORION • MOTION STORY</span><span>{String(index+1).padStart(2,"0")} / 10</span></div>
   <div style={{position:"absolute",top:82,left:55,right:55,height:7,background:"#29251F22",borderRadius:8}}><div style={{height:"100%",width:`${frame/Math.max(1,duration)*100}%`,background:C.coral,borderRadius:8}}/></div>
   <div style={{position:"absolute",left:55,right:55,top:140,transform:`translateX(${cameraX}px) scale(${cameraZoom})`,transformOrigin:"left top"}}>
    <div style={{fontSize:19,color:C.green,fontWeight:900,letterSpacing:5,marginBottom:18}}>{scene.chapter}</div>
    <KineticHeadline text={scene.title} emphasis={[...scene.emphasis]} frame={frame}/>
   </div>
-  <div style={{position:"absolute",inset:"430px 0 250px",transform:`translateX(${cameraX}px) scale(${cameraZoom})`,transformOrigin:"center center"}}>
+  <div style={{position:"absolute",inset:"430px 0 250px",transform:`translate(${cameraX}px,${cameraY}px) scale(${cameraZoom*actionScale}) rotate(${actionTilt}deg)`,transformOrigin:"center center"}}>
    <StoryAction scene={scene} frame={frame}/>
   </div>
-  <div style={{position:"absolute",left:52,right:52,bottom:112,minHeight:148,padding:"20px 24px",borderRadius:24,background:"#FFFCF5E8",border:`3px solid ${C.ink}`,boxShadow:"7px 8px 0 #29251F",display:"flex",alignItems:"center",justifyContent:"center",flexWrap:"wrap",gap:"7px 9px",fontSize:35,fontWeight:900,lineHeight:1.15,textAlign:"center"}}>
+  <div style={{position:"absolute",left:52,right:52,bottom:112,minHeight:148,padding:"20px 24px",transform:`translateY(${Math.sin(frame*.09)*5}px)`,borderRadius:24,background:"#FFFCF5E8",border:`3px solid ${C.ink}`,boxShadow:"7px 8px 0 #29251F",display:"flex",alignItems:"center",justifyContent:"center",flexWrap:"wrap",gap:"7px 9px",fontSize:35,fontWeight:900,lineHeight:1.15,textAlign:"center"}}>
    {subtitleWords.map((word,i)=><span key={i} style={{opacity:i<=active?1:.35,background:i===active?C.yellow:"transparent",padding:"2px 4px",borderRadius:6,transform:i===active?"translateY(-4px) scale(1.04)":"none"}}>{word}</span>)}
   </div>
   <div style={{position:"absolute",bottom:38,left:55,right:55,display:"flex",justifyContent:"space-between",fontSize:13,fontWeight:900,letterSpacing:3,color:"#776F61"}}><span>STORY • ACTION • MEANING</span><span>{scene.chapter}</span></div>
@@ -181,19 +185,17 @@ const BeatScene:React.FC<{scene:V7Scene;index:number}> = ({scene,index})=>{
 const ColorTransition:React.FC<{index:number}> = ({index})=>{
  const f=useCurrentFrame();
  const color=[C.green,C.coral,C.blue,C.lav,C.yellow][index%5];
- const base=interpolate(f,[0,12,22,34,42],[-1920,-900,0,1080,1920],clamp);
- const band=(offset:number)=>base+offset;
+ const x=interpolate(f,[0,7,16,24],[ -240,180,1080,1320],clamp);
+ const pulse=interpolate(f,[0,8,16,24],[.65,1,.9,.5],clamp);
  return <AbsoluteFill style={{zIndex:80,pointerEvents:"none",overflow:"hidden"}}>
-  <div style={{position:"absolute",left:band(0),top:0,width:1080,height:640,background:color,transform:"skewY(-8deg)"}}/>
-  <div style={{position:"absolute",left:band(-220),top:640,width:1080,height:640,background:C.white,transform:"skewY(-8deg)"}}/>
-  <div style={{position:"absolute",left:band(180),top:1280,width:1080,height:640,background:C.ink,transform:"skewY(-8deg)"}}/>
-  <div style={{position:"absolute",left:band(260),top:0,width:18,height:1920,background:C.yellow,opacity:.9}}/>
+  <div style={{position:"absolute",left:x,top:-90,width:112,height:2100,background:color,borderRadius:70,transform:"rotate(13deg)",opacity:pulse,boxShadow:"0 0 0 12px #FFFCF566"}}/>
+  <div style={{position:"absolute",left:x+34,top:-90,width:12,height:2100,background:C.yellow,borderRadius:20,transform:"rotate(13deg)",opacity:pulse}}/>
  </AbsoluteFill>;
 };
 
 export const V86AdaptiveMotion:React.FC=()=> <AbsoluteFill>
  {v7Project.scenes.map((scene,index)=><Sequence key={scene.id} from={scene.start*FPS} durationInFrames={Math.round(scene.duration*FPS)}><BeatScene scene={scene} index={index}/></Sequence>)}
- {v7Project.scenes.slice(1).map((scene,index)=><Sequence key={"transition-"+scene.id} from={Math.max(0,scene.start*FPS-21)} durationInFrames={42}><ColorTransition index={index}/></Sequence>)}
+ {v7Project.scenes.slice(1).map((scene,index)=><Sequence key={"transition-"+scene.id} from={Math.max(0,scene.start*FPS-12)} durationInFrames={24}><ColorTransition index={index}/></Sequence>)}
  {v7Project.voiceoverSrc?<Audio src={staticFile(v7Project.voiceoverSrc)} volume={1}/>:null}
  {v7Project.musicSrc?<Audio src={staticFile(v7Project.musicSrc)} volume={.12}/>:null}
 </AbsoluteFill>;
