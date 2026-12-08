@@ -58,18 +58,129 @@ export interface SceneItem {
   visualData?: VisualData;
 }
 
+export type ThemePreset =
+  | "auto"
+  | "islamic-emerald"
+  | "industrial-carbon"
+  | "editorial-paper"
+  | "claude-blueprint"
+  | "dark-glass";
+
 export interface VideoProps {
   title: string;
   audioFile?: string;
   presenterFile?: string;
-  theme?: "claude-blueprint" | "editorial-paper" | "dark-glass";
+  theme?: ThemePreset;
   accentColor?: string;
   scenes: SceneItem[];
 }
 
-const BLUEPRINT_PALETTES = ["#0B1933", "#0F2347", "#09152B", "#122952"];
-const EDITORIAL_PALETTES = ["#F4F0E4", "#DCE6D9", "#F1E4BC", "#E4ECF7"];
-const DARK_PALETTES = ["#090D16", "#0F172A", "#131126", "#0A192F"];
+interface ResolvedThemeConfig {
+  id: Exclude<ThemePreset, "auto">;
+  palettes: string[];
+  defaultAccent: string;
+  secondaryGlow: string;
+  isLightBg: boolean;
+  patternType: "islamic-geo" | "carbon-mesh" | "paper-dots" | "blueprint-grid";
+  transitionType: "curtain" | "shutter" | "slide" | "diagonal";
+  springConfig: { damping: number; stiffness: number };
+}
+
+// Deteksi otomatis tema berdasarkan kata kunci judul & konten video
+function resolveThemeConfig(
+  requestedTheme: ThemePreset | undefined,
+  title: string,
+  scenes: SceneItem[]
+): ResolvedThemeConfig {
+  let chosen: Exclude<ThemePreset, "auto"> = "claude-blueprint";
+
+  if (requestedTheme && requestedTheme !== "auto") {
+    chosen = requestedTheme === "dark-glass" ? "claude-blueprint" : requestedTheme;
+  } else {
+    const sampleText = [
+      title,
+      ...scenes.slice(0, 4).map((s) => `${s.badge} ${s.title} ${s.narration}`),
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    const hasArabic = scenes.some((s) => Boolean(s.visualData?.arabicText));
+
+    if (
+      hasArabic ||
+      /\b(tauhid|aqaid|aqidah|fiqih|fikih|islam|allah|nabi|rasul|quran|qur'an|hadits|hadis|salat|sholat|dars|kitab|ulama|mukjizat|syar'i|ibadah|doa|surah|ayat)\b/.test(
+        sampleText
+      )
+    ) {
+      chosen = "islamic-emerald";
+    } else if (
+      /\b(tps|kaizen|5s|oee|kanban|yamazumi|jidoka|heijunka|andon|transmisi|mesin|otomotif|pabrik|produksi|cycle time|takt time|manufaktur|quality|defect|gear|kopling|hybrid|motor|mobil)\b/.test(
+        sampleText
+      )
+    ) {
+      chosen = "industrial-carbon";
+    } else if (
+      /\b(sejarah|biografi|kisah|legenda|psikologi|pensiun|filosofi|buku|cerita|tokoh|budaya|kerajaan|majapahit|pajajaran)\b/.test(
+        sampleText
+      )
+    ) {
+      chosen = "editorial-paper";
+    } else {
+      chosen = "claude-blueprint";
+    }
+  }
+
+  switch (chosen) {
+    case "islamic-emerald":
+      return {
+        id: "islamic-emerald",
+        palettes: ["#062C22", "#093B2E", "#05221A", "#0C4A3A"],
+        defaultAccent: "#FACC15",
+        secondaryGlow: "#34D399",
+        isLightBg: false,
+        patternType: "islamic-geo",
+        transitionType: "curtain",
+        springConfig: { damping: 16, stiffness: 105 },
+      };
+
+    case "industrial-carbon":
+      return {
+        id: "industrial-carbon",
+        palettes: ["#11141C", "#171C26", "#0D1017", "#1D2330"],
+        defaultAccent: "#F59E0B",
+        secondaryGlow: "#38BDF8",
+        isLightBg: false,
+        patternType: "carbon-mesh",
+        transitionType: "shutter",
+        springConfig: { damping: 12, stiffness: 165 },
+      };
+
+    case "editorial-paper":
+      return {
+        id: "editorial-paper",
+        palettes: ["#F4F0E4", "#E6DEC8", "#EFE9D8", "#E2EAD9"],
+        defaultAccent: "#FACC15",
+        secondaryGlow: "#E88D67",
+        isLightBg: true,
+        patternType: "paper-dots",
+        transitionType: "slide",
+        springConfig: { damping: 14, stiffness: 125 },
+      };
+
+    case "claude-blueprint":
+    default:
+      return {
+        id: "claude-blueprint",
+        palettes: ["#0B1933", "#0F2347", "#09152B", "#122952"],
+        defaultAccent: "#E88D67",
+        secondaryGlow: "#38BDF8",
+        isLightBg: false,
+        patternType: "blueprint-grid",
+        transitionType: "diagonal",
+        springConfig: { damping: 14, stiffness: 125 },
+      };
+  }
+}
 
 const CONFETTI_ITEMS = [
   { x: 10, y: 16, color: "#E88D67", size: 20, rot: 25 },
@@ -163,6 +274,13 @@ const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = (
           <line x1="6" y1="20" x2="6" y2="14" />
         </svg>
       );
+    case "gear":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      );
     case "spark":
       return (
         <svg {...props}>
@@ -180,7 +298,7 @@ const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = (
 
 export const VisualStage: React.FC<{
   layoutType: string;
-  theme: "claude-blueprint" | "editorial-paper" | "dark-glass";
+  themeConfig: ResolvedThemeConfig;
   accentColor: string;
   mediaFile?: string;
   presenterSrc?: string;
@@ -188,7 +306,7 @@ export const VisualStage: React.FC<{
   sceneDurationInFrames: number;
 }> = ({
   layoutType,
-  theme,
+  themeConfig,
   accentColor,
   mediaFile,
   presenterSrc,
@@ -198,33 +316,28 @@ export const VisualStage: React.FC<{
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const isBlueprint = theme === "claude-blueprint";
-  const isPaper = theme === "editorial-paper";
+  const isLight = themeConfig.isLightBg;
+  const springCfg = themeConfig.springConfig;
 
-  const cardBg =
-    isBlueprint || isPaper ? "#FFFFFF" : "rgba(255, 255, 255, 0.1)";
-  const textColor = isBlueprint || isPaper ? "#0F172A" : "#F8FAFC";
-  const subTextColor = isBlueprint || isPaper ? "#334155" : "#CBD5E1";
-  const borderStyle = isBlueprint
-    ? "4px solid #FFFFFF"
-    : isPaper
+  const borderStyle = isLight
     ? "4px solid #18181B"
-    : "2px solid rgba(255, 255, 255, 0.25)";
-  const shadowStyle = isBlueprint
-    ? "0 22px 48px rgba(3, 8, 22, 0.65)"
-    : isPaper
+    : "4px solid #FFFFFF";
+  const shadowStyle = isLight
     ? "10px 10px 0px #18181B"
-    : "0 16px 40px rgba(0, 0, 0, 0.5)";
+    : "0 22px 48px rgba(3, 8, 22, 0.65)";
+  const iconTintBg = isLight
+    ? accentColor
+    : `${accentColor}38`;
 
-  // 1. RELATION DIAGRAM (Visualisasi Hubungan Dua Perkara: Itsbat + & Nafy -)
+  // 1. RELATION DIAGRAM
   if (layoutType === "relation-diagram" && visualData) {
-    const nodePop = spring({ frame, fps, config: { damping: 14 } });
+    const nodePop = spring({ frame, fps, config: springCfg });
     const midFrame = Math.floor(sceneDurationInFrames * 0.48);
     const isNafyPhase = frame >= midFrame;
     const badgePop = spring({
       frame: isNafyPhase ? Math.max(0, frame - midFrame) : Math.max(0, frame - 8),
       fps,
-      config: { damping: 12 },
+      config: springCfg,
     });
 
     const activeColor = isNafyPhase ? "#38BDF8" : "#34D399";
@@ -243,10 +356,9 @@ export const VisualStage: React.FC<{
           gap: 24,
         }}
       >
-        {/* Node A (Subjek) */}
         <div
           style={{
-            width: "85%",
+            width: "86%",
             background: "#FFFFFF",
             border: borderStyle,
             boxShadow: shadowStyle,
@@ -279,13 +391,11 @@ export const VisualStage: React.FC<{
           </div>
         </div>
 
-        {/* Garis Penghubung + Lencana Dinamis (+ / -) */}
         <div
           style={{
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            position: "relative",
           }}
         >
           <div
@@ -300,7 +410,7 @@ export const VisualStage: React.FC<{
             style={{
               background: activeColor,
               color: "#0F172A",
-              border: "4px solid #FFFFFF",
+              border: borderStyle,
               boxShadow: shadowStyle,
               borderRadius: 999,
               padding: "18px 44px",
@@ -321,10 +431,9 @@ export const VisualStage: React.FC<{
           />
         </div>
 
-        {/* Node B (Sifat / Predikat) */}
         <div
           style={{
-            width: "85%",
+            width: "86%",
             background: "#FFFFFF",
             border: `5px solid ${activeColor}`,
             boxShadow: shadowStyle,
@@ -386,7 +495,7 @@ export const VisualStage: React.FC<{
     const morphIn = spring({
       frame: localFrame,
       fps,
-      config: { damping: 12, stiffness: 130 },
+      config: springCfg,
     });
     const morphOut = interpolate(
       localFrame,
@@ -420,7 +529,11 @@ export const VisualStage: React.FC<{
                 height: 18,
                 borderRadius: 99,
                 background:
-                  i === activeIdx ? pillColor : "rgba(255,255,255,0.25)",
+                  i === activeIdx
+                    ? pillColor
+                    : isLight
+                    ? "rgba(24,24,27,0.25)"
+                    : "rgba(255,255,255,0.25)",
               }}
             />
           ))}
@@ -489,7 +602,7 @@ export const VisualStage: React.FC<{
 
   // 3. TREE DIAGRAM
   if (layoutType === "tree-diagram" && visualData?.steps?.length) {
-    const rootEnter = spring({ frame, fps, config: { damping: 14 } });
+    const rootEnter = spring({ frame, fps, config: springCfg });
     const lineDraw = interpolate(frame, [10, 32], [1, 0], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
@@ -519,7 +632,7 @@ export const VisualStage: React.FC<{
             fontWeight: 900,
             padding: "22px 48px",
             borderRadius: 24,
-            border: "4px solid #FFFFFF",
+            border: borderStyle,
             boxShadow: shadowStyle,
             transform: `scale(${rootEnter})`,
             opacity: rootEnter,
@@ -538,7 +651,7 @@ export const VisualStage: React.FC<{
           <path
             d="M 430 0 L 430 42 M 120 42 L 740 42 M 120 42 L 120 84 M 430 42 L 430 84 M 740 42 L 740 84"
             fill="none"
-            stroke={accentColor}
+            stroke={isLight ? "#18181B" : accentColor}
             strokeWidth="6"
             strokeLinecap="round"
             strokeDasharray="1200"
@@ -559,7 +672,7 @@ export const VisualStage: React.FC<{
             const pop = spring({
               frame: Math.max(0, frame - appearFrame),
               fps,
-              config: { damping: 13 },
+              config: springCfg,
             });
             const isFocused = idx === activeIdx;
 
@@ -569,7 +682,7 @@ export const VisualStage: React.FC<{
                 style={{
                   background: "#FFFFFF",
                   border: isFocused
-                    ? `5px solid ${accentColor}`
+                    ? `5px solid ${isLight ? "#18181B" : accentColor}`
                     : borderStyle,
                   boxShadow: shadowStyle,
                   borderRadius: 26,
@@ -590,9 +703,7 @@ export const VisualStage: React.FC<{
                     width: 84,
                     height: 84,
                     borderRadius: 22,
-                    background: isFocused
-                      ? accentColor
-                      : "rgba(232,141,103,0.22)",
+                    background: isFocused ? accentColor : iconTintBg,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -637,7 +748,7 @@ export const VisualStage: React.FC<{
 
   // 4. STAT FOCUS
   if (layoutType === "stat-focus" && visualData) {
-    const statPop = spring({ frame, fps, config: { damping: 12 } });
+    const statPop = spring({ frame, fps, config: springCfg });
     return (
       <div
         style={{
@@ -652,7 +763,7 @@ export const VisualStage: React.FC<{
             style={{
               background: accentColor,
               color: "#0F172A",
-              border: "4px solid #FFFFFF",
+              border: borderStyle,
               boxShadow: shadowStyle,
               borderRadius: 32,
               padding: "46px 32px",
@@ -683,7 +794,7 @@ export const VisualStage: React.FC<{
           const pop = spring({
             frame: Math.max(0, frame - (16 + idx * 24)),
             fps,
-            config: { damping: 13 },
+            config: springCfg,
           });
           return (
             <div
@@ -706,7 +817,7 @@ export const VisualStage: React.FC<{
                   width: 80,
                   height: 80,
                   borderRadius: 20,
-                  background: "rgba(232,141,103,0.22)",
+                  background: iconTintBg,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -739,12 +850,12 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 5. HERO HOOK / ARABIC QUOTE CARD (Bug opacity diperbaiki penuh #FFFFFF)
+  // 5. HERO HOOK / ARABIC QUOTE CARD
   if (layoutType === "hero-hook") {
     const quoteEnter = spring({
       frame: Math.max(0, frame - 4),
       fps,
-      config: { damping: 14 },
+      config: springCfg,
     });
     return (
       <div
@@ -800,7 +911,7 @@ export const VisualStage: React.FC<{
           <div
             style={{
               background: "#FFFFFF",
-              border: `5px solid ${accentColor}`,
+              border: `5px solid ${isLight ? "#18181B" : accentColor}`,
               boxShadow: shadowStyle,
               borderRadius: 32,
               padding: "54px 38px",
@@ -852,7 +963,7 @@ export const VisualStage: React.FC<{
               const pop = spring({
                 frame: Math.max(0, frame - startFrame),
                 fps,
-                config: { damping: 12 },
+                config: springCfg,
               });
               return (
                 <div
@@ -910,16 +1021,16 @@ export const VisualStage: React.FC<{
     const latePoint = Math.floor(sceneDurationInFrames * 0.74);
 
     const isRightActive = frame >= midPoint;
-    const leftPop = spring({ frame, fps, config: { damping: 14 } });
+    const leftPop = spring({ frame, fps, config: springCfg });
     const rightPop = spring({
       frame: Math.max(0, frame - midPoint),
       fps,
-      config: { damping: 14 },
+      config: springCfg,
     });
     const notePop = spring({
       frame: Math.max(0, frame - latePoint),
       fps,
-      config: { damping: 14 },
+      config: springCfg,
     });
 
     return (
@@ -1046,7 +1157,7 @@ export const VisualStage: React.FC<{
             style={{
               background: accentColor,
               color: "#0F172A",
-              border: "4px solid #FFFFFF",
+              border: borderStyle,
               borderRadius: 24,
               padding: "26px 28px",
               fontSize: 34,
@@ -1089,7 +1200,7 @@ export const VisualStage: React.FC<{
         const pop = spring({
           frame: Math.max(0, frame - stepStart),
           fps,
-          config: { damping: 13 },
+          config: springCfg,
         });
 
         const actionProgress = interpolate(
@@ -1106,7 +1217,9 @@ export const VisualStage: React.FC<{
             key={index}
             style={{
               background: step.strike ? "#FEF2F2" : "#FFFFFF",
-              border: isFocused ? `5px solid ${accentColor}` : borderStyle,
+              border: isFocused
+                ? `5px solid ${isLight ? "#18181B" : accentColor}`
+                : borderStyle,
               boxShadow: shadowStyle,
               borderRadius: 28,
               padding: "32px 30px",
@@ -1131,9 +1244,7 @@ export const VisualStage: React.FC<{
                 width: 86,
                 height: 86,
                 borderRadius: 22,
-                background: isFocused
-                  ? accentColor
-                  : "rgba(232, 141, 103, 0.22)",
+                background: isFocused ? accentColor : iconTintBg,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -1217,34 +1328,29 @@ const SceneView: React.FC<{
   scene: SceneItem;
   index: number;
   totalScenes: number;
-  theme: "claude-blueprint" | "editorial-paper" | "dark-glass";
+  themeConfig: ResolvedThemeConfig;
   defaultAccent: string;
   globalPresenter?: string;
 }> = ({
   scene,
   index,
   totalScenes,
-  theme,
+  themeConfig,
   defaultAccent,
   globalPresenter,
 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
-  const isBlueprint = theme === "claude-blueprint";
-  const isPaper = theme === "editorial-paper";
-
-  const paletteList = isBlueprint
-    ? BLUEPRINT_PALETTES
-    : isPaper
-    ? EDITORIAL_PALETTES
-    : DARK_PALETTES;
-  const bgColor = scene.bgOverride || paletteList[index % paletteList.length];
+  const isLight = themeConfig.isLightBg;
+  const bgColor =
+    scene.bgOverride ||
+    themeConfig.palettes[index % themeConfig.palettes.length];
   const accent = scene.accentColor || defaultAccent;
-  const primaryText = isPaper ? "#18181B" : "#FFFFFF";
+  const primaryText = isLight ? "#18181B" : "#FFFFFF";
   const presenterSrc = scene.presenterFile || globalPresenter;
 
-  const enter = spring({ frame, fps, config: { damping: 15 } });
+  const enter = spring({ frame, fps, config: themeConfig.springConfig });
   const exitOpacity = interpolate(
     frame,
     [durationInFrames - 8, durationInFrames],
@@ -1296,6 +1402,32 @@ const SceneView: React.FC<{
     scene.layoutType === "hero-hook" &&
     (!scene.visualData?.steps || scene.visualData.steps.length === 0);
 
+  // Pola tekstur latar berbeda sesuai tema
+  const patternStyle: React.CSSProperties =
+    themeConfig.patternType === "islamic-geo"
+      ? {
+          backgroundImage:
+            "radial-gradient(rgba(250, 204, 21, 0.14) 2px, transparent 2px), radial-gradient(rgba(52, 211, 153, 0.1) 2px, transparent 2px)",
+          backgroundSize: "64px 64px",
+          backgroundPosition: "0 0, 32px 32px",
+        }
+      : themeConfig.patternType === "carbon-mesh"
+      ? {
+          backgroundImage:
+            "repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 2px, transparent 2px, transparent 14px)",
+        }
+      : themeConfig.patternType === "paper-dots"
+      ? {
+          backgroundImage:
+            "radial-gradient(rgba(24, 24, 27, 0.12) 2px, transparent 2px)",
+          backgroundSize: "36px 36px",
+        }
+      : {
+          backgroundImage:
+            "linear-gradient(rgba(255,255,255,0.07) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(255,255,255,0.07) 1.5px, transparent 1.5px)",
+          backgroundSize: "76px 76px",
+        };
+
   return (
     <AbsoluteFill
       style={{
@@ -1309,20 +1441,16 @@ const SceneView: React.FC<{
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
-      {isBlueprint && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,0.07) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(255,255,255,0.07) 1.5px, transparent 1.5px)",
-            backgroundSize: "76px 76px",
-            pointerEvents: "none",
-          }}
-        />
-      )}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          ...patternStyle,
+          pointerEvents: "none",
+        }}
+      />
 
-      {(isBlueprint || !isPaper) && (
+      {!isLight && (
         <>
           <div
             style={{
@@ -1344,7 +1472,7 @@ const SceneView: React.FC<{
               width: 420,
               height: 420,
               borderRadius: "50%",
-              background: "#38BDF8",
+              background: themeConfig.secondaryGlow,
               opacity: 0.16,
               filter: "blur(85px)",
               bottom: 160 - bokehShift,
@@ -1385,7 +1513,7 @@ const SceneView: React.FC<{
           fontSize: 480,
           fontWeight: 900,
           lineHeight: 0.85,
-          color: isPaper ? "rgba(24,24,27,0.05)" : "rgba(255,255,255,0.05)",
+          color: isLight ? "rgba(24,24,27,0.05)" : "rgba(255,255,255,0.05)",
           pointerEvents: "none",
           userSelect: "none",
         }}
@@ -1393,7 +1521,7 @@ const SceneView: React.FC<{
         {String(index + 1).padStart(2, "0")}
       </div>
 
-      {/* Header dengan textWrap balance agar tidak ada kata menggantung */}
+      {/* Header */}
       <div
         style={{
           transform: `translateY(${interpolate(enter, [0, 1], [-24, 0])}px)`,
@@ -1404,9 +1532,9 @@ const SceneView: React.FC<{
         <div
           style={{
             display: "inline-block",
-            background: isPaper ? "#18181B" : "rgba(232, 141, 103, 0.24)",
-            color: isPaper ? "#FACC15" : accent,
-            border: isPaper ? "none" : `2px solid ${accent}`,
+            background: isLight ? "#18181B" : `${accent}33`,
+            color: isLight ? "#FACC15" : accent,
+            border: isLight ? "none" : `2px solid ${accent}`,
             fontWeight: 900,
             fontSize: 28,
             letterSpacing: 1.5,
@@ -1430,7 +1558,7 @@ const SceneView: React.FC<{
         >
           <span>{titleFirstPart} </span>
           {titleAccentPart && (
-            <span style={{ color: isPaper ? "#D97706" : accent }}>
+            <span style={{ color: isLight ? "#D97706" : accent }}>
               {titleAccentPart}
             </span>
           )}
@@ -1451,7 +1579,7 @@ const SceneView: React.FC<{
       >
         <VisualStage
           layoutType={scene.layoutType}
-          theme={theme}
+          themeConfig={themeConfig}
           accentColor={accent}
           mediaFile={scene.mediaFile}
           presenterSrc={presenterSrc}
@@ -1460,7 +1588,7 @@ const SceneView: React.FC<{
         />
       </div>
 
-      {/* Karaoke Subtitle dengan jarak antar-kata lega (gap: 14) */}
+      {/* Karaoke Subtitle */}
       {currentChunkWords.length > 0 && (
         <div
           style={{
@@ -1506,6 +1634,7 @@ const SceneView: React.FC<{
         </div>
       )}
 
+      {/* Progress Bar */}
       <div
         style={{
           position: "absolute",
@@ -1513,7 +1642,9 @@ const SceneView: React.FC<{
           left: 0,
           right: 0,
           height: 12,
-          background: "rgba(255,255,255,0.14)",
+          background: isLight
+            ? "rgba(24,24,27,0.14)"
+            : "rgba(255,255,255,0.14)",
           zIndex: 8,
         }}
       >
@@ -1521,12 +1652,70 @@ const SceneView: React.FC<{
           style={{
             width: `${sceneProgress}%`,
             height: "100%",
-            background: accent,
+            background: isLight ? "#18181B" : accent,
           }}
         />
       </div>
 
-      {wipeProgress < 1 && (
+      {/* Transisi Otomatis Sesuai Tema */}
+      {wipeProgress < 1 && themeConfig.transitionType === "curtain" && (
+        <>
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: 0,
+              width: "52%",
+              backgroundColor: accent,
+              transform: `translateX(${interpolate(wipeProgress, [0, 1], [0, -600])}px)`,
+              zIndex: 20,
+              pointerEvents: "none",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              right: 0,
+              width: "52%",
+              backgroundColor: accent,
+              transform: `translateX(${interpolate(wipeProgress, [0, 1], [0, 600])}px)`,
+              zIndex: 20,
+              pointerEvents: "none",
+            }}
+          />
+        </>
+      )}
+
+      {wipeProgress < 1 && themeConfig.transitionType === "shutter" && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundColor: accent,
+            transform: `translateY(${interpolate(wipeProgress, [0, 1], [0, -1950])}px)`,
+            zIndex: 20,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      {wipeProgress < 1 && themeConfig.transitionType === "slide" && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundColor: "#18181B",
+            transform: `translateX(${interpolate(wipeProgress, [0, 1], [0, 1120])}px)`,
+            zIndex: 20,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      {wipeProgress < 1 && themeConfig.transitionType === "diagonal" && (
         <div
           style={{
             position: "absolute",
@@ -1547,13 +1736,17 @@ const SceneView: React.FC<{
 };
 
 export const DynamicMotionVideo: React.FC<VideoProps> = ({
+  title = "",
   audioFile,
   presenterFile,
-  theme = "claude-blueprint",
-  accentColor = "#E88D67",
+  theme = "auto",
+  accentColor,
   scenes = [],
 }) => {
   const { fps } = useVideoConfig();
+  const themeConfig = resolveThemeConfig(theme, title, scenes);
+  const effectiveAccent = accentColor || themeConfig.defaultAccent;
+
   let currentStartFrame = 0;
 
   return (
@@ -1578,8 +1771,8 @@ export const DynamicMotionVideo: React.FC<VideoProps> = ({
               scene={scene}
               index={idx}
               totalScenes={scenes.length}
-              theme={theme}
-              defaultAccent={accentColor}
+              themeConfig={themeConfig}
+              defaultAccent={effectiveAccent}
               globalPresenter={presenterFile}
             />
           </Sequence>
