@@ -1,4 +1,4 @@
-name: ORION V8.6 — Adaptive 2D motion validation
+name: ORION V8.6 — Adaptive 2D motion validation (revision 2)
 
 on:
   workflow_dispatch:
