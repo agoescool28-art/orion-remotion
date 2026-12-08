@@ -62,7 +62,7 @@ jobs:
       - name: Render ORION V8.3 hybrid design system
         run: npx remotion render src/index.ts ORION-V8-3-HYBRID-DESIGN out/orion-v8.3-hybrid-design.mp4 --codec h264 --crf 20 --pixel-format yuv420p
 
-      - name: Render ORION V8.4 cinematic interaction
+      - name: Render ORION V8.5 story-driven transitions
         run: npx remotion render src/index.ts ORION-V8-5-STORY-DRIVEN-TRANSITIONS out/orion-v8-5-story-driven-transitions.mp4 --codec h264 --crf 20 --pixel-format yuv420p
 
       - name: Upload benchmark MP4 files
@@ -74,6 +74,6 @@ jobs:
             orion-app/out/orion-v8-choreography.mp4
             orion-app/out/orion-v8-editorial-motion.mp4
             orion-app/out/orion-v8.3-hybrid-design.mp4
-            orion-app/out/orion-v8-4-cinematic-interaction.mp4
+            orion-app/out/orion-v8-5-story-driven-transitions.mp4
           if-no-files-found: error
           retention-days: 14
