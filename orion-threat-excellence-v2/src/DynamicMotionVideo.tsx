@@ -26,6 +26,10 @@ export interface VisualData {
   rootLabel?: string;
   bigStat?: string;
   bigStatSub?: string;
+  nodeA?: string;
+  nodeB?: string;
+  relationPositive?: string;
+  relationNegative?: string;
   morphWords?: { word: string; sub?: string; color?: string }[];
   leftSide?: {
     label: string;
@@ -75,7 +79,6 @@ const CONFETTI_ITEMS = [
   { x: 50, y: 10, color: "#F472B6", size: 16, rot: 15 },
 ];
 
-// Custom Crisp SVG Vector Icons (menggantikan emoji sistem yang kecil)
 const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = ({
   name = "check",
   color = "#0F172A",
@@ -198,7 +201,6 @@ export const VisualStage: React.FC<{
   const isBlueprint = theme === "claude-blueprint";
   const isPaper = theme === "editorial-paper";
 
-  // Kartu kontras tinggi (#FFFFFF solid untuk blueprint & paper)
   const cardBg =
     isBlueprint || isPaper ? "#FFFFFF" : "rgba(255, 255, 255, 0.1)";
   const textColor = isBlueprint || isPaper ? "#0F172A" : "#F8FAFC";
@@ -214,7 +216,161 @@ export const VisualStage: React.FC<{
     ? "10px 10px 0px #18181B"
     : "0 16px 40px rgba(0, 0, 0, 0.5)";
 
-  // 1. KINETIC MORPH (Kata Kunci Raksasa Berganti & Bertransformasi)
+  // 1. RELATION DIAGRAM (Visualisasi Hubungan Dua Perkara: Itsbat + & Nafy -)
+  if (layoutType === "relation-diagram" && visualData) {
+    const nodePop = spring({ frame, fps, config: { damping: 14 } });
+    const midFrame = Math.floor(sceneDurationInFrames * 0.48);
+    const isNafyPhase = frame >= midFrame;
+    const badgePop = spring({
+      frame: isNafyPhase ? Math.max(0, frame - midFrame) : Math.max(0, frame - 8),
+      fps,
+      config: { damping: 12 },
+    });
+
+    const activeColor = isNafyPhase ? "#38BDF8" : "#34D399";
+    const activeSymbol = isNafyPhase ? "NAFY (-)" : "ITSBAT (+)";
+    const activeDesc = isNafyPhase
+      ? visualData.relationNegative || "Meniadakan sifat dari perkara"
+      : visualData.relationPositive || "Menetapkan sifat bagi perkara";
+
+    return (
+      <div
+        style={{
+          width: "100%",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 24,
+        }}
+      >
+        {/* Node A (Subjek) */}
+        <div
+          style={{
+            width: "85%",
+            background: "#FFFFFF",
+            border: borderStyle,
+            boxShadow: shadowStyle,
+            borderRadius: 28,
+            padding: "30px 32px",
+            textAlign: "center",
+            transform: `scale(${nodePop})`,
+            opacity: nodePop,
+          }}
+        >
+          <div
+            style={{
+              fontSize: 24,
+              fontWeight: 800,
+              color: "#64748B",
+              letterSpacing: 1.5,
+            }}
+          >
+            PERKARA PERTAMA (SUBJEK)
+          </div>
+          <div
+            style={{
+              fontSize: 48,
+              fontWeight: 900,
+              color: "#0F172A",
+              marginTop: 6,
+            }}
+          >
+            {visualData.nodeA || "SUBJEK / BENDA"}
+          </div>
+        </div>
+
+        {/* Garis Penghubung + Lencana Dinamis (+ / -) */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            position: "relative",
+          }}
+        >
+          <div
+            style={{
+              width: 6,
+              height: 44,
+              background: activeColor,
+              borderRadius: 4,
+            }}
+          />
+          <div
+            style={{
+              background: activeColor,
+              color: "#0F172A",
+              border: "4px solid #FFFFFF",
+              boxShadow: shadowStyle,
+              borderRadius: 999,
+              padding: "18px 44px",
+              fontSize: 44,
+              fontWeight: 900,
+              transform: `scale(${interpolate(badgePop, [0, 1], [0.7, 1])})`,
+            }}
+          >
+            {activeSymbol}
+          </div>
+          <div
+            style={{
+              width: 6,
+              height: 44,
+              background: activeColor,
+              borderRadius: 4,
+            }}
+          />
+        </div>
+
+        {/* Node B (Sifat / Predikat) */}
+        <div
+          style={{
+            width: "85%",
+            background: "#FFFFFF",
+            border: `5px solid ${activeColor}`,
+            boxShadow: shadowStyle,
+            borderRadius: 28,
+            padding: "30px 32px",
+            textAlign: "center",
+            transform: `scale(${nodePop})`,
+            opacity: nodePop,
+          }}
+        >
+          <div
+            style={{
+              fontSize: 24,
+              fontWeight: 800,
+              color: "#64748B",
+              letterSpacing: 1.5,
+            }}
+          >
+            PERKARA KEDUA (SIFAT / HUKUM)
+          </div>
+          <div
+            style={{
+              fontSize: 44,
+              fontWeight: 900,
+              color: "#0F172A",
+              marginTop: 6,
+            }}
+          >
+            {visualData.nodeB || "SIFAT / PREDIKAT"}
+          </div>
+          <div
+            style={{
+              fontSize: 30,
+              fontWeight: 700,
+              color: "#334155",
+              marginTop: 12,
+            }}
+          >
+            {activeDesc}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. KINETIC MORPH
   if (layoutType === "kinetic-morph" && visualData?.morphWords?.length) {
     const items = visualData.morphWords;
     const slotFrames = Math.max(
@@ -255,7 +411,6 @@ export const VisualStage: React.FC<{
           gap: 32,
         }}
       >
-        {/* Indikator Step Dots */}
         <div style={{ display: "flex", gap: 14 }}>
           {items.map((_, i) => (
             <div
@@ -271,11 +426,10 @@ export const VisualStage: React.FC<{
           ))}
         </div>
 
-        {/* Kartu Morph Raksasa */}
         <div
           style={{
             width: "100%",
-            background: cardBg,
+            background: "#FFFFFF",
             border: borderStyle,
             boxShadow: shadowStyle,
             borderRadius: 34,
@@ -307,7 +461,7 @@ export const VisualStage: React.FC<{
               fontSize: 102,
               fontWeight: 900,
               lineHeight: 1.05,
-              color: textColor,
+              color: "#0F172A",
               letterSpacing: -1,
               wordBreak: "break-word",
             }}
@@ -320,7 +474,7 @@ export const VisualStage: React.FC<{
               style={{
                 fontSize: 38,
                 fontWeight: 700,
-                color: subTextColor,
+                color: "#334155",
                 marginTop: 24,
                 lineHeight: 1.35,
               }}
@@ -333,7 +487,7 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 2. TREE DIAGRAM (Infografis Pohon SVG + Garis Konektor Menyala)
+  // 3. TREE DIAGRAM
   if (layoutType === "tree-diagram" && visualData?.steps?.length) {
     const rootEnter = spring({ frame, fps, config: { damping: 14 } });
     const lineDraw = interpolate(frame, [10, 32], [1, 0], {
@@ -343,7 +497,10 @@ export const VisualStage: React.FC<{
 
     const steps = visualData.steps;
     const slot = Math.floor((sceneDurationInFrames * 0.72) / steps.length);
-    const activeIdx = Math.min(steps.length - 1, Math.floor(frame / Math.max(slot, 1)));
+    const activeIdx = Math.min(
+      steps.length - 1,
+      Math.floor(frame / Math.max(slot, 1))
+    );
 
     return (
       <div
@@ -354,7 +511,6 @@ export const VisualStage: React.FC<{
           alignItems: "center",
         }}
       >
-        {/* Node Utama Atas */}
         <div
           style={{
             background: accentColor,
@@ -373,8 +529,12 @@ export const VisualStage: React.FC<{
           {visualData.rootLabel || "SUMBER PENILAIAN"}
         </div>
 
-        {/* Garis Cabang SVG Teranimasi */}
-        <svg width="860" height="84" viewBox="0 0 860 84" style={{ overflow: "visible" }}>
+        <svg
+          width="860"
+          height="84"
+          viewBox="0 0 860 84"
+          style={{ overflow: "visible" }}
+        >
           <path
             d="M 430 0 L 430 42 M 120 42 L 740 42 M 120 42 L 120 84 M 430 42 L 430 84 M 740 42 L 740 84"
             fill="none"
@@ -386,7 +546,6 @@ export const VisualStage: React.FC<{
           />
         </svg>
 
-        {/* 3 Pilar Cabang Besar */}
         <div
           style={{
             width: "100%",
@@ -408,7 +567,7 @@ export const VisualStage: React.FC<{
               <div
                 key={idx}
                 style={{
-                  background: cardBg,
+                  background: "#FFFFFF",
                   border: isFocused
                     ? `5px solid ${accentColor}`
                     : borderStyle,
@@ -418,7 +577,11 @@ export const VisualStage: React.FC<{
                   display: "flex",
                   alignItems: "center",
                   gap: 24,
-                  transform: `scale(${interpolate(pop, [0, 1], [0.9, isFocused ? 1.03 : 0.97])})`,
+                  transform: `scale(${interpolate(
+                    pop,
+                    [0, 1],
+                    [0.9, isFocused ? 1.03 : 0.97]
+                  )})`,
                   opacity: pop * (isFocused ? 1 : 0.72),
                 }}
               >
@@ -427,7 +590,9 @@ export const VisualStage: React.FC<{
                     width: 84,
                     height: 84,
                     borderRadius: 22,
-                    background: isFocused ? accentColor : "rgba(232,141,103,0.22)",
+                    background: isFocused
+                      ? accentColor
+                      : "rgba(232,141,103,0.22)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -442,7 +607,7 @@ export const VisualStage: React.FC<{
                     style={{
                       fontSize: 42,
                       fontWeight: 900,
-                      color: textColor,
+                      color: "#0F172A",
                       lineHeight: 1.15,
                     }}
                   >
@@ -453,7 +618,7 @@ export const VisualStage: React.FC<{
                       style={{
                         fontSize: 30,
                         fontWeight: 600,
-                        color: subTextColor,
+                        color: "#334155",
                         marginTop: 8,
                         lineHeight: 1.3,
                       }}
@@ -470,7 +635,7 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 3. STAT FOCUS (Angka / Dalil Raksasa + Kartu Penjelas)
+  // 4. STAT FOCUS
   if (layoutType === "stat-focus" && visualData) {
     const statPop = spring({ frame, fps, config: { damping: 12 } });
     return (
@@ -524,7 +689,7 @@ export const VisualStage: React.FC<{
             <div
               key={idx}
               style={{
-                background: cardBg,
+                background: "#FFFFFF",
                 border: borderStyle,
                 boxShadow: shadowStyle,
                 borderRadius: 26,
@@ -551,7 +716,7 @@ export const VisualStage: React.FC<{
                 <VectorIcon name={step.icon} color="#0F172A" size={44} />
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 40, fontWeight: 900, color: textColor }}>
+                <div style={{ fontSize: 40, fontWeight: 900, color: "#0F172A" }}>
                   {step.title}
                 </div>
                 {step.detail && (
@@ -559,7 +724,7 @@ export const VisualStage: React.FC<{
                     style={{
                       fontSize: 30,
                       fontWeight: 600,
-                      color: subTextColor,
+                      color: "#334155",
                       marginTop: 8,
                     }}
                   >
@@ -574,9 +739,13 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 4. HERO HOOK / ARABIC QUOTE CARD (Kontras Tinggi & Font Besar)
+  // 5. HERO HOOK / ARABIC QUOTE CARD (Bug opacity diperbaiki penuh #FFFFFF)
   if (layoutType === "hero-hook") {
-    const quoteEnter = spring({ frame: 4, fps, config: { damping: 14 } });
+    const quoteEnter = spring({
+      frame: Math.max(0, frame - 4),
+      fps,
+      config: { damping: 14 },
+    });
     return (
       <div
         style={{
@@ -631,10 +800,10 @@ export const VisualStage: React.FC<{
           <div
             style={{
               background: "#FFFFFF",
-              border: borderStyle,
+              border: `5px solid ${accentColor}`,
               boxShadow: shadowStyle,
-              borderRadius: 30,
-              padding: "52px 38px",
+              borderRadius: 32,
+              padding: "54px 38px",
               transform: `scale(${interpolate(quoteEnter, [0, 1], [0.92, 1])})`,
               opacity: quoteEnter,
             }}
@@ -657,10 +826,10 @@ export const VisualStage: React.FC<{
             {visualData.quoteBox && (
               <div
                 style={{
-                  fontSize: 38,
+                  fontSize: 40,
                   fontWeight: 800,
                   lineHeight: 1.45,
-                  color: "#1E293B",
+                  color: "#0F172A",
                   textAlign: "center",
                   borderTop: visualData.arabicText
                     ? "3px dashed rgba(100,116,139,0.4)"
@@ -719,7 +888,11 @@ export const VisualStage: React.FC<{
                       </div>
                     )}
                   </div>
-                  <VectorIcon name={step.icon || "spark"} color="#0F172A" size={48} />
+                  <VectorIcon
+                    name={step.icon || "spark"}
+                    color="#0F172A"
+                    size={48}
+                  />
                 </div>
               );
             })}
@@ -729,12 +902,12 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 5. SPLIT COMPARISON (2 Kartu Besar + Active Spotlight)
+  // 6. SPLIT COMPARISON
   if (layoutType === "split-comparison" && visualData) {
     const left = visualData.leftSide;
     const right = visualData.rightSide;
-    const midPoint = Math.floor(sceneDurationInFrames * 0.38);
-    const latePoint = Math.floor(sceneDurationInFrames * 0.72);
+    const midPoint = Math.floor(sceneDurationInFrames * 0.42);
+    const latePoint = Math.floor(sceneDurationInFrames * 0.74);
 
     const isRightActive = frame >= midPoint;
     const leftPop = spring({ frame, fps, config: { damping: 14 } });
@@ -766,7 +939,11 @@ export const VisualStage: React.FC<{
               boxShadow: shadowStyle,
               borderRadius: 28,
               padding: "32px 34px",
-              transform: `translateX(${interpolate(leftPop, [0, 1], [-50, 0])}px) scale(${isRightActive ? 0.96 : 1.02})`,
+              transform: `translateX(${interpolate(
+                leftPop,
+                [0, 1],
+                [-50, 0]
+              )}px) scale(${isRightActive ? 0.96 : 1.02})`,
               opacity: leftPop * (isRightActive ? 0.65 : 1),
             }}
           >
@@ -817,7 +994,11 @@ export const VisualStage: React.FC<{
               boxShadow: shadowStyle,
               borderRadius: 28,
               padding: "32px 34px",
-              transform: `translateX(${interpolate(rightPop, [0, 1], [50, 0])}px) scale(${isRightActive ? 1.03 : 0.96})`,
+              transform: `translateX(${interpolate(
+                rightPop,
+                [0, 1],
+                [50, 0]
+              )}px) scale(${isRightActive ? 1.03 : 0.96})`,
               opacity: rightPop,
             }}
           >
@@ -883,7 +1064,7 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 6. BULLET CARDS / PROCESS FLOW (Active Spotlight + Font 1.6x)
+  // 7. BULLET CARDS / PROCESS FLOW
   const steps = visualData?.steps || [];
   const stepSlot = Math.max(
     1,
@@ -933,7 +1114,15 @@ export const VisualStage: React.FC<{
               alignItems: "center",
               gap: 24,
               position: "relative",
-              transform: `translateY(${interpolate(pop, [0, 1], [32, 0])}px) scale(${interpolate(pop, [0, 1], [0.94, isFocused ? 1.03 : 0.97])})`,
+              transform: `translateY(${interpolate(
+                pop,
+                [0, 1],
+                [32, 0]
+              )}px) scale(${interpolate(
+                pop,
+                [0, 1],
+                [0.94, isFocused ? 1.03 : 0.97]
+              )})`,
               opacity: pop * (isFocused ? 1 : 0.72),
             }}
           >
@@ -942,7 +1131,9 @@ export const VisualStage: React.FC<{
                 width: 86,
                 height: 86,
                 borderRadius: 22,
-                background: isFocused ? accentColor : "rgba(232, 141, 103, 0.22)",
+                background: isFocused
+                  ? accentColor
+                  : "rgba(232, 141, 103, 0.22)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -1061,7 +1252,6 @@ const SceneView: React.FC<{
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
-  // Virtual Camera Motion halus (Zoom & Drift)
   const cameraScale = interpolate(
     frame,
     [0, durationInFrames],
@@ -1069,19 +1259,16 @@ const SceneView: React.FC<{
     { extrapolateRight: "clamp" }
   );
 
-  // Diagonal Coral Wipe Transition
   const wipeProgress = interpolate(frame, [0, 14], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  // Judul dua warna (Putih + Koral)
   const titleWords = (scene.title || "").split(" ");
   const splitIdx = Math.max(1, Math.ceil(titleWords.length * 0.55));
   const titleFirstPart = titleWords.slice(0, splitIdx).join(" ");
   const titleAccentPart = titleWords.slice(splitIdx).join(" ");
 
-  // Word-by-Word Karaoke Caption (5 kata per baris agar font 38px lega)
   const words = (scene.narration || "").split(" ").filter(Boolean);
   const chunkSize = 5;
   const chunks: string[][] = [];
@@ -1122,7 +1309,6 @@ const SceneView: React.FC<{
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
-      {/* Blueprint Grid */}
       {isBlueprint && (
         <div
           style={{
@@ -1136,7 +1322,6 @@ const SceneView: React.FC<{
         />
       )}
 
-      {/* Floating Bokeh */}
       {(isBlueprint || !isPaper) && (
         <>
           <div
@@ -1170,7 +1355,6 @@ const SceneView: React.FC<{
         </>
       )}
 
-      {/* Confetti */}
       {isHeroOrOutro &&
         CONFETTI_ITEMS.map((c, idx) => {
           const drop = Math.sin((frame + idx * 9) / 16) * 16;
@@ -1193,7 +1377,6 @@ const SceneView: React.FC<{
           );
         })}
 
-      {/* Giant Watermark Number */}
       <div
         style={{
           position: "absolute",
@@ -1210,7 +1393,7 @@ const SceneView: React.FC<{
         {String(index + 1).padStart(2, "0")}
       </div>
 
-      {/* Header: Pill Badge + Judul Raksasa 76px */}
+      {/* Header dengan textWrap balance agar tidak ada kata menggantung */}
       <div
         style={{
           transform: `translateY(${interpolate(enter, [0, 1], [-24, 0])}px)`,
@@ -1237,11 +1420,12 @@ const SceneView: React.FC<{
 
         <div
           style={{
-            fontSize: 76,
+            fontSize: 74,
             fontWeight: 900,
-            lineHeight: 1.1,
+            lineHeight: 1.12,
             color: primaryText,
             letterSpacing: -0.5,
+            textWrap: "balance",
           }}
         >
           <span>{titleFirstPart} </span>
@@ -1253,7 +1437,6 @@ const SceneView: React.FC<{
         </div>
       </div>
 
-      {/* Visual Stage Tengah dengan Virtual Camera Motion */}
       <div
         style={{
           flex: 1,
@@ -1277,7 +1460,7 @@ const SceneView: React.FC<{
         />
       </div>
 
-      {/* Word-by-Word Karaoke Caption (38px Mobile-First) */}
+      {/* Karaoke Subtitle dengan jarak antar-kata lega (gap: 14) */}
       {currentChunkWords.length > 0 && (
         <div
           style={{
@@ -1294,9 +1477,10 @@ const SceneView: React.FC<{
               display: "inline-flex",
               flexWrap: "wrap",
               justifyContent: "center",
-              gap: 12,
+              columnGap: 15,
+              rowGap: 6,
               background: "rgba(7, 11, 24, 0.94)",
-              padding: "18px 30px",
+              padding: "18px 32px",
               borderRadius: 22,
               border: "2px solid rgba(255,255,255,0.2)",
               boxShadow: "0 12px 32px rgba(0,0,0,0.45)",
@@ -1311,7 +1495,7 @@ const SceneView: React.FC<{
                     fontSize: 38,
                     fontWeight: 900,
                     color: isHighlighted ? accent : "#FFFFFF",
-                    transform: isHighlighted ? "scale(1.06)" : "scale(1)",
+                    transform: isHighlighted ? "scale(1.02)" : "scale(1)",
                   }}
                 >
                   {w}
@@ -1322,7 +1506,6 @@ const SceneView: React.FC<{
         </div>
       )}
 
-      {/* Bottom Progress Bar */}
       <div
         style={{
           position: "absolute",
@@ -1343,14 +1526,17 @@ const SceneView: React.FC<{
         />
       </div>
 
-      {/* Diagonal Coral Wipe Transition */}
       {wipeProgress < 1 && (
         <div
           style={{
             position: "absolute",
             inset: -200,
             backgroundColor: accent,
-            transform: `translateX(${interpolate(wipeProgress, [0, 1], [0, 1400])}px) rotate(-14deg)`,
+            transform: `translateX(${interpolate(
+              wipeProgress,
+              [0, 1],
+              [0, 1400]
+            )}px) rotate(-14deg)`,
             zIndex: 20,
             pointerEvents: "none",
           }}
