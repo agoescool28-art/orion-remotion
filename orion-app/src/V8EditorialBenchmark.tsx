@@ -84,7 +84,7 @@ const EditorialScene:React.FC<{scene:V7Scene;index:number}>=({scene,index})=>{
     <div style={{fontSize:17,fontWeight:900,letterSpacing:3,color:C.green,marginBottom:20}}>{scene.chapter}</div>
     <WordHeadline text={scene.title} emphasis={scene.emphasis} frame={titleFrame}/>
    </div>
-   <IconScene scene={scene} frame={frame}/>
+   <div style={{position:"absolute",top:650,left:0,right:0,height:700}}><IconScene scene={scene} frame={frame}/></div>
    <div style={{position:"absolute",left:55,bottom:58,fontSize:15,fontWeight:900,letterSpacing:2,color:C.muted}}>ORION V8.2 / EDITORIAL MOTION SYSTEM</div>
    <div style={{position:"absolute",right:55,bottom:52,fontSize:15,fontWeight:900,color:C.green}}>{String(index+1).padStart(2,"0")} — 10</div>
  </AbsoluteFill>;
