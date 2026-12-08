@@ -165,5 +165,5 @@ const SceneWipe:React.FC<{from:number;index:number}> = ({from,index})=>{
  </Sequence>;
 };
 
-export const V84Metadata={id:"ORION-V8-4-CINEMATIC-INTERACTION",durationInFrames:Math.round(v7Project.durationSeconds*FPS),fps:FPS,width:1080,height:1920};
+export const V84Metadata={id:"ORION-V8-5-STORY-DRIVEN-TRANSITIONS",durationInFrames:Math.round(v7Project.durationSeconds*FPS),fps:FPS,width:1080,height:1920};
 export const V84Registration:React.FC=()=> <Composition id={V84Metadata.id} component={V84CinematicInteraction} durationInFrames={V84Metadata.durationInFrames} fps={FPS} width={V84Metadata.width} height={V84Metadata.height}/>;
