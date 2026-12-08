@@ -1,4 +1,4 @@
-name: ORION V8.7 — Kinetic morph validation
+name: ORION V8.7 — Kinetic morph validation (fix 1)
 
 on:
   workflow_dispatch:
