@@ -13,12 +13,14 @@ type Pose="walk"|"point"|"knock"|"offer"|"talk"|"wave"|"protect";
 const Character:React.FC<{frame:number;pose?:Pose;color?:string;flip?:boolean;scale?:number}> = ({frame,pose="talk",color=C.green,flip=false,scale=1})=>{
  const cycle=frame/5;
  const walk=pose==="walk";
- const armA=pose==="point"?"M73 119 L125 72":pose==="knock"?"M73 119 L119 93":pose==="offer"?"M73 119 Q116 148 145 119":pose==="wave"?"M73 119 Q115 55 105 26":pose==="protect"?"M73 119 L46 80":"M73 119 L57 157";
- const armB=pose==="offer"?"M145 119 Q176 140 187 118":pose==="protect"?"M145 119 L177 80":"M145 119 L160 157";
+ const gesture=Math.sin(frame/8);
+ const reach=interpolate(frame,[0,18,36,54],[0,1,0.25,1],clamp);
+ const armA=pose==="point"?`M73 119 Q100 80 125 72`:pose==="knock"?`M73 119 Q115 92 119 93`:pose==="offer"?`M73 119 Q${110+reach*25} ${145-reach*30} ${145+reach*24} ${119+gesture*5}`:pose==="wave"?`M73 119 Q115 ${55+gesture*12} ${105+gesture*10} 26`:pose==="protect"?`M73 119 Q48 95 46 80`:`M73 119 Q48 140 57 157`;
+ const armB=pose==="offer"?`M145 119 Q${166+reach*15} ${145-gesture*10} ${187+reach*20} 118`:pose==="protect"?`M145 119 Q172 100 177 80`:`M145 119 Q174 140 160 157`;
  return <svg viewBox="0 0 220 330" width="100%" height="100%" style={{overflow:"visible",transform:flip?"scaleX(-1)":undefined}}>
   <ellipse cx="110" cy="313" rx="49" ry="11" fill={C.ink} opacity=".18"/>
-  <g transform={`translate(0 ${Math.sin(cycle)* (walk?3:4)}) scale(${scale})`}>
-   <path d={walk?`M82 218 L${75+Math.sin(cycle)*17} 282 M137 218 L${145-Math.sin(cycle)*17} 282`:"M82 218 L76 282 M137 218 L143 282"} stroke="#34465A" strokeWidth="23" strokeLinecap="round" fill="none"/>
+  <g transform={`translate(${walk?Math.sin(cycle)*5:Math.sin(cycle/2)*2} ${Math.sin(cycle)* (walk?5:6)}) rotate(${pose==="offer"?gesture*2:0} 110 170) scale(${scale})`}>
+   <path d={walk?`M82 218 L${75+Math.sin(cycle)*27} 282 M137 218 L${145-Math.sin(cycle)*27} 282`:"M82 218 L76 282 M137 218 L143 282"} stroke="#34465A" strokeWidth="23" strokeLinecap="round" fill="none"/>
    <path d="M60 285 H88 M130 285 H158" stroke={C.ink} strokeWidth="14" strokeLinecap="round"/>
    <path d="M58 118 Q110 92 162 118 L158 222 Q110 240 62 222Z" fill={color} stroke={C.ink} strokeWidth="4"/>
    <path d={armA} stroke={C.skin} strokeWidth="17" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
@@ -104,7 +106,7 @@ const SceneAction:React.FC<{scene:V7Scene;frame:number}> = ({scene,frame})=>{
 const AnimatedWords:React.FC<{text:string;frame:number;duration:number}> = ({text,frame,duration})=>{
  const words=text.split(" ");
  const active=Math.min(words.length-1,Math.floor((frame/Math.max(1,duration))*words.length));
- return <div style={{display:"flex",flexWrap:"wrap",justifyContent:"center",gap:"8px 12px",maxWidth:940,margin:"0 auto",fontSize:38,fontWeight:800,lineHeight:1.18,textAlign:"center"}}>
+ return <div style={{display:"flex",flexWrap:"wrap",justifyContent:"center",gap:"8px 12px",maxWidth:940,margin:"0 auto",fontSize:43,fontWeight:900,lineHeight:1.2,textAlign:"center"}}>
   {words.map((word,i)=><span key={i} style={{display:"inline-block",padding:"3px 7px",borderRadius:8,background:i===active?C.yellow:"transparent",color:C.ink,opacity:i<=active?1:.34,transform:`translateY(${i===active?-5:0}px) scale(${i===active?1.04:1})`,transition:"none"}}>{word}</span>)}
  </div>;
 };
@@ -113,8 +115,9 @@ const HybridScene:React.FC<{scene:V7Scene;index:number}> = ({scene,index})=>{
  const frame=useCurrentFrame();
  const duration=Math.round(scene.duration*FPS);
  const intro=spring({frame,fps:FPS,config:{damping:18,stiffness:75}});
- const cameraScale=interpolate(frame,[0,duration*.35,duration],[1.04,1.13,1.06],clamp);
- const cameraX=Math.sin(frame/34)*18;
+ const cameraScale=interpolate(frame,[0,duration*.28,duration*.68,duration],[1.02,1.17,1.10,1.22],clamp);
+ const cameraX=interpolate(frame,[0,duration*.5,duration],[ -28,34,-12],clamp)+Math.sin(frame/22)*12;
+ const cameraY=Math.sin(frame/27)*20;
  const words=scene.title.split(" ");
  return <AbsoluteFill style={{background:C.paper,color:C.ink,fontFamily:"Arial,sans-serif",overflow:"hidden"}}>
   <div style={{position:"absolute",inset:0,opacity:.13,backgroundImage:"radial-gradient(#9C8B6D 1px, transparent 1px)",backgroundSize:"22px 22px"}}/>
@@ -126,10 +129,10 @@ const HybridScene:React.FC<{scene:V7Scene;index:number}> = ({scene,index})=>{
     {words.map((word,i)=><span key={i} style={{display:"inline-block",opacity:interpolate(frame,[i*3,i*3+8],[0,1],clamp),transform:`translateY(${interpolate(frame,[i*3,i*3+12],[35,0],clamp)}px)`}}>{scene.emphasis.some(e=>e.toLowerCase().includes(word.toLowerCase())||word.toLowerCase().includes(e.toLowerCase()))?<span style={{background:`linear-gradient(transparent 58%, ${C.yellow} 58%)`}}>{word}</span>:word}</span>)}
    </div>
   </div>
-  <div style={{position:"absolute",left:0,right:0,top:440,height:1010,transform:`translateX(${cameraX}px) scale(${cameraScale})`,transformOrigin:"50% 48%"}}>
+  <div style={{position:"absolute",left:0,right:0,top:440,height:1010,transform:`translate(${cameraX}px, ${cameraY}px) scale(${cameraScale})`,transformOrigin:"50% 48%"}}>
    <SceneAction scene={scene} frame={frame}/>
   </div>
-  <div style={{position:"absolute",left:54,right:54,bottom:116,minHeight:150,display:"grid",placeItems:"center",padding:"20px 24px",background:"#FFFCF5E8",border:`3px solid ${C.ink}`,borderRadius:24,boxShadow:"7px 8px 0 #29251F"}}>
+  <div style={{position:"absolute",left:54,right:54,bottom:205,minHeight:170,display:"grid",placeItems:"center",padding:"20px 24px",background:"#FFFCF5E8",border:`3px solid ${C.ink}`,borderRadius:24,boxShadow:"7px 8px 0 #29251F"}}>
    <AnimatedWords text={scene.subtitle} frame={frame} duration={duration}/>
   </div>
   <div style={{position:"absolute",bottom:42,left:58,right:58,display:"flex",justifyContent:"space-between",fontSize:14,fontWeight:900,letterSpacing:2,color:C.muted}}><span>STORY • ACTION • MEANING</span><span>{scene.chapter}</span></div>
@@ -138,9 +141,29 @@ const HybridScene:React.FC<{scene:V7Scene;index:number}> = ({scene,index})=>{
 
 export const V84CinematicInteraction:React.FC=()=> <AbsoluteFill>
  {v7Project.scenes.map((scene,index)=><Sequence key={scene.id} from={scene.start*FPS} durationInFrames={Math.round(scene.duration*FPS)}><HybridScene scene={scene} index={index}/></Sequence>)}
+ {v7Project.scenes.slice(1).map((scene,index)=><SceneWipe key={"wipe-"+scene.id} from={scene.start*FPS} index={index}/>)}
  {v7Project.voiceoverSrc?<Audio src={staticFile(v7Project.voiceoverSrc)} volume={1}/>:null}
  {v7Project.musicSrc?<Audio src={staticFile(v7Project.musicSrc)} volume={0.12}/>:null}
 </AbsoluteFill>;
+
+
+const SceneWipe:React.FC<{from:number;index:number}> = ({from,index})=>{
+ const frame=useCurrentFrame();
+ const radius=interpolate(frame,[0,13,17,30],[0,1900,1900,0],clamp);
+ const colors=[C.green,C.yellow,C.coral,C.blue];
+ const color=colors[index%colors.length];
+ const cx=index%2===0?180:900;
+ const cy=index%2===0?380:1450;
+ return <Sequence from={from-15} durationInFrames={30}>
+  <AbsoluteFill style={{zIndex:50,pointerEvents:"none"}}>
+   <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position:"absolute",inset:0}}>
+    <circle cx={cx} cy={cy} r={radius} fill={color}/>
+    <circle cx={cx} cy={cy} r={Math.max(0,radius-38)} fill="none" stroke={C.ink} strokeWidth="10" opacity=".35"/>
+   </svg>
+   <div style={{position:"absolute",left:0,right:0,top:"48%",textAlign:"center",fontSize:25,fontWeight:900,letterSpacing:8,color:index%2===0?C.white:C.ink,opacity:interpolate(frame,[7,12,18,23],[0,1,1,0],clamp)}}>ORION • STORY IN MOTION</div>
+  </AbsoluteFill>
+ </Sequence>;
+};
 
 export const V84Metadata={id:"ORION-V8-4-CINEMATIC-INTERACTION",durationInFrames:Math.round(v7Project.durationSeconds*FPS),fps:FPS,width:1080,height:1920};
 export const V84Registration:React.FC=()=> <Composition id={V84Metadata.id} component={V84CinematicInteraction} durationInFrames={V84Metadata.durationInFrames} fps={FPS} width={V84Metadata.width} height={V84Metadata.height}/>;
