@@ -15,6 +15,7 @@ import { V8EditorialRegistration } from "./V8EditorialBenchmark";
 import { V8HybridRegistration } from "./V8HybridDesignSystem";
 import { V84Registration } from "./V84CinematicInteraction";
 import { V86Registration } from "./V86AdaptiveMotion";
+import { V87Registration } from "./V87ClaudeInspiredMotion";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -61,6 +62,9 @@ export const RemotionRoot: React.FC = () => {
 
       {/* ORION V8.6 ADAPTIVE 2D MOTION GRAPHIC ENGINE */}
       <V86Registration />
+
+      {/* ORION V8.7 CLAUDE-INSPIRED UI MOTION STORYTELLING */}
+      <V87Registration />
     </>
   );
 };
