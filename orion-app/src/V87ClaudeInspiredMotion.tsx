@@ -2,11 +2,11 @@ import React from "react";
 import {AbsoluteFill,Audio,Composition,Sequence,interpolate,spring,staticFile,useCurrentFrame} from "remotion";
 import {v7Project,type V7Scene} from "./v7Project";
 const FPS=30;
-const K={navy:"#101F49",navy2:"#172B5B",orange:"#F28A55",cyan:"#55C7E8",yellow:"#FFD166",white:"#F8FAFF",muted:"#A9B8D5",ink:"#14213D",green:"#52B788",red:"#F07167"};
+const K={navy:"#101F49",orange:"#F28A55",cyan:"#55C7E8",yellow:"#FFD166",white:"#F8FAFF",muted:"#A9B8D5",green:"#52B788",red:"#F07167"};
 const cl={extrapolateLeft:"clamp" as const,extrapolateRight:"clamp" as const};
 const pop=(f:number,d=0)=>spring({frame:Math.max(0,f-d),fps:FPS,config:{damping:15,stiffness:120,mass:.75}});
 const fade=(f:number,a:number,b:number)=>interpolate(f,[a,b],[0,1],cl);
-const Backdrop:React.FC<{frame:number}>=({frame})=><AbsoluteFill style={{background:"radial-gradient(circle at 50% 35%, #1D3970 0%, #142858 48%, #0C1738 100%)"}}>
+const Backdrop:React.FC=()=><AbsoluteFill style={{background:"radial-gradient(circle at 50% 35%, #1D3970 0%, #142858 48%, #0C1738 100%)"}}>
 <svg width="100%" height="100%" viewBox="0 0 1080 1920" style={{position:"absolute",inset:0,opacity:.18}}>{Array.from({length:17},(_,i)=><path key={"v"+i} d={"M"+(i*70)+" 0 V1920"} stroke="#7BA5E8"/>)}{Array.from({length:28},(_,i)=><path key={"h"+i} d={"M0 "+(i*70)+" H1080"} stroke="#7BA5E8"/>)}</svg>
 {Array.from({length:18},(_,i)=>{const x=(i*173+Math.sin(i*1.7)*8)%1080;const y=(i*239)%1920;const r=5+(i%4)*4;return <div key={i} style={{position:"absolute",left:x,top:y,width:r*2,height:r*2,borderRadius:99,background:i%3===0?K.cyan:"#7897C9",opacity:.12,transform:"translate(-50%,-50%)"}}/>;})}
 </AbsoluteFill>;
@@ -19,7 +19,7 @@ return <svg viewBox="0 0 220 340" width="100%" height="100%" style={{overflow:"v
 };
 const Card:React.FC<{frame:number;title:string;detail?:string;type?:"file"|"text"|"audio"|"message"|"check";accent?:string;width?:number}>=({frame,title,detail,type="text",accent=K.orange,width=650})=>{
 const p=pop(frame,5);const icons={file:"PNG",text:"TXT",audio:"MP3",message:"CHAT",check:"✓"};
-return <div style={{width,width,boxSizing:"border-box",padding:"19px 22px",borderRadius:24,background:K.white,color:K.ink,boxShadow:"0 14px 32px #050D25AA",borderLeft:"9px solid "+accent,opacity:p,transform:"translateY("+(1-p)*55+"px) scale(" +(.96+p*.04)+")",display:"flex",alignItems:"center",gap:18}}><div style={{width:70,height:62,borderRadius:15,background:accent,display:"grid",placeItems:"center",fontSize:18,fontWeight:1000,color:K.navy,flexShrink:0}}>{icons[type]}</div><div style={{minWidth:0,flex:1}}><div style={{fontSize:27,fontWeight:900,lineHeight:1.1}}>{title}</div>{detail?<div style={{fontSize:18,color:"#5C6983",marginTop:7,lineHeight:1.25}}>{detail}</div>:null}</div></div>;
+return <div style={{width,boxSizing:"border-box",padding:"19px 22px",borderRadius:24,background:K.white,color:K.ink,boxShadow:"0 14px 32px #050D25AA",borderLeft:"9px solid "+accent,opacity:p,transform:"translateY("+(1-p)*55+"px) scale(" +(.96+p*.04)+")",display:"flex",alignItems:"center",gap:18}}><div style={{width:70,height:62,borderRadius:15,background:accent,display:"grid",placeItems:"center",fontSize:18,fontWeight:1000,color:K.navy,flexShrink:0}}>{icons[type]}</div><div style={{minWidth:0,flex:1}}><div style={{fontSize:27,fontWeight:900,lineHeight:1.1}}>{title}</div>{detail?<div style={{fontSize:18,color:"#5C6983",marginTop:7,lineHeight:1.25}}>{detail}</div>:null}</div></div>;
 };
 const SceneCards:React.FC<{scene:V7Scene;frame:number}>=({scene,frame})=>{
 const c=(title:string,detail:string,type:"file"|"text"|"audio"|"message"|"check"="text",accent=K.orange)=><Card frame={frame} title={title} detail={detail} type={type} accent={accent}/>;
@@ -82,7 +82,7 @@ const KineticTitle:React.FC<{scene:V7Scene;frame:number}> = ({scene,frame})=>{
 };
 const ClaudeScene:React.FC<{scene:V7Scene;index:number}>=({scene,index})=>{
  const frame=useCurrentFrame();
- return <AbsoluteFill style={{overflow:"hidden"}}><Backdrop frame={frame}/><MorphStage frame={frame} index={index} kind={scene.kind}/><SceneVisual scene={scene} frame={frame}/></AbsoluteFill>;
+ return <AbsoluteFill style={{overflow:"hidden"}}><Backdrop/><MorphStage frame={frame} index={index} kind={scene.kind}/><SceneVisual scene={scene} frame={frame}/></AbsoluteFill>;
 };
 const AccentTransition:React.FC<{index:number}>=({index})=>{
  const f=useCurrentFrame();const p=interpolate(f,[0,8,18,26],[0,1,1,0],cl);
