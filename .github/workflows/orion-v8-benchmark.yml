@@ -1,4 +1,4 @@
-name: ORION V8.7 — Claude-inspired motion validation
+name: ORION V8.7 — Kinetic morph validation
 
 on:
   workflow_dispatch:
@@ -42,12 +42,12 @@ jobs:
         run: npm run lint
       - name: Ensure Remotion browser
         run: npx remotion browser ensure
-      - name: Render ORION V8.7 Claude-inspired motion
-        run: npx remotion render src/index.ts ORION-V8-7-CLAUDE-INSPIRED-MOTION out/orion-v8-7-claude-inspired-motion.mp4 --codec h264 --crf 20 --pixel-format yuv420p
+      - name: Render ORION V8.7 kinetic morph
+        run: npx remotion render src/index.ts ORION-V8-7-CLAUDE-INSPIRED-MOTION out/orion-v8-7-kinetic-morph.mp4 --codec h264 --crf 20 --pixel-format yuv420p
       - name: Upload V8.7 MP4
         uses: actions/upload-artifact@v4
         with:
-          name: ORION-V8.7-CLAUDE-INSPIRED-MOTION
-          path: orion-app/out/orion-v8-7-claude-inspired-motion.mp4
+          name: ORION-V8.7-KINETIC-MORPH
+          path: orion-app/out/orion-v8-7-kinetic-morph.mp4
           if-no-files-found: error
           retention-days: 14
