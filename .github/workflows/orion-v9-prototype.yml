@@ -1,0 +1,55 @@
+name: ORION V9 — Object-driven prototype (TypeScript fix 2)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/orion-v9-object-driven-prototype
+    paths:
+      - "orion-app/src/**"
+      - "orion-app/public/v7/**"
+      - ".github/workflows/orion-v9-prototype.yml"
+  pull_request:
+    branches:
+      - feature/orion-v7-storytelling-engine
+    paths:
+      - "orion-app/src/**"
+      - "orion-app/public/v7/**"
+      - ".github/workflows/orion-v9-prototype.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: orion-app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: orion-app/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint and TypeScript check
+        run: npm run lint
+      - name: Ensure Remotion browser
+        run: npx remotion browser ensure
+      - name: Render ORION V9 18-second prototype
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts ORION-V9-OBJECT-DRIVEN-PROTOTYPE out/orion-v9-object-driven-prototype.mp4 --codec h264 --crf 18 --pixel-format yuv420p
+      - name: Upload V9 prototype
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORION-V9-OBJECT-DRIVEN-PROTOTYPE
+          path: orion-app/out/orion-v9-object-driven-prototype.mp4
+          if-no-files-found: error
+          retention-days: 14

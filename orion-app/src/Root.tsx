@@ -4,6 +4,7 @@ import { Composition } from "remotion";
 
 import { project } from "./project";
 import { FullNarrative } from "./FullNarrative";
+import { V9PrototypeRegistration } from "./V9ObjectDrivenPrototype";
 
 import {
   V7Composition,
@@ -27,6 +28,9 @@ export const RemotionRoot: React.FC = () => {
         width={project.width}
         height={project.height}
       />
+
+      {/* ORION V9 OBJECT-DRIVEN PROTOTYPE */}
+      <V9PrototypeRegistration />
 
       {/* ORION V7 STORYTELLING ENGINE */}
       <Composition
