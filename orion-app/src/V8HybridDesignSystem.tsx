@@ -69,5 +69,5 @@ export const V8HybridDesignSystem:React.FC=()=> <AbsoluteFill>
  {v7Project.voiceoverSrc?<Audio src={staticFile(v7Project.voiceoverSrc)} volume={1}/>:null}
  {v7Project.musicSrc?<Audio src={staticFile(v7Project.musicSrc)} volume={0.13}/>:null}
 </AbsoluteFill>;
-export const V8HybridMetadata={id:"ORION-V8.3-HYBRID-DESIGN",durationInFrames:Math.round(v7Project.durationSeconds*FPS),fps:FPS,width:1080,height:1920};
+export const V8HybridMetadata={id:"ORION-V8-3-HYBRID-DESIGN",durationInFrames:Math.round(v7Project.durationSeconds*FPS),fps:FPS,width:1080,height:1920};
 export const V8HybridRegistration:React.FC=()=> <Composition id={V8HybridMetadata.id} component={V8HybridDesignSystem} durationInFrames={V8HybridMetadata.durationInFrames} fps={FPS} width={V8HybridMetadata.width} height={V8HybridMetadata.height}/>;
