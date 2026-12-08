@@ -4,6 +4,7 @@ import { Composition } from "remotion";
 
 import { project } from "./project";
 import { FullNarrative } from "./FullNarrative";
+import { V9PrototypeRegistration } from "./V9ObjectDrivenPrototype";
 
 import {
   V7Composition,
