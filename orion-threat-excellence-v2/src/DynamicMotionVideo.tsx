@@ -23,6 +23,10 @@ export interface VisualData {
   arabicText?: string;
   quoteBox?: string;
   bottomNote?: string;
+  rootLabel?: string;
+  bigStat?: string;
+  bigStatSub?: string;
+  morphWords?: { word: string; sub?: string; color?: string }[];
   leftSide?: {
     label: string;
     points: string[];
@@ -40,7 +44,6 @@ export interface SceneItem {
   id: number;
   badge: string;
   title: string;
-  highlightWord?: string;
   narration: string;
   layoutType: string;
   mediaFile?: string;
@@ -60,116 +63,116 @@ export interface VideoProps {
   scenes: SceneItem[];
 }
 
-const ICONS: Record<string, string> = {
-  shield: "🛡️",
-  bolt: "⚡",
-  check: "✅",
-  alert: "⚠️",
-  chart: "📊",
-  book: "📖",
-  fire: "🔥",
-  brain: "🧠",
-  scale: "⚖️",
-  spark: "✨",
-};
-
-const BLUEPRINT_PALETTES = ["#0F2347", "#112852", "#0D1E3D", "#142D5C"];
+const BLUEPRINT_PALETTES = ["#0B1933", "#0F2347", "#09152B", "#122952"];
 const EDITORIAL_PALETTES = ["#F4F0E4", "#DCE6D9", "#F1E4BC", "#E4ECF7"];
 const DARK_PALETTES = ["#090D16", "#0F172A", "#131126", "#0A192F"];
 
 const CONFETTI_ITEMS = [
-  { x: 12, y: 18, color: "#E88D67", size: 16, rot: 25 },
-  { x: 86, y: 15, color: "#38BDF8", size: 18, rot: -20 },
-  { x: 18, y: 74, color: "#FACC15", size: 15, rot: 40 },
-  { x: 84, y: 70, color: "#34D399", size: 17, rot: -35 },
-  { x: 50, y: 12, color: "#F472B6", size: 14, rot: 15 },
-  { x: 90, y: 44, color: "#E88D67", size: 14, rot: 55 },
-  { x: 8, y: 46, color: "#38BDF8", size: 15, rot: -45 },
+  { x: 10, y: 16, color: "#E88D67", size: 20, rot: 25 },
+  { x: 88, y: 14, color: "#38BDF8", size: 22, rot: -20 },
+  { x: 14, y: 78, color: "#FACC15", size: 18, rot: 40 },
+  { x: 86, y: 74, color: "#34D399", size: 20, rot: -35 },
+  { x: 50, y: 10, color: "#F472B6", size: 16, rot: 15 },
 ];
 
-const PresenterCapsule: React.FC<{
-  src: string;
-  isHero: boolean;
-  accentColor: string;
-}> = ({ src, isHero, accentColor }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+// Custom Crisp SVG Vector Icons (menggantikan emoji sistem yang kecil)
+const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = ({
+  name = "check",
+  color = "#0F172A",
+  size = 44,
+}) => {
+  const props = {
+    width: size,
+    height: size,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: color,
+    strokeWidth: 2.4,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
 
-  const pop = spring({
-    frame,
-    fps,
-    config: { damping: 13, stiffness: 110 },
-  });
-
-  const floatY = Math.sin(frame / 14) * 6;
-  const width = isHero ? 360 : 210;
-  const height = isHero ? 440 : 240;
-
-  return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        marginTop: isHero ? 16 : 18,
-        marginBottom: isHero ? 12 : 0,
-        transform: `scale(${interpolate(pop, [0, 1], [0.85, 1])}) translateY(${floatY}px)`,
-        opacity: pop,
-        position: "relative",
-        zIndex: 3,
-      }}
-    >
-      {isHero && (
-        <>
-          <div
-            style={{
-              position: "absolute",
-              left: "14%",
-              top: -18,
-              fontSize: 42,
-              color: accentColor,
-              transform: `rotate(${Math.sin(frame / 10) * 15}deg)`,
-            }}
-          >
-            ✦
-          </div>
-          <div
-            style={{
-              position: "absolute",
-              right: "14%",
-              bottom: -14,
-              fontSize: 38,
-              color: "#38BDF8",
-              transform: `rotate(${-Math.sin(frame / 10) * 15}deg)`,
-            }}
-          >
-            ✦
-          </div>
-        </>
-      )}
-
-      <div
-        style={{
-          width,
-          height,
-          borderRadius: isHero ? 44 : 32,
-          overflow: "hidden",
-          border: `4px solid ${accentColor}`,
-          boxShadow: `10px 10px 0px rgba(232, 141, 103, 0.45)`,
-          backgroundColor: "#1E293B",
-        }}
-      >
-        <Img
-          src={staticFile(src)}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-          }}
-        />
-      </div>
-    </div>
-  );
+  switch (name) {
+    case "key":
+      return (
+        <svg {...props}>
+          <circle cx="7.5" cy="15.5" r="4.5" />
+          <path d="m21 2-9.6 9.6" />
+          <path d="m15.5 7.5 3 3L22 7l-3-3" />
+        </svg>
+      );
+    case "fire":
+      return (
+        <svg {...props}>
+          <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+        </svg>
+      );
+    case "shield":
+      return (
+        <svg {...props}>
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      );
+    case "book":
+      return (
+        <svg {...props}>
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+        </svg>
+      );
+    case "brain":
+      return (
+        <svg {...props}>
+          <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z" />
+          <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z" />
+        </svg>
+      );
+    case "scale":
+      return (
+        <svg {...props}>
+          <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+          <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+          <path d="M7 21h10" />
+          <path d="M12 3v18" />
+          <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" />
+        </svg>
+      );
+    case "bolt":
+      return (
+        <svg {...props}>
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+        </svg>
+      );
+    case "alert":
+      return (
+        <svg {...props}>
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+          <line x1="12" y1="9" x2="12" y2="13" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+      );
+    case "chart":
+      return (
+        <svg {...props}>
+          <line x1="18" y1="20" x2="18" y2="10" />
+          <line x1="12" y1="20" x2="12" y2="4" />
+          <line x1="6" y1="20" x2="6" y2="14" />
+        </svg>
+      );
+    case "spark":
+      return (
+        <svg {...props}>
+          <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+        </svg>
+      );
+    default:
+      return (
+        <svg {...props}>
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      );
+  }
 };
 
 export const VisualStage: React.FC<{
@@ -195,60 +198,383 @@ export const VisualStage: React.FC<{
   const isBlueprint = theme === "claude-blueprint";
   const isPaper = theme === "editorial-paper";
 
+  // Kartu kontras tinggi (#FFFFFF solid untuk blueprint & paper)
   const cardBg =
-    isBlueprint || isPaper ? "#FFFFFF" : "rgba(255, 255, 255, 0.08)";
+    isBlueprint || isPaper ? "#FFFFFF" : "rgba(255, 255, 255, 0.1)";
   const textColor = isBlueprint || isPaper ? "#0F172A" : "#F8FAFC";
-  const subTextColor = isBlueprint || isPaper ? "#475569" : "#CBD5E1";
+  const subTextColor = isBlueprint || isPaper ? "#334155" : "#CBD5E1";
   const borderStyle = isBlueprint
-    ? "3px solid rgba(255, 255, 255, 0.9)"
+    ? "4px solid #FFFFFF"
     : isPaper
-    ? "3.5px solid #18181B"
-    : "1.5px solid rgba(255, 255, 255, 0.2)";
+    ? "4px solid #18181B"
+    : "2px solid rgba(255, 255, 255, 0.25)";
   const shadowStyle = isBlueprint
-    ? "0 16px 38px rgba(4, 10, 26, 0.55)"
+    ? "0 22px 48px rgba(3, 8, 22, 0.65)"
     : isPaper
-    ? "8px 8px 0px #18181B"
-    : "0 14px 36px rgba(0, 0, 0, 0.45)";
+    ? "10px 10px 0px #18181B"
+    : "0 16px 40px rgba(0, 0, 0, 0.5)";
 
-  const isLocalVideo =
-    Boolean(mediaFile) && /\.(mp4|webm|mov)$/i.test(mediaFile || "");
-  const isLocalImage =
-    Boolean(mediaFile) && !/\.(mp4|webm|mov)$/i.test(mediaFile || "");
+  // 1. KINETIC MORPH (Kata Kunci Raksasa Berganti & Bertransformasi)
+  if (layoutType === "kinetic-morph" && visualData?.morphWords?.length) {
+    const items = visualData.morphWords;
+    const slotFrames = Math.max(
+      1,
+      Math.floor(sceneDurationInFrames / items.length)
+    );
+    const activeIdx = Math.min(
+      items.length - 1,
+      Math.floor(frame / slotFrames)
+    );
+    const localFrame = frame - activeIdx * slotFrames;
 
-  const renderLocalMedia = (height = 340) => {
-    if (!mediaFile) return null;
-    const enter = spring({ frame, fps, config: { damping: 14 } });
+    const morphIn = spring({
+      frame: localFrame,
+      fps,
+      config: { damping: 12, stiffness: 130 },
+    });
+    const morphOut = interpolate(
+      localFrame,
+      [slotFrames - 10, slotFrames],
+      [1, 0],
+      { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+    );
+
+    const currentItem = items[activeIdx];
+    const wordScale = interpolate(morphIn, [0, 1], [0.55, 1]);
+    const wordBlur = interpolate(morphIn, [0, 1], [14, 0]);
+    const pillColor = currentItem.color || accentColor;
+
     return (
       <div
         style={{
           width: "100%",
-          height,
-          borderRadius: 24,
-          overflow: "hidden",
-          border: borderStyle,
-          boxShadow: shadowStyle,
-          marginBottom: 20,
-          opacity: enter,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 32,
         }}
       >
-        {isLocalVideo ? (
-          <Video
-            src={staticFile(mediaFile)}
-            muted
-            loop
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          />
-        ) : isLocalImage ? (
-          <Img
-            src={staticFile(mediaFile)}
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          />
-        ) : null}
+        {/* Indikator Step Dots */}
+        <div style={{ display: "flex", gap: 14 }}>
+          {items.map((_, i) => (
+            <div
+              key={i}
+              style={{
+                width: i === activeIdx ? 54 : 18,
+                height: 18,
+                borderRadius: 99,
+                background:
+                  i === activeIdx ? pillColor : "rgba(255,255,255,0.25)",
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Kartu Morph Raksasa */}
+        <div
+          style={{
+            width: "100%",
+            background: cardBg,
+            border: borderStyle,
+            boxShadow: shadowStyle,
+            borderRadius: 34,
+            padding: "64px 36px",
+            textAlign: "center",
+            transform: `scale(${wordScale})`,
+            opacity: morphIn * (activeIdx === items.length - 1 ? 1 : morphOut),
+            filter: `blur(${wordBlur}px)`,
+          }}
+        >
+          <div
+            style={{
+              display: "inline-block",
+              background: pillColor,
+              color: "#0F172A",
+              fontSize: 28,
+              fontWeight: 900,
+              padding: "10px 26px",
+              borderRadius: 999,
+              marginBottom: 24,
+              letterSpacing: 1.5,
+            }}
+          >
+            POIN {activeIdx + 1} DARI {items.length}
+          </div>
+
+          <div
+            style={{
+              fontSize: 102,
+              fontWeight: 900,
+              lineHeight: 1.05,
+              color: textColor,
+              letterSpacing: -1,
+              wordBreak: "break-word",
+            }}
+          >
+            {currentItem.word}
+          </div>
+
+          {currentItem.sub && (
+            <div
+              style={{
+                fontSize: 38,
+                fontWeight: 700,
+                color: subTextColor,
+                marginTop: 24,
+                lineHeight: 1.35,
+              }}
+            >
+              {currentItem.sub}
+            </div>
+          )}
+        </div>
       </div>
     );
-  };
+  }
 
-  // 1. HERO HOOK / ARABIC QUOTE CARD
+  // 2. TREE DIAGRAM (Infografis Pohon SVG + Garis Konektor Menyala)
+  if (layoutType === "tree-diagram" && visualData?.steps?.length) {
+    const rootEnter = spring({ frame, fps, config: { damping: 14 } });
+    const lineDraw = interpolate(frame, [10, 32], [1, 0], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    });
+
+    const steps = visualData.steps;
+    const slot = Math.floor((sceneDurationInFrames * 0.72) / steps.length);
+    const activeIdx = Math.min(steps.length - 1, Math.floor(frame / Math.max(slot, 1)));
+
+    return (
+      <div
+        style={{
+          width: "100%",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+        }}
+      >
+        {/* Node Utama Atas */}
+        <div
+          style={{
+            background: accentColor,
+            color: "#0F172A",
+            fontSize: 44,
+            fontWeight: 900,
+            padding: "22px 48px",
+            borderRadius: 24,
+            border: "4px solid #FFFFFF",
+            boxShadow: shadowStyle,
+            transform: `scale(${rootEnter})`,
+            opacity: rootEnter,
+            zIndex: 3,
+          }}
+        >
+          {visualData.rootLabel || "SUMBER PENILAIAN"}
+        </div>
+
+        {/* Garis Cabang SVG Teranimasi */}
+        <svg width="860" height="84" viewBox="0 0 860 84" style={{ overflow: "visible" }}>
+          <path
+            d="M 430 0 L 430 42 M 120 42 L 740 42 M 120 42 L 120 84 M 430 42 L 430 84 M 740 42 L 740 84"
+            fill="none"
+            stroke={accentColor}
+            strokeWidth="6"
+            strokeLinecap="round"
+            strokeDasharray="1200"
+            strokeDashoffset={1200 * lineDraw}
+          />
+        </svg>
+
+        {/* 3 Pilar Cabang Besar */}
+        <div
+          style={{
+            width: "100%",
+            display: "flex",
+            flexDirection: "column",
+            gap: 20,
+          }}
+        >
+          {steps.map((step, idx) => {
+            const appearFrame = 18 + idx * Math.floor(slot * 0.85);
+            const pop = spring({
+              frame: Math.max(0, frame - appearFrame),
+              fps,
+              config: { damping: 13 },
+            });
+            const isFocused = idx === activeIdx;
+
+            return (
+              <div
+                key={idx}
+                style={{
+                  background: cardBg,
+                  border: isFocused
+                    ? `5px solid ${accentColor}`
+                    : borderStyle,
+                  boxShadow: shadowStyle,
+                  borderRadius: 26,
+                  padding: "28px 30px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 24,
+                  transform: `scale(${interpolate(pop, [0, 1], [0.9, isFocused ? 1.03 : 0.97])})`,
+                  opacity: pop * (isFocused ? 1 : 0.72),
+                }}
+              >
+                <div
+                  style={{
+                    width: 84,
+                    height: 84,
+                    borderRadius: 22,
+                    background: isFocused ? accentColor : "rgba(232,141,103,0.22)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  <VectorIcon name={step.icon} color="#0F172A" size={46} />
+                </div>
+
+                <div style={{ flex: 1 }}>
+                  <div
+                    style={{
+                      fontSize: 42,
+                      fontWeight: 900,
+                      color: textColor,
+                      lineHeight: 1.15,
+                    }}
+                  >
+                    {step.title}
+                  </div>
+                  {step.detail && (
+                    <div
+                      style={{
+                        fontSize: 30,
+                        fontWeight: 600,
+                        color: subTextColor,
+                        marginTop: 8,
+                        lineHeight: 1.3,
+                      }}
+                    >
+                      {step.detail}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 3. STAT FOCUS (Angka / Dalil Raksasa + Kartu Penjelas)
+  if (layoutType === "stat-focus" && visualData) {
+    const statPop = spring({ frame, fps, config: { damping: 12 } });
+    return (
+      <div
+        style={{
+          width: "100%",
+          display: "flex",
+          flexDirection: "column",
+          gap: 28,
+        }}
+      >
+        {visualData.bigStat && (
+          <div
+            style={{
+              background: accentColor,
+              color: "#0F172A",
+              border: "4px solid #FFFFFF",
+              boxShadow: shadowStyle,
+              borderRadius: 32,
+              padding: "46px 32px",
+              textAlign: "center",
+              transform: `scale(${statPop})`,
+              opacity: statPop,
+            }}
+          >
+            <div style={{ fontSize: 88, fontWeight: 900, lineHeight: 1.05 }}>
+              {visualData.bigStat}
+            </div>
+            {visualData.bigStatSub && (
+              <div
+                style={{
+                  fontSize: 34,
+                  fontWeight: 800,
+                  marginTop: 14,
+                  opacity: 0.9,
+                }}
+              >
+                {visualData.bigStatSub}
+              </div>
+            )}
+          </div>
+        )}
+
+        {visualData.steps?.map((step, idx) => {
+          const pop = spring({
+            frame: Math.max(0, frame - (16 + idx * 24)),
+            fps,
+            config: { damping: 13 },
+          });
+          return (
+            <div
+              key={idx}
+              style={{
+                background: cardBg,
+                border: borderStyle,
+                boxShadow: shadowStyle,
+                borderRadius: 26,
+                padding: "30px 32px",
+                display: "flex",
+                alignItems: "center",
+                gap: 24,
+                transform: `translateY(${interpolate(pop, [0, 1], [30, 0])}px)`,
+                opacity: pop,
+              }}
+            >
+              <div
+                style={{
+                  width: 80,
+                  height: 80,
+                  borderRadius: 20,
+                  background: "rgba(232,141,103,0.22)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <VectorIcon name={step.icon} color="#0F172A" size={44} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 40, fontWeight: 900, color: textColor }}>
+                  {step.title}
+                </div>
+                {step.detail && (
+                  <div
+                    style={{
+                      fontSize: 30,
+                      fontWeight: 600,
+                      color: subTextColor,
+                      marginTop: 8,
+                    }}
+                  >
+                    {step.detail}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // 4. HERO HOOK / ARABIC QUOTE CARD (Kontras Tinggi & Font Besar)
   if (layoutType === "hero-hook") {
     const quoteEnter = spring({ frame: 4, fps, config: { damping: 14 } });
     return (
@@ -257,27 +583,58 @@ export const VisualStage: React.FC<{
           width: "100%",
           display: "flex",
           flexDirection: "column",
-          gap: 22,
+          gap: 26,
         }}
       >
         {presenterSrc && (
-          <PresenterCapsule
-            src={presenterSrc}
-            isHero={true}
-            accentColor={accentColor}
-          />
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            <Img
+              src={staticFile(presenterSrc)}
+              style={{
+                width: 340,
+                height: 400,
+                objectFit: "cover",
+                borderRadius: 40,
+                border: `4px solid ${accentColor}`,
+              }}
+            />
+          </div>
         )}
 
-        {renderLocalMedia(360)}
+        {mediaFile && (
+          <div
+            style={{
+              width: "100%",
+              height: 360,
+              borderRadius: 26,
+              overflow: "hidden",
+              border: borderStyle,
+            }}
+          >
+            {/\.(mp4|webm|mov)$/i.test(mediaFile) ? (
+              <Video
+                src={staticFile(mediaFile)}
+                muted
+                loop
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            ) : (
+              <Img
+                src={staticFile(mediaFile)}
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            )}
+          </div>
+        )}
 
         {(visualData?.arabicText || visualData?.quoteBox) && (
           <div
             style={{
-              background: cardBg,
+              background: "#FFFFFF",
               border: borderStyle,
               boxShadow: shadowStyle,
-              borderRadius: 26,
-              padding: "38px 32px",
+              borderRadius: 30,
+              padding: "52px 38px",
               transform: `scale(${interpolate(quoteEnter, [0, 1], [0.92, 1])})`,
               opacity: quoteEnter,
             }}
@@ -286,12 +643,12 @@ export const VisualStage: React.FC<{
               <div
                 dir="rtl"
                 style={{
-                  fontSize: 54,
-                  fontWeight: 800,
+                  fontSize: 68,
+                  fontWeight: 900,
                   lineHeight: 1.75,
-                  color: textColor,
+                  color: "#0F172A",
                   textAlign: "center",
-                  marginBottom: visualData.quoteBox ? 22 : 0,
+                  marginBottom: visualData.quoteBox ? 28 : 0,
                 }}
               >
                 {visualData.arabicText}
@@ -300,15 +657,15 @@ export const VisualStage: React.FC<{
             {visualData.quoteBox && (
               <div
                 style={{
-                  fontSize: 31,
-                  fontWeight: 700,
+                  fontSize: 38,
+                  fontWeight: 800,
                   lineHeight: 1.45,
-                  color: subTextColor,
+                  color: "#1E293B",
                   textAlign: "center",
                   borderTop: visualData.arabicText
-                    ? "2px dashed rgba(100,116,139,0.35)"
+                    ? "3px dashed rgba(100,116,139,0.4)"
                     : "none",
-                  paddingTop: visualData.arabicText ? 20 : 0,
+                  paddingTop: visualData.arabicText ? 26 : 0,
                 }}
               >
                 {visualData.quoteBox}
@@ -318,7 +675,7 @@ export const VisualStage: React.FC<{
         )}
 
         {visualData?.steps && visualData.steps.length > 0 && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             {visualData.steps.map((step, idx) => {
               const startFrame = Math.floor(
                 (idx / visualData.steps!.length) * (sceneDurationInFrames * 0.52)
@@ -332,12 +689,12 @@ export const VisualStage: React.FC<{
                 <div
                   key={idx}
                   style={{
-                    background: idx === 0 ? accentColor : cardBg,
-                    color: idx === 0 ? "#0F172A" : textColor,
+                    background: idx === 0 ? accentColor : "#FFFFFF",
+                    color: "#0F172A",
                     border: borderStyle,
                     boxShadow: shadowStyle,
-                    borderRadius: 22,
-                    padding: "22px 26px",
+                    borderRadius: 26,
+                    padding: "28px 32px",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
@@ -346,15 +703,15 @@ export const VisualStage: React.FC<{
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: 900, fontSize: 32 }}>
+                    <div style={{ fontWeight: 900, fontSize: 42 }}>
                       {step.title}
                     </div>
                     {step.detail && (
                       <div
                         style={{
-                          fontSize: 24,
-                          fontWeight: 600,
-                          marginTop: 4,
+                          fontSize: 30,
+                          fontWeight: 700,
+                          marginTop: 6,
                           opacity: 0.85,
                         }}
                       >
@@ -362,9 +719,7 @@ export const VisualStage: React.FC<{
                       </div>
                     )}
                   </div>
-                  <div style={{ fontSize: 42, lineHeight: 1 }}>
-                    {ICONS[step.icon || "spark"] || "✦"}
-                  </div>
+                  <VectorIcon name={step.icon || "spark"} color="#0F172A" size={48} />
                 </div>
               );
             })}
@@ -374,13 +729,14 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 2. SPLIT COMPARISON
+  // 5. SPLIT COMPARISON (2 Kartu Besar + Active Spotlight)
   if (layoutType === "split-comparison" && visualData) {
     const left = visualData.leftSide;
     const right = visualData.rightSide;
-    const midPoint = Math.floor(sceneDurationInFrames * 0.34);
-    const latePoint = Math.floor(sceneDurationInFrames * 0.68);
+    const midPoint = Math.floor(sceneDurationInFrames * 0.38);
+    const latePoint = Math.floor(sceneDurationInFrames * 0.72);
 
+    const isRightActive = frame >= midPoint;
     const leftPop = spring({ frame, fps, config: { damping: 14 } });
     const rightPop = spring({
       frame: Math.max(0, frame - midPoint),
@@ -399,19 +755,19 @@ export const VisualStage: React.FC<{
           width: "100%",
           display: "flex",
           flexDirection: "column",
-          gap: 20,
+          gap: 24,
         }}
       >
         {left && (
           <div
             style={{
-              background: cardBg,
+              background: "#FFFFFF",
               border: borderStyle,
               boxShadow: shadowStyle,
-              borderRadius: 24,
-              padding: "24px 28px",
-              transform: `translateX(${interpolate(leftPop, [0, 1], [-50, 0])}px)`,
-              opacity: leftPop,
+              borderRadius: 28,
+              padding: "32px 34px",
+              transform: `translateX(${interpolate(leftPop, [0, 1], [-50, 0])}px) scale(${isRightActive ? 0.96 : 1.02})`,
+              opacity: leftPop * (isRightActive ? 0.65 : 1),
             }}
           >
             <div
@@ -420,32 +776,30 @@ export const VisualStage: React.FC<{
                 background: left.isPositive ? "#16A34A" : "#DC2626",
                 color: "#FFFFFF",
                 fontWeight: 900,
-                fontSize: 23,
-                padding: "6px 18px",
+                fontSize: 28,
+                padding: "8px 22px",
                 borderRadius: 999,
-                marginBottom: 12,
+                marginBottom: 16,
               }}
             >
               {left.isPositive ? "✓ " : "✕ "}
               {left.label}
             </div>
             {left.points.map((pt, i) => {
-              const ptDelay = i * 15 + 6;
               const ptVis = spring({
-                frame: Math.max(0, frame - ptDelay),
+                frame: Math.max(0, frame - (i * 15 + 6)),
                 fps,
               });
               return (
                 <div
                   key={i}
                   style={{
-                    fontSize: 29,
-                    fontWeight: 700,
-                    color: textColor,
-                    marginTop: 8,
-                    lineHeight: 1.35,
+                    fontSize: 38,
+                    fontWeight: 800,
+                    color: "#0F172A",
+                    marginTop: 12,
+                    lineHeight: 1.3,
                     opacity: ptVis,
-                    transform: `translateY(${interpolate(ptVis, [0, 1], [12, 0])}px)`,
                   }}
                 >
                   • {pt}
@@ -458,12 +812,12 @@ export const VisualStage: React.FC<{
         {right && (
           <div
             style={{
-              background: isBlueprint || isPaper ? "#ECFDF5" : cardBg,
-              border: borderStyle,
+              background: "#ECFDF5",
+              border: isRightActive ? "5px solid #10B981" : borderStyle,
               boxShadow: shadowStyle,
-              borderRadius: 24,
-              padding: "24px 28px",
-              transform: `translateX(${interpolate(rightPop, [0, 1], [50, 0])}px)`,
+              borderRadius: 28,
+              padding: "32px 34px",
+              transform: `translateX(${interpolate(rightPop, [0, 1], [50, 0])}px) scale(${isRightActive ? 1.03 : 0.96})`,
               opacity: rightPop,
             }}
           >
@@ -473,32 +827,30 @@ export const VisualStage: React.FC<{
                 background: right.isPositive ? "#16A34A" : "#DC2626",
                 color: "#FFFFFF",
                 fontWeight: 900,
-                fontSize: 23,
-                padding: "6px 18px",
+                fontSize: 28,
+                padding: "8px 22px",
                 borderRadius: 999,
-                marginBottom: 12,
+                marginBottom: 16,
               }}
             >
               {right.isPositive ? "✓ " : "✕ "}
               {right.label}
             </div>
             {right.points.map((pt, i) => {
-              const ptDelay = midPoint + i * 15 + 6;
               const ptVis = spring({
-                frame: Math.max(0, frame - ptDelay),
+                frame: Math.max(0, frame - (midPoint + i * 15 + 6)),
                 fps,
               });
               return (
                 <div
                   key={i}
                   style={{
-                    fontSize: 29,
-                    fontWeight: 700,
-                    color: textColor,
-                    marginTop: 8,
-                    lineHeight: 1.35,
+                    fontSize: 38,
+                    fontWeight: 800,
+                    color: "#0F172A",
+                    marginTop: 12,
+                    lineHeight: 1.3,
                     opacity: ptVis,
-                    transform: `translateY(${interpolate(ptVis, [0, 1], [12, 0])}px)`,
                   }}
                 >
                   • {pt}
@@ -513,9 +865,10 @@ export const VisualStage: React.FC<{
             style={{
               background: accentColor,
               color: "#0F172A",
-              borderRadius: 20,
-              padding: "20px 24px",
-              fontSize: 27,
+              border: "4px solid #FFFFFF",
+              borderRadius: 24,
+              padding: "26px 28px",
+              fontSize: 34,
               fontWeight: 900,
               textAlign: "center",
               boxShadow: shadowStyle,
@@ -523,36 +876,35 @@ export const VisualStage: React.FC<{
               opacity: notePop,
             }}
           >
-            🛡️ {visualData.bottomNote}
+            {visualData.bottomNote}
           </div>
-        )}
-
-        {presenterSrc && (
-          <PresenterCapsule
-            src={presenterSrc}
-            isHero={false}
-            accentColor={accentColor}
-          />
         )}
       </div>
     );
   }
 
-  // 3. BULLET CARDS / PROCESS FLOW (Kartu Putih + Pill Badge + Green Check)
+  // 6. BULLET CARDS / PROCESS FLOW (Active Spotlight + Font 1.6x)
   const steps = visualData?.steps || [];
+  const stepSlot = Math.max(
+    1,
+    Math.floor((sceneDurationInFrames * 0.72) / Math.max(steps.length, 1))
+  );
+  const focusedStepIdx = Math.min(
+    steps.length - 1,
+    Math.floor(frame / stepSlot)
+  );
+
   return (
     <div
       style={{
         width: "100%",
         display: "flex",
         flexDirection: "column",
-        gap: 20,
+        gap: 24,
       }}
     >
       {steps.map((step, index) => {
-        const stepStart = Math.floor(
-          (index / Math.max(steps.length, 1)) * (sceneDurationInFrames * 0.6)
-        );
+        const stepStart = index * Math.floor(stepSlot * 0.85);
         const pop = spring({
           frame: Math.max(0, frame - stepStart),
           fps,
@@ -566,52 +918,47 @@ export const VisualStage: React.FC<{
           { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
         );
 
-        const iconChar = ICONS[step.icon || "check"] || "✦";
+        const isFocused = index === focusedStepIdx;
 
         return (
           <div
             key={index}
             style={{
-              background:
-                step.strike && (isBlueprint || isPaper) ? "#FEF2F2" : cardBg,
-              border: borderStyle,
+              background: step.strike ? "#FEF2F2" : "#FFFFFF",
+              border: isFocused ? `5px solid ${accentColor}` : borderStyle,
               boxShadow: shadowStyle,
-              borderRadius: 24,
-              padding: "24px 26px",
+              borderRadius: 28,
+              padding: "32px 30px",
               display: "flex",
               alignItems: "center",
-              gap: 20,
+              gap: 24,
               position: "relative",
-              transform: `translateY(${interpolate(pop, [0, 1], [28, 0])}px) scale(${interpolate(pop, [0, 1], [0.95, 1])})`,
-              opacity: pop,
+              transform: `translateY(${interpolate(pop, [0, 1], [32, 0])}px) scale(${interpolate(pop, [0, 1], [0.94, isFocused ? 1.03 : 0.97])})`,
+              opacity: pop * (isFocused ? 1 : 0.72),
             }}
           >
             <div
               style={{
-                width: 72,
-                height: 72,
-                borderRadius: 18,
-                background: isBlueprint
-                  ? "rgba(232, 141, 103, 0.2)"
-                  : accentColor,
+                width: 86,
+                height: 86,
+                borderRadius: 22,
+                background: isFocused ? accentColor : "rgba(232, 141, 103, 0.22)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: 44,
-                lineHeight: 1,
                 flexShrink: 0,
               }}
             >
-              {iconChar}
+              <VectorIcon name={step.icon} color="#0F172A" size={48} />
             </div>
 
             <div style={{ flex: 1 }}>
               <div
                 style={{
-                  fontSize: 31,
+                  fontSize: 42,
                   fontWeight: 900,
-                  color: textColor,
-                  lineHeight: 1.25,
+                  color: "#0F172A",
+                  lineHeight: 1.2,
                   position: "relative",
                   display: "inline-block",
                 }}
@@ -624,7 +971,7 @@ export const VisualStage: React.FC<{
                       left: 0,
                       right: 0,
                       top: "52%",
-                      height: 4,
+                      height: 5,
                       background: "#DC2626",
                       opacity: 0.85,
                       borderRadius: 4,
@@ -637,11 +984,11 @@ export const VisualStage: React.FC<{
               {step.detail && (
                 <div
                   style={{
-                    fontSize: 25,
-                    fontWeight: 600,
-                    color: subTextColor,
-                    marginTop: 6,
-                    lineHeight: 1.35,
+                    fontSize: 31,
+                    fontWeight: 700,
+                    color: "#334155",
+                    marginTop: 8,
+                    lineHeight: 1.3,
                   }}
                 >
                   {step.detail}
@@ -649,18 +996,17 @@ export const VisualStage: React.FC<{
               )}
             </div>
 
-            {/* Badge lingkaran hijau/merah seperti video referensi */}
             <div
               style={{
-                width: 48,
-                height: 48,
+                width: 56,
+                height: 56,
                 borderRadius: "50%",
                 background: step.strike ? "#DC2626" : "#16A34A",
                 color: "#FFFFFF",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: 26,
+                fontSize: 30,
                 fontWeight: 900,
                 flexShrink: 0,
                 transform: `scale(${actionProgress})`,
@@ -672,14 +1018,6 @@ export const VisualStage: React.FC<{
           </div>
         );
       })}
-
-      {presenterSrc && (
-        <PresenterCapsule
-          src={presenterSrc}
-          isHero={false}
-          accentColor={accentColor}
-        />
-      )}
     </div>
   );
 };
@@ -723,21 +1061,29 @@ const SceneView: React.FC<{
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
-  // Transisi Diagonal Wipe Coral pada awal scene
+  // Virtual Camera Motion halus (Zoom & Drift)
+  const cameraScale = interpolate(
+    frame,
+    [0, durationInFrames],
+    [1.0, 1.035],
+    { extrapolateRight: "clamp" }
+  );
+
+  // Diagonal Coral Wipe Transition
   const wipeProgress = interpolate(frame, [0, 14], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  // Judul dua warna: separuh awal putih, kata-kata akhir berwarna koral/emas
+  // Judul dua warna (Putih + Koral)
   const titleWords = (scene.title || "").split(" ");
   const splitIdx = Math.max(1, Math.ceil(titleWords.length * 0.55));
   const titleFirstPart = titleWords.slice(0, splitIdx).join(" ");
   const titleAccentPart = titleWords.slice(splitIdx).join(" ");
 
-  // Word-by-Word Karaoke Subtitle (6 kata per layar, kata aktif disorot koral)
+  // Word-by-Word Karaoke Caption (5 kata per baris agar font 38px lega)
   const words = (scene.narration || "").split(" ").filter(Boolean);
-  const chunkSize = 6;
+  const chunkSize = 5;
   const chunks: string[][] = [];
   for (let i = 0; i < words.length; i += chunkSize) {
     chunks.push(words.slice(i, i + chunkSize));
@@ -758,7 +1104,7 @@ const SceneView: React.FC<{
     { extrapolateRight: "clamp" }
   );
 
-  const bokehShift = Math.sin(frame / 28) * 28;
+  const bokehShift = Math.sin(frame / 28) * 32;
   const isHeroOrOutro =
     scene.layoutType === "hero-hook" &&
     (!scene.visualData?.steps || scene.visualData.steps.length === 0);
@@ -768,7 +1114,7 @@ const SceneView: React.FC<{
       style={{
         backgroundColor: bgColor,
         opacity: exitOpacity,
-        padding: "64px 54px 150px 54px",
+        padding: "70px 52px 175px 52px",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -776,33 +1122,33 @@ const SceneView: React.FC<{
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
-      {/* Blueprint Grid Background ala video referensi */}
+      {/* Blueprint Grid */}
       {isBlueprint && (
         <div
           style={{
             position: "absolute",
             inset: 0,
             backgroundImage:
-              "linear-gradient(rgba(255,255,255,0.06) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(255,255,255,0.06) 1.5px, transparent 1.5px)",
-            backgroundSize: "72px 72px",
+              "linear-gradient(rgba(255,255,255,0.07) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(255,255,255,0.07) 1.5px, transparent 1.5px)",
+            backgroundSize: "76px 76px",
             pointerEvents: "none",
           }}
         />
       )}
 
-      {/* Floating Bokeh Circles */}
+      {/* Floating Bokeh */}
       {(isBlueprint || !isPaper) && (
         <>
           <div
             style={{
               position: "absolute",
-              width: 340,
-              height: 340,
+              width: 380,
+              height: 380,
               borderRadius: "50%",
               background: accent,
-              opacity: 0.16,
-              filter: "blur(70px)",
-              top: 120 + bokehShift,
+              opacity: 0.18,
+              filter: "blur(75px)",
+              top: 100 + bokehShift,
               left: -80,
               pointerEvents: "none",
             }}
@@ -810,13 +1156,13 @@ const SceneView: React.FC<{
           <div
             style={{
               position: "absolute",
-              width: 380,
-              height: 380,
+              width: 420,
+              height: 420,
               borderRadius: "50%",
               background: "#38BDF8",
-              opacity: 0.14,
-              filter: "blur(80px)",
-              bottom: 180 - bokehShift,
+              opacity: 0.16,
+              filter: "blur(85px)",
+              bottom: 160 - bokehShift,
               right: -90,
               pointerEvents: "none",
             }}
@@ -824,10 +1170,10 @@ const SceneView: React.FC<{
         </>
       )}
 
-      {/* Confetti untuk Hero / Outro */}
+      {/* Confetti */}
       {isHeroOrOutro &&
         CONFETTI_ITEMS.map((c, idx) => {
-          const drop = Math.sin((frame + idx * 9) / 16) * 14;
+          const drop = Math.sin((frame + idx * 9) / 16) * 16;
           return (
             <div
               key={idx}
@@ -840,7 +1186,7 @@ const SceneView: React.FC<{
                 backgroundColor: c.color,
                 borderRadius: 4,
                 transform: `translateY(${drop}px) rotate(${c.rot + frame * 1.5}deg)`,
-                opacity: 0.85,
+                opacity: 0.9,
                 pointerEvents: "none",
               }}
             />
@@ -851,12 +1197,12 @@ const SceneView: React.FC<{
       <div
         style={{
           position: "absolute",
-          right: 20,
-          bottom: 110,
-          fontSize: 440,
+          right: 16,
+          bottom: 120,
+          fontSize: 480,
           fontWeight: 900,
           lineHeight: 0.85,
-          color: isPaper ? "rgba(24,24,27,0.05)" : "rgba(255,255,255,0.04)",
+          color: isPaper ? "rgba(24,24,27,0.05)" : "rgba(255,255,255,0.05)",
           pointerEvents: "none",
           userSelect: "none",
         }}
@@ -864,7 +1210,7 @@ const SceneView: React.FC<{
         {String(index + 1).padStart(2, "0")}
       </div>
 
-      {/* Header: Pill Badge + Judul Dua Warna */}
+      {/* Header: Pill Badge + Judul Raksasa 76px */}
       <div
         style={{
           transform: `translateY(${interpolate(enter, [0, 1], [-24, 0])}px)`,
@@ -875,15 +1221,15 @@ const SceneView: React.FC<{
         <div
           style={{
             display: "inline-block",
-            background: isPaper ? "#18181B" : "rgba(232, 141, 103, 0.2)",
+            background: isPaper ? "#18181B" : "rgba(232, 141, 103, 0.24)",
             color: isPaper ? "#FACC15" : accent,
-            border: isPaper ? "none" : `1.5px solid ${accent}`,
-            fontWeight: 800,
-            fontSize: 24,
+            border: isPaper ? "none" : `2px solid ${accent}`,
+            fontWeight: 900,
+            fontSize: 28,
             letterSpacing: 1.5,
-            padding: "8px 20px",
+            padding: "10px 24px",
             borderRadius: 999,
-            marginBottom: 16,
+            marginBottom: 18,
           }}
         >
           {scene.badge} • {index + 1}/{totalScenes}
@@ -891,10 +1237,11 @@ const SceneView: React.FC<{
 
         <div
           style={{
-            fontSize: 56,
+            fontSize: 76,
             fontWeight: 900,
-            lineHeight: 1.15,
+            lineHeight: 1.1,
             color: primaryText,
+            letterSpacing: -0.5,
           }}
         >
           <span>{titleFirstPart} </span>
@@ -906,7 +1253,7 @@ const SceneView: React.FC<{
         </div>
       </div>
 
-      {/* Visual Stage Tengah */}
+      {/* Visual Stage Tengah dengan Virtual Camera Motion */}
       <div
         style={{
           flex: 1,
@@ -914,8 +1261,9 @@ const SceneView: React.FC<{
           alignItems: "center",
           justifyContent: "center",
           zIndex: 3,
-          marginTop: 18,
-          marginBottom: 18,
+          marginTop: 22,
+          marginBottom: 22,
+          transform: `scale(${cameraScale})`,
         }}
       >
         <VisualStage
@@ -929,14 +1277,14 @@ const SceneView: React.FC<{
         />
       </div>
 
-      {/* Word-by-Word Karaoke Caption di Bawah */}
+      {/* Word-by-Word Karaoke Caption (38px Mobile-First) */}
       {currentChunkWords.length > 0 && (
         <div
           style={{
             position: "absolute",
-            bottom: 48,
-            left: 44,
-            right: 44,
+            bottom: 46,
+            left: 40,
+            right: 40,
             textAlign: "center",
             zIndex: 6,
           }}
@@ -946,12 +1294,12 @@ const SceneView: React.FC<{
               display: "inline-flex",
               flexWrap: "wrap",
               justifyContent: "center",
-              gap: 10,
-              background: "rgba(9, 14, 28, 0.92)",
-              padding: "14px 26px",
-              borderRadius: 18,
-              border: "1.5px solid rgba(255,255,255,0.16)",
-              boxShadow: "0 10px 28px rgba(0,0,0,0.4)",
+              gap: 12,
+              background: "rgba(7, 11, 24, 0.94)",
+              padding: "18px 30px",
+              borderRadius: 22,
+              border: "2px solid rgba(255,255,255,0.2)",
+              boxShadow: "0 12px 32px rgba(0,0,0,0.45)",
             }}
           >
             {currentChunkWords.map((w, wIdx) => {
@@ -960,11 +1308,10 @@ const SceneView: React.FC<{
                 <span
                   key={wIdx}
                   style={{
-                    fontSize: 31,
-                    fontWeight: 800,
+                    fontSize: 38,
+                    fontWeight: 900,
                     color: isHighlighted ? accent : "#FFFFFF",
                     transform: isHighlighted ? "scale(1.06)" : "scale(1)",
-                    transition: "color 0.1s",
                   }}
                 >
                   {w}
@@ -975,15 +1322,15 @@ const SceneView: React.FC<{
         </div>
       )}
 
-      {/* Bottom Progress Bar ala video referensi */}
+      {/* Bottom Progress Bar */}
       <div
         style={{
           position: "absolute",
           bottom: 0,
           left: 0,
           right: 0,
-          height: 10,
-          background: "rgba(255,255,255,0.12)",
+          height: 12,
+          background: "rgba(255,255,255,0.14)",
           zIndex: 8,
         }}
       >
@@ -996,7 +1343,7 @@ const SceneView: React.FC<{
         />
       </div>
 
-      {/* Diagonal Coral Wipe Transition Overlay */}
+      {/* Diagonal Coral Wipe Transition */}
       {wipeProgress < 1 && (
         <div
           style={{
