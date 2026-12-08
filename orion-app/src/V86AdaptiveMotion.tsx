@@ -11,7 +11,7 @@ const clamp={extrapolateLeft:"clamp" as const,extrapolateRight:"clamp" as const}
 const ease=(f:number,a:number,b:number)=>interpolate(f,[a,b],[0,1],clamp);
 const pop=(f:number,delay=0)=>spring({frame:Math.max(0,f-delay),fps:FPS,config:{damping:13,stiffness:115,mass:.7}});
 
-type PuppetProps={frame:number;pose:"walk"|"talk"|"point"|"offer"|"wave"|"listen";color?:string;flip?:boolean};
+type PuppetProps={frame:number;pose:"walk"|"talk"|"point"|"offer"|"wave"|"listen"|"protect";color?:string;flip?:boolean};
 const Puppet:React.FC<PuppetProps>=({frame,pose,color=C.green,flip=false})=>{
  const step=Math.sin(frame*.24);
  const bob=Math.sin(frame*.12)*5;
