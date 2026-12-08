@@ -13,6 +13,7 @@ import { V8VisualBenchmarkRegistration } from "./V8VisualBenchmark";
 import { V8ChoreographyRegistration } from "./V8ChoreographyBenchmark";
 import { V8EditorialRegistration } from "./V8EditorialBenchmark";
 import { V8HybridRegistration } from "./V8HybridDesignSystem";
+import { V84Registration } from "./V84CinematicInteraction";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -53,6 +54,9 @@ export const RemotionRoot: React.FC = () => {
 
       {/* ORION V8.3 HYBRID EDITORIAL + CINEMATIC + CHARACTER SYSTEM */}
       <V8HybridRegistration />
+
+      {/* ORION V8.4 CINEMATIC CHARACTER + OBJECT INTERACTION ENGINE */}
+      <V84Registration />
     </>
   );
 };
