@@ -42,8 +42,8 @@ const SceneOne:React.FC=()=>{
   <Headline frame={f} eyebrow="01 / KITA HIDUP BERSAMA" title="KITA TIDAK HIDUP SENDIRI" sub="Satu lingkungan. Banyak kehidupan. Saling memengaruhi."/>
   <svg viewBox="0 0 1080 1920" width="100%" height="100%" style={{position:"absolute",inset:0}}>
    <g transform="translate(540 1110)">
-    <circle r={interpolate(f,[0,30,55],[12,220,145],cl)} fill={C.orange} opacity={circle}/>
-    <rect x="-145" y="-145" width="290" height="290" rx={interpolate(f,[43,60],[145,28],cl)} fill={C.yellow} opacity={square} transform={"rotate("+interpolate(f,[43,68],[0,45],cl)+" )"}/>
+    <circle r={interpolate(f,[0,30,55],[12,220,145],clamp)} fill={C.orange} opacity={circle}/>
+    <rect x="-145" y="-145" width="290" height="290" rx={interpolate(f,[43,60],[145,28],clamp)} fill={C.yellow} opacity={square} transform={"rotate("+interpolate(f,[43,68],[0,45],clamp)+" )"}/>
     <path d="M-180 -10 L0 -180 L180 -10" fill="none" stroke={C.ink} strokeWidth="24" strokeLinecap="round" strokeLinejoin="round" opacity={roof}/>
     <g transform={"scale("+houseScale+")"} opacity={roof}>
      <rect x="-130" y="-10" width="260" height="205" rx="15" fill={C.green} stroke={C.ink} strokeWidth="11"/>
@@ -52,8 +52,8 @@ const SceneOne:React.FC=()=>{
      <rect x="50" y="30" width="50" height="52" fill={C.yellow}/>
     </g>
    </g>
-   <path d="M270 1430 C390 1510 690 1510 810 1430" fill="none" stroke={C.orange} strokeWidth="12" strokeLinecap="round" strokeDasharray="14 22" strokeDashoffset={interpolate(f,[95,145],[250,0],cl)}/>
-   <circle cx={interpolate(f,[95,145],[270,810],cl)} cy={interpolate(f,[95,145],[1430,1430],cl)} r="18" fill={C.orange} opacity={line}/>
+   <path d="M270 1430 C390 1510 690 1510 810 1430" fill="none" stroke={C.orange} strokeWidth="12" strokeLinecap="round" strokeDasharray="14 22" strokeDashoffset={interpolate(f,[95,145],[250,0],clamp)}/>
+   <circle cx={interpolate(f,[95,145],[270,810],clamp)} cy={interpolate(f,[95,145],[1430,1430],clamp)} r="18" fill={C.orange} opacity={line}/>
   </svg>
   <div style={{position:"absolute",bottom:100,left:64,right:64,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
    <span style={{fontSize:18,fontWeight:900,letterSpacing:4,color:C.green}}>ORION / OBJECT STORY</span><span style={{fontSize:18,color:C.muted}}>01 — 03</span>
@@ -63,7 +63,7 @@ const SceneOne:React.FC=()=>{
 
 const SceneTwo:React.FC=()=>{
  const f=useCurrentFrame();
- const connector=interpolate(f,[45,105],[0,1],cl);
+ const connector=interpolate(f,[45,105],[0,1],clamp);
  return <AbsoluteFill style={{background:C.navy,overflow:"hidden"}}>
   <div style={{position:"absolute",inset:0,backgroundImage:"linear-gradient(#FFFFFF0A 1px,transparent 1px),linear-gradient(90deg,#FFFFFF0A 1px,transparent 1px)",backgroundSize:"72px 72px"}}/>
   <div style={{position:"absolute",left:64,right:64,top:125,color:C.white}}>
@@ -72,14 +72,14 @@ const SceneTwo:React.FC=()=>{
    <div style={{fontSize:26,lineHeight:1.35,color:"#D4DCEC",marginTop:24,maxWidth:840}}>Apa yang kita lakukan dapat dirasakan oleh orang yang tinggal di sekitar kita.</div>
   </div>
   <svg viewBox="0 0 1080 1920" width="100%" height="100%" style={{position:"absolute",inset:0}}>
-   <path d="M255 1020 C420 820 650 820 825 1020" fill="none" stroke={C.yellow} strokeWidth="12" strokeLinecap="round" strokeDasharray="18 20" strokeDashoffset={interpolate(f,[30,90],[500,0],cl)} opacity={connector}/>
-   <path d="M255 1020 C400 1250 675 1250 825 1020" fill="none" stroke={C.orange} strokeWidth="10" strokeLinecap="round" strokeDasharray="12 18" strokeDashoffset={interpolate(f,[70,125],[480,0],cl)} opacity={connector}/>
+   <path d="M255 1020 C420 820 650 820 825 1020" fill="none" stroke={C.yellow} strokeWidth="12" strokeLinecap="round" strokeDasharray="18 20" strokeDashoffset={interpolate(f,[30,90],[500,0],clamp)} opacity={connector}/>
+   <path d="M255 1020 C400 1250 675 1250 825 1020" fill="none" stroke={C.orange} strokeWidth="10" strokeLinecap="round" strokeDasharray="12 18" strokeDashoffset={interpolate(f,[70,125],[480,0],clamp)} opacity={connector}/>
    <House x={255} y={990} scale={1.05} color={C.orange} frame={f} delay={8}/>
    <House x={825} y={990} scale={1.05} color={C.mint} frame={f} delay={32}/>
    <g transform={"translate(540 1020) scale("+reveal(f,58)+")"}>
     <circle r="105" fill={C.yellow} stroke={C.white} strokeWidth="8"/>
     <path d="M-44 0 H44 M0 -44 V44" stroke={C.navy} strokeWidth="15" strokeLinecap="round"/>
-    <circle r="142" fill="none" stroke={C.orange} strokeWidth="7" strokeDasharray="16 18" transform={"rotate("+interpolate(f,[60,160],[0,90],cl)+" )"}/>
+    <circle r="142" fill="none" stroke={C.orange} strokeWidth="7" strokeDasharray="16 18" transform={"rotate("+interpolate(f,[60,160],[0,90],clamp)+" )"}/>
    </g>
    <g opacity={opacity(f,110,135)}>
     <circle cx="255" cy="1190" r="12" fill={C.yellow}/><circle cx="825" cy="1190" r="12" fill={C.yellow}/>
@@ -94,7 +94,7 @@ const SceneTwo:React.FC=()=>{
 
 const Person:React.FC<{x:number;y:number;frame:number;arm:number;color:string;delay:number}> = ({x,y,frame,arm,color,delay})=>{
  const p=reveal(frame,delay);
- const a=interpolate(frame,[delay+10,delay+28,delay+46],[0,arm,0],cl);
+ const a=interpolate(frame,[delay+10,delay+28,delay+46],[0,arm,0],clamp);
  return <g transform={"translate("+x+" "+y+") scale("+p+")"}>
   <ellipse cx="0" cy="220" rx="60" ry="12" fill="#00000035"/>
   <path d="M-20 105 L-28 204 M20 105 L28 204" stroke={C.white} strokeWidth="24" strokeLinecap="round"/>
@@ -108,8 +108,8 @@ const Person:React.FC<{x:number;y:number;frame:number;arm:number;color:string;de
 
 const SceneThree:React.FC=()=>{
  const f=useCurrentFrame();
- const parcelX=interpolate(f,[25,65,105,145],[250,430,650,825],cl);
- const parcelY=interpolate(f,[25,65,105,145],[1000,930,930,1000],cl);
+ const parcelX=interpolate(f,[25,65,105,145],[250,430,650,825],clamp);
+ const parcelY=interpolate(f,[25,65,105,145],[1000,930,930,1000],clamp);
  const parcelP=reveal(f,20);
  const glow=opacity(f,95,120)*(1-opacity(f,155,175));
  return <AbsoluteFill style={{background:C.paper,overflow:"hidden"}}>
@@ -130,8 +130,8 @@ const SceneThree:React.FC=()=>{
     <path d="M-62 -15 L0 20 L62 -15 M0 -52 V20" stroke={C.orange} strokeWidth="9" fill="none"/>
     <path d="M-16 -52 L0 -25 L16 -52" stroke={C.ink} strokeWidth="7" fill="none"/>
    </g>
-   <circle cx="540" cy="990" r={interpolate(f,[90,125,160],[30,180,260],cl)} fill="none" stroke={C.orange} strokeWidth="9" opacity={glow}/>
-   <path d="M340 1150 Q540 1040 740 1150" stroke={C.green} strokeWidth="8" fill="none" strokeDasharray="12 18" strokeDashoffset={interpolate(f,[20,120],[420,0],cl)}/>
+   <circle cx="540" cy="990" r={interpolate(f,[90,125,160],[30,180,260],clamp)} fill="none" stroke={C.orange} strokeWidth="9" opacity={glow}/>
+   <path d="M340 1150 Q540 1040 740 1150" stroke={C.green} strokeWidth="8" fill="none" strokeDasharray="12 18" strokeDashoffset={interpolate(f,[20,120],[420,0],clamp)}/>
   </svg>
   <div style={{position:"absolute",bottom:115,left:64,right:64,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
    <span style={{fontSize:18,fontWeight:900,letterSpacing:4,color:C.green}}>KEPEDULIAN MENJADI TINDAKAN</span><span style={{fontSize:18,color:C.muted}}>03 — 03</span>
