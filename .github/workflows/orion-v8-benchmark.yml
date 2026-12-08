@@ -1,4 +1,4 @@
-name: ORION V8 — Isolated visual and render validation
+name: ORION V8.5 — Story-driven transition validation
 
 on:
   workflow_dispatch:
@@ -13,6 +13,7 @@ on:
     branches:
       - feature/orion-v8-zero-cost
       - feature/orion-v8-4-cinematic-interaction
+      - feature/orion-v8-5-story-driven-transitions
     paths:
       - "orion-app/src/**"
       - "orion-app/public/v7/**"
@@ -62,7 +63,7 @@ jobs:
         run: npx remotion render src/index.ts ORION-V8-3-HYBRID-DESIGN out/orion-v8.3-hybrid-design.mp4 --codec h264 --crf 20 --pixel-format yuv420p
 
       - name: Render ORION V8.4 cinematic interaction
-        run: npx remotion render src/index.ts ORION-V8-4-CINEMATIC-INTERACTION out/orion-v8-4-cinematic-interaction.mp4 --codec h264 --crf 20 --pixel-format yuv420p
+        run: npx remotion render src/index.ts ORION-V8-5-STORY-DRIVEN-TRANSITIONS out/orion-v8-5-story-driven-transitions.mp4 --codec h264 --crf 20 --pixel-format yuv420p
 
       - name: Upload benchmark MP4 files
         uses: actions/upload-artifact@v4
