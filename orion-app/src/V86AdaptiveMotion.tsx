@@ -18,8 +18,8 @@ const Puppet:React.FC<PuppetProps>=({frame,pose,color=C.green,flip=false})=>{
  const reach=ease(frame,22,42);
  const swing=Math.sin(frame*.28);
  const lift= Math.sin(frame*.2)*12;
- const leftArm=pose==="point"?"M73 126 Q102 90 128 76":pose==="offer"?`M73 126 Q105 ${142-reach*32+swing*5} ${142+reach*25} ${122+lift*.25}`:pose==="receive"?`M73 126 Q48 ${85+lift} 80 76` :pose==="celebrate"?`M73 126 Q48 ${70+lift} 55 48`:pose==="wave"?`M73 126 Q${95+swing*12} ${58+lift} ${111+swing*10} 34`:pose==="listen"?"M73 126 Q49 108 56 82":pose==="protect"?"M73 126 Q50 100 60 75":pose==="talk"?`M73 126 Q${48+swing*9} ${145+lift} 58 164`:"M73 126 Q50 145 58 164";
- const rightArm=pose==="offer"?`M145 126 Q${167+reach*20} ${145+lift*.3} ${190+reach*12} 124`:pose==="receive"?`M145 126 Q172 ${85-lift} 140 76`:pose==="celebrate"?`M145 126 Q174 ${70-lift} 165 48`:pose==="point"?"M145 126 Q171 144 162 164":pose==="protect"?"M145 126 Q174 100 166 75":pose==="talk"?`M145 126 Q${174-swing*9} ${145-lift} 164 164`:`M145 126 Q171 145 164 164`;
+ const leftArm=pose==="point"?"M73 126 Q102 90 128 76":pose==="offer"?`M73 126 Q105 ${142-reach*32+swing*5} ${142+reach*25} ${122+lift*.25}`:pose==="receive"?`M73 126 Q48 ${85+lift} 80 76` :pose==="celebrate"?`M73 126 Q48 ${70+lift} 55 48`:pose==="wave"?`M73 126 Q${95+swing*12} ${58+lift} ${111+swing*10} 34`:pose==="listen"?"M73 126 Q49 108 56 82":pose==="protect"?"M73 126 Q50 100 60 75":pose==="talk"?`M73 126 Q${48+swing*9} ${145+lift} 58 164`:pose==="walk"?`M73 126 Q${50+step*15} ${145-step*8} ${58+step*12} 164`:"M73 126 Q50 145 58 164";
+ const rightArm=pose==="offer"?`M145 126 Q${167+reach*20} ${145+lift*.3} ${190+reach*12} 124`:pose==="receive"?`M145 126 Q172 ${85-lift} 140 76`:pose==="celebrate"?`M145 126 Q174 ${70-lift} 165 48`:pose==="point"?"M145 126 Q171 144 162 164":pose==="protect"?"M145 126 Q174 100 166 75":pose==="talk"?`M145 126 Q${174-swing*9} ${145-lift} 164 164`:pose==="walk"?`M145 126 Q${171-step*15} ${145+step*8} ${164-step*12} 164`:`M145 126 Q171 145 164 164`;
  const blink=(Math.sin(frame*.09)>0.985)?0.18:1;
  return <svg viewBox="0 0 220 340" width="100%" height="100%" style={{overflow:"visible",transform:flip?"scaleX(-1)":undefined}}>
   <ellipse cx="110" cy="322" rx="48" ry="9" fill={C.ink} opacity=".18"/>
@@ -93,7 +93,7 @@ const StoryAction:React.FC<{scene:V7Scene;frame:number}> = ({scene,frame})=>{
  if(scene.kind==="scripture"){
   return <AbsoluteFill>
    <div style={{position:"absolute",left:75,top:210,width:620,height:470,background:C.white,border:`4px solid ${C.ink}`,borderRadius:32,boxShadow:"12px 13px 0 #29251F",display:"grid",placeItems:"center",transform:`translateY(${Math.sin(frame/13)*10}px) rotate(${Math.sin(frame/40)*1.4}deg)`}}>
-    <div style={{textAlign:"center",padding:35}}><div style={{fontSize:25,color:C.green,fontWeight:900,letterSpacing:5}}>LANDASAN AL-QUR'AN</div><div style={{fontSize:58,fontFamily:"serif",marginTop:50,direction:"rtl"}}>وَبِالْوَالِدَيْنِ إِحْسَانًا</div><div style={{fontSize:25,fontWeight:900,marginTop:45}}>QS. AN-NISA: 36</div></div>
+    <div style={{textAlign:"center",padding:35}}><div style={{fontSize:25,color:C.green,fontWeight:900,letterSpacing:5}}>LANDASAN AL-QUR'AN</div><div style={{fontSize:58,fontFamily:"serif",marginTop:50,direction:"rtl"}}>وَالْجَارِ ذِي الْقُرْبَىٰ وَالْجَارِ الْجُنُبِ</div><div style={{fontSize:25,fontWeight:900,marginTop:45}}>QS. AN-NISA: 36</div></div>
    </div>
    <div style={{position:"absolute",right:40,bottom:0,width:350,height:560}}><Puppet frame={frame} pose="point"/></div>
    <div style={{position:"absolute",left:95,top:770}}><MotionCard frame={frame+18} label="BERBUAT BAIK" color={C.yellow}/></div>
