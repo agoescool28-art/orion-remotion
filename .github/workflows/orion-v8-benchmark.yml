@@ -1,4 +1,5 @@
 name: ORION V8 Visual Benchmark
+# V8.3 hybrid composition is included in the isolated V8 validation pipeline.
 
 on:
   workflow_dispatch:
