@@ -1,515 +1,312 @@
-import React from 'react';
+import React from "react";
 import {
   AbsoluteFill,
   Audio,
-  Img,
-  OffthreadVideo,
   Sequence,
-  useCurrentFrame,
-  useVideoConfig,
   interpolate,
   spring,
   staticFile,
-} from 'remotion';
-import { TextAnimator, TextAnimationType } from './components/TextAnimator';
-import {
-  VisualStage,
-  VisualLayoutType,
-  ContentVisualData,
-} from './components/VisualStage';
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
+import { VisualStage, VisualData } from "./VisualStage";
 
-export interface SceneData {
-  id?: string | number;
-  badge?: string;
+export interface SceneItem {
+  id: number;
+  badge: string;
   title: string;
-  secondaryTitle?: string;
-  subtitle?: string;
-  narration?: string;
-  textAnimation?: TextAnimationType;
-  layoutType?: VisualLayoutType;
-  visualData?: ContentVisualData;
-  audioFile?: string;
-  durationInFrames?: number;
-  durationInSeconds?: number;
+  highlightWord?: string;
+  narration: string;
+  textAnimation?: string;
+  layoutType: string;
+  imageKeyword?: string;
   imageUrl?: string;
   videoUrl?: string;
-  localImageFile?: string;
-  localVideoFile?: string;
+  mediaFile?: string;
+  durationInSeconds: number;
   accentColor?: string;
+  bgOverride?: string;
+  visualData?: VisualData;
 }
 
-export interface DynamicMotionVideoProps {
-  title?: string;
-  scenes?: SceneData[];
-  audioUrl?: string;
+export interface VideoProps {
+  title: string;
   audioFile?: string;
-  bgmFile?: string;
-  sfxWhooshFile?: string;
+  theme?: "editorial-paper" | "dark-glass";
   bgColor?: string;
   accentColor?: string;
-  visualFocus?: 'media-dominant' | 'balanced';
-  totalDurationInFrames?: number;
+  scenes: SceneItem[];
 }
 
-const DEFAULT_SCENES: SceneData[] = [
-  {
-    badge: 'ORION ENGINE',
-    title: 'MOTION GRAPHIC BERBASIS KONTEN',
-    subtitle: 'Visual otomatis menyesuaikan alur penjelasan & sinkronisasi suara.',
-    textAnimation: 'mask-reveal',
-    layoutType: 'hero-hook',
-    durationInSeconds: 3,
-  },
-];
+const EDITORIAL_PALETTES = ["#F3EFE2", "#DCE5D8", "#EFE2B8", "#E6EEF8"];
+const DARK_PALETTES = ["#090D16", "#0F172A", "#131126", "#0A192F"];
 
-// Komponen Karaoke Caption ringkas di bagian bawah
-const KaraokeCaption: React.FC<{
-  text: string;
-  accentColor: string;
-  durationInFrames: number;
-}> = ({ text, accentColor, durationInFrames }) => {
+const SceneView: React.FC<{
+  scene: SceneItem;
+  index: number;
+  totalScenes: number;
+  theme: "editorial-paper" | "dark-glass";
+  defaultAccent: string;
+}> = ({ scene, index, totalScenes, theme, defaultAccent }) => {
   const frame = useCurrentFrame();
-  const words = text.split(/\s+/).filter(Boolean);
-  if (words.length === 0) return null;
+  const { fps, durationInFrames } = useVideoConfig();
 
-  const activeWordIndex = Math.min(
-    words.length - 1,
-    Math.floor((frame / Math.max(1, durationInFrames - 10)) * words.length)
+  const isPaper = theme === "editorial-paper";
+  const paletteList = isPaper ? EDITORIAL_PALETTES : DARK_PALETTES;
+  const bgColor = scene.bgOverride || paletteList[index % paletteList.length];
+  const accent = scene.accentColor || defaultAccent;
+  const primaryText = isPaper ? "#18181B" : "#F8FAFC";
+
+  // Transisi masuk & keluar halus (Slide + Fade)
+  const enter = spring({ frame, fps, config: { damping: 15 } });
+  const exitOpacity = interpolate(
+    frame,
+    [durationInFrames - 10, durationInFrames],
+    [1, 0],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
-  return (
-    <div
-      style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: '6px 8px',
-        padding: '14px 20px',
-        backgroundColor: 'rgba(10, 15, 28, 0.88)',
-        backdropFilter: 'blur(8px)',
-        borderLeft: `5px solid ${accentColor}`,
-        borderRadius: '0 14px 14px 0',
-        boxShadow: '0 10px 28px rgba(0, 0, 0, 0.45)',
-      }}
-    >
-      {words.map((word, idx) => {
-        const isCurrent = idx === activeWordIndex;
-        const isSpoken = idx <= activeWordIndex;
-        return (
-          <span
-            key={idx}
-            style={{
-              fontSize: 25,
-              fontWeight: isCurrent ? 900 : 600,
-              color: isCurrent ? accentColor : isSpoken ? '#F8FAFC' : '#64748B',
-              backgroundColor: isCurrent ? `${accentColor}22` : 'transparent',
-              padding: isCurrent ? '0 6px' : '0',
-              borderRadius: 6,
-            }}
-          >
-            {word}
-          </span>
-        );
-      })}
-    </div>
-  );
-};
+  // Sapuan highlighter kuning di judul
+  const highlightSweep = interpolate(frame, [10, 26], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
 
-const BlueprintGridBackground: React.FC<{ bgColor: string; accentColor: string }> = ({
-  bgColor,
-  accentColor,
-}) => {
-  const frame = useCurrentFrame();
-  const offset = (frame * 0.45) % 60;
+  // Memecah narasi menjadi potongan pendek (chunked subtitle) tiap ~2.5 detik
+  const words = (scene.narration || "").split(" ").filter(Boolean);
+  const chunkSize = 6;
+  const chunks: string[] = [];
+  for (let i = 0; i < words.length; i += chunkSize) {
+    chunks.push(words.slice(i, i + chunkSize).join(" "));
+  }
+  const activeChunkIndex = Math.min(
+    chunks.length - 1,
+    Math.floor((frame / Math.max(durationInFrames, 1)) * chunks.length)
+  );
+  const activeSubtitle = chunks[activeChunkIndex] || "";
+
+  // Progress bar atas
+  const sceneProgress = interpolate(
+    frame,
+    [0, durationInFrames],
+    [0, 100],
+    { extrapolateRight: "clamp" }
+  );
 
   return (
     <AbsoluteFill
       style={{
         backgroundColor: bgColor,
-        backgroundImage: `
-          linear-gradient(to right, ${accentColor}16 1px, transparent 1px),
-          linear-gradient(to bottom, ${accentColor}16 1px, transparent 1px)
-        `,
-        backgroundSize: '60px 60px',
-        backgroundPosition: `${offset}px ${offset}px`,
-      }}
-    />
-  );
-};
-
-// Bingkai Visual Utama (Video Footage Lokal/Pixabay atau Foto Resolusi Tinggi)
-const PrimaryVisualMedia: React.FC<{
-  scene: SceneData;
-  accentColor: string;
-  height: number;
-  imageZoom: number;
-}> = ({ scene, accentColor, height, imageZoom }) => {
-  const localVid = scene.localVideoFile
-    ? staticFile(scene.localVideoFile.replace(/^\/+/, ''))
-    : null;
-  const localImg = scene.localImageFile
-    ? staticFile(scene.localImageFile.replace(/^\/+/, ''))
-    : null;
-
-  const videoSrc = localVid || scene.videoUrl || null;
-  const imageSrc = localImg || scene.imageUrl || null;
-
-  if (!videoSrc && !imageSrc) return null;
-
-  return (
-    <div
-      style={{
-        width: '100%',
-        height,
-        borderRadius: 26,
-        overflow: 'hidden',
-        border: `2.5px solid ${accentColor}99`,
-        boxShadow: `0 18px 44px rgba(0, 0, 0, 0.55), 0 0 24px ${accentColor}22`,
-        position: 'relative',
-        backgroundColor: '#0F172A',
-        flexShrink: 0,
+        opacity: exitOpacity,
+        padding: "64px 56px 140px 56px",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        overflow: "hidden",
+        fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
-      {videoSrc ? (
-        <OffthreadVideo
-          src={videoSrc}
-          muted
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            transform: `scale(${imageZoom})`,
-          }}
-        />
-      ) : imageSrc ? (
-        <Img
-          src={imageSrc}
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            transform: `scale(${imageZoom})`,
-          }}
-        />
-      ) : null}
-
-      {/* Vignette halus di tepi bawah bingkai visual */}
+      {/* Top Progress Bar */}
       <div
         style={{
-          position: 'absolute',
-          inset: 0,
-          background:
-            'linear-gradient(to top, rgba(10,15,28,0.45) 0%, transparent 35%)',
-          pointerEvents: 'none',
-        }}
-      />
-    </div>
-  );
-};
-
-const SceneRenderer: React.FC<{
-  scene: SceneData;
-  accentColor: string;
-  sceneIndex: number;
-  totalScenes: number;
-  sfxWhooshFile?: string;
-}> = ({ scene, accentColor, sceneIndex, totalScenes, sfxWhooshFile }) => {
-  const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
-
-  const activeAccent = scene.accentColor || accentColor;
-  const layout: VisualLayoutType =
-    scene.layoutType || (sceneIndex === 0 ? 'hero-hook' : 'bullet-cards');
-
-  const enterSpring = spring({
-    frame,
-    fps,
-    config: { damping: 14, stiffness: 130 },
-  });
-
-  const cameraScale = interpolate(frame, [0, durationInFrames], [1.0, 1.03], {
-    extrapolateRight: 'clamp',
-  });
-  const imageZoom = interpolate(frame, [0, durationInFrames], [1.0, 1.12], {
-    extrapolateRight: 'clamp',
-  });
-  const slideInY = interpolate(enterSpring, [0, 1], [32, 0]);
-
-  const exitOpacity = interpolate(
-    frame,
-    [Math.max(0, durationInFrames - 7), durationInFrames],
-    [1, 0],
-    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
-  );
-
-  const safeTitle = (scene.title || '').trim();
-  const captionText = (scene.narration || scene.subtitle || '').trim();
-  const animType: TextAnimationType = scene.textAnimation || 'mask-reveal';
-
-  const sceneAudioSrc = scene.audioFile
-    ? staticFile(scene.audioFile.replace(/^\/+/, ''))
-    : null;
-  const whooshSrc = sfxWhooshFile
-    ? staticFile(sfxWhooshFile.replace(/^\/+/, ''))
-    : null;
-
-  const bgImageSrc = scene.localImageFile
-    ? staticFile(scene.localImageFile.replace(/^\/+/, ''))
-    : scene.imageUrl;
-
-  const hasVisualMedia = Boolean(
-    scene.localVideoFile || scene.localImageFile || scene.videoUrl || scene.imageUrl
-  );
-
-  return (
-    <AbsoluteFill
-      style={{
-        opacity: exitOpacity,
-        transform: `scale(${cameraScale}) translateY(${slideInY}px)`,
-      }}
-    >
-      {sceneAudioSrc ? <Audio src={sceneAudioSrc} volume={1.0} /> : null}
-      {whooshSrc ? <Audio src={whooshSrc} volume={0.35} /> : null}
-
-      {/* Latar belakang atmosferik halus */}
-      {bgImageSrc ? (
-        <AbsoluteFill style={{ overflow: 'hidden', opacity: 0.2 }}>
-          <Img
-            src={bgImageSrc}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              filter: 'blur(6px)',
-            }}
-          />
-        </AbsoluteFill>
-      ) : null}
-
-      <AbsoluteFill
-        style={{
-          padding: '46px 46px',
-          justifyContent: 'space-between',
-          fontFamily:
-            'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          position: "absolute",
+          top: 28,
+          left: 56,
+          right: 56,
+          height: 8,
+          borderRadius: 99,
+          background: isPaper ? "rgba(24,24,27,0.12)" : "rgba(255,255,255,0.12)",
+          overflow: "hidden",
         }}
       >
-        {/* Header Bar */}
         <div
           style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            opacity: enterSpring,
+            width: `${sceneProgress}%`,
+            height: "100%",
+            background: accent,
+            borderRadius: 99,
+          }}
+        />
+      </div>
+
+      {/* Giant Watermark Number ala video_2.mp4 */}
+      <div
+        style={{
+          position: "absolute",
+          right: 20,
+          bottom: 120,
+          fontSize: 440,
+          fontWeight: 900,
+          lineHeight: 0.85,
+          color: isPaper ? "rgba(24,24,27,0.05)" : "rgba(255,255,255,0.04)",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        {String(index + 1).padStart(2, "0")}
+      </div>
+
+      {/* Glowing Ambient Orbs untuk Dark Glass Mode */}
+      {!isPaper && (
+        <div
+          style={{
+            position: "absolute",
+            width: 520,
+            height: 520,
+            borderRadius: "50%",
+            background: accent,
+            filter: "blur(160px)",
+            opacity: 0.22,
+            top: -100,
+            right: -120,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      {/* Header: Badge + Judul Utama */}
+      <div
+        style={{
+          transform: `translateY(${interpolate(enter, [0, 1], [-30, 0])}px)`,
+          opacity: enter,
+          zIndex: 2,
+        }}
+      >
+        <div
+          style={{
+            display: "inline-block",
+            background: isPaper ? "#18181B" : accent,
+            color: isPaper ? "#FACC15" : "#090D16",
+            fontWeight: 800,
+            fontSize: 24,
+            letterSpacing: 1.5,
+            padding: "8px 18px",
+            borderRadius: 999,
+            marginBottom: 18,
           }}
         >
-          <div
-            style={{
-              padding: '9px 20px',
-              borderRadius: '999px',
-              backgroundColor: `${activeAccent}22`,
-              border: `2px solid ${activeAccent}`,
-              color: activeAccent,
-              fontSize: 21,
-              fontWeight: 800,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-            }}
-          >
-            {scene.badge || `BAGIAN 0${sceneIndex + 1}`}
-          </div>
+          {scene.badge} • {index + 1}/{totalScenes}
+        </div>
 
+        <div
+          style={{
+            fontSize: 54,
+            fontWeight: 900,
+            lineHeight: 1.15,
+            color: primaryText,
+            position: "relative",
+          }}
+        >
+          <span>{scene.title}</span>
+          {/* Highlighter bar di bawah kata kunci judul */}
           <div
             style={{
-              color: '#94A3B8',
-              fontSize: 21,
+              height: 12,
+              width: "45%",
+              background: "#FACC15",
+              borderRadius: 4,
+              marginTop: 8,
+              transform: `scaleX(${highlightSweep})`,
+              transformOrigin: "left center",
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Visual Stage Tengah */}
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 2,
+          marginTop: 20,
+          marginBottom: 20,
+        }}
+      >
+        <VisualStage
+          layoutType={scene.layoutType}
+          theme={theme}
+          accentColor={accent}
+          imageUrl={scene.imageUrl}
+          videoUrl={scene.videoUrl}
+          mediaFile={scene.mediaFile}
+          visualData={scene.visualData}
+          sceneDurationInFrames={durationInFrames}
+        />
+      </div>
+
+      {/* Chunked Subtitle Dinamis di Bawah ala video_1.mp4 */}
+      {activeSubtitle && (
+        <div
+          style={{
+            position: "absolute",
+            bottom: 52,
+            left: 48,
+            right: 48,
+            textAlign: "center",
+            zIndex: 5,
+          }}
+        >
+          <span
+            style={{
+              display: "inline-block",
+              background: isPaper ? "#18181B" : "rgba(9, 13, 22, 0.85)",
+              color: "#FFFFFF",
+              fontSize: 30,
               fontWeight: 700,
-              fontVariantNumeric: 'tabular-nums',
+              padding: "12px 26px",
+              borderRadius: 14,
+              border: isPaper ? "none" : "1px solid rgba(255,255,255,0.2)",
+              boxShadow: "0 8px 20px rgba(0,0,0,0.25)",
             }}
           >
-            {String(sceneIndex + 1).padStart(2, '0')} / {String(totalScenes).padStart(2, '0')}
-          </div>
+            {activeSubtitle}
+          </span>
         </div>
-
-        {/* LAYOUT HERO-HOOK */}
-        {layout === 'hero-hook' ? (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
-              gap: 24,
-              marginTop: 'auto',
-              marginBottom: 'auto',
-            }}
-          >
-            <PrimaryVisualMedia
-              scene={scene}
-              accentColor={activeAccent}
-              height={620}
-              imageZoom={imageZoom}
-            />
-
-            <div style={{ lineHeight: 1.12 }}>
-              <TextAnimator
-                text={safeTitle}
-                secondaryText={scene.secondaryTitle}
-                animation={animType}
-                delay={3}
-                durationInFrames={Math.min(28, Math.floor(durationInFrames * 0.45))}
-                highlightColor="#0284C7"
-                style={{
-                  fontSize: safeTitle.length > 26 ? 54 : 66,
-                  fontWeight: 900,
-                  color: '#FFFFFF',
-                  letterSpacing: '-0.02em',
-                }}
-              />
-            </div>
-
-            {captionText ? (
-              <KaraokeCaption
-                text={captionText}
-                accentColor={activeAccent}
-                durationInFrames={durationInFrames}
-              />
-            ) : null}
-          </div>
-        ) : (
-          /* LAYOUT KONTEN VISUAL DOMINAN + DIAGRAM RINGKAS */
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 18,
-              marginTop: 'auto',
-              marginBottom: 'auto',
-            }}
-          >
-            <div style={{ lineHeight: 1.15 }}>
-              <TextAnimator
-                text={safeTitle}
-                secondaryText={scene.secondaryTitle}
-                animation={animType}
-                delay={3}
-                durationInFrames={Math.min(24, Math.floor(durationInFrames * 0.4))}
-                highlightColor="#0284C7"
-                style={{
-                  fontSize: safeTitle.length > 26 ? 42 : 52,
-                  fontWeight: 900,
-                  color: '#FFFFFF',
-                  letterSpacing: '-0.02em',
-                }}
-              />
-            </div>
-
-            <PrimaryVisualMedia
-              scene={scene}
-              accentColor={activeAccent}
-              height={hasVisualMedia ? 450 : 0}
-              imageZoom={imageZoom}
-            />
-
-            <VisualStage
-              layoutType={layout}
-              accentColor={activeAccent}
-              visualData={scene.visualData}
-            />
-
-            {captionText ? (
-              <KaraokeCaption
-                text={captionText}
-                accentColor={activeAccent}
-                durationInFrames={durationInFrames}
-              />
-            ) : null}
-          </div>
-        )}
-
-        {/* Footer Progress Bar */}
-        <div style={{ width: '100%' }}>
-          <div
-            style={{
-              width: '100%',
-              height: 6,
-              backgroundColor: 'rgba(255,255,255,0.15)',
-              borderRadius: 3,
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                width: `${interpolate(frame, [0, durationInFrames], [0, 100], {
-                  extrapolateRight: 'clamp',
-                })}%`,
-                height: '100%',
-                backgroundColor: activeAccent,
-              }}
-            />
-          </div>
-        </div>
-      </AbsoluteFill>
+      )}
     </AbsoluteFill>
   );
 };
 
-export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
-  scenes = DEFAULT_SCENES,
-  audioUrl,
+export const DynamicMotionVideo: React.FC<VideoProps> = ({
   audioFile,
-  bgmFile,
-  sfxWhooshFile,
-  bgColor = '#0A0F1C',
-  accentColor = '#38BDF8',
+  theme = "editorial-paper",
+  accentColor = "#FACC15",
+  scenes = [],
 }) => {
   const { fps } = useVideoConfig();
-  const validScenes = Array.isArray(scenes) && scenes.length > 0 ? scenes : DEFAULT_SCENES;
-
   let currentStartFrame = 0;
-  const timeline = validScenes.map((scene) => {
-    const duration =
-      scene.durationInFrames ||
-      Math.round((scene.durationInSeconds || 4) * fps);
-    const item = {
-      scene,
-      startFrame: currentStartFrame,
-      durationInFrames: Math.max(15, duration),
-    };
-    currentStartFrame += item.durationInFrames;
-    return item;
-  });
-
-  const globalAudioSrc = audioUrl
-    ? audioUrl
-    : audioFile
-    ? staticFile(audioFile.replace(/^\/+/, ''))
-    : null;
-
-  const bgmSrc = bgmFile ? staticFile(bgmFile.replace(/^\/+/, '')) : null;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: bgColor }}>
-      <BlueprintGridBackground bgColor={bgColor} accentColor={accentColor} />
-      {bgmSrc ? <Audio src={bgmSrc} volume={0.14} loop /> : null}
-      {globalAudioSrc ? <Audio src={globalAudioSrc} volume={1.0} /> : null}
+    <AbsoluteFill>
+      {audioFile && <Audio src={staticFile(audioFile)} />}
 
-      {timeline.map((item, index) => (
-        <Sequence
-          key={item.scene.id || index}
-          from={item.startFrame}
-          durationInFrames={item.durationInFrames}
-        >
-          <SceneRenderer
-            scene={item.scene}
-            accentColor={accentColor}
-            sceneIndex={index}
-            totalScenes={timeline.length}
-            sfxWhooshFile={sfxWhooshFile}
-          />
-        </Sequence>
-      ))}
+      {scenes.map((scene, idx) => {
+        const durationInFrames = Math.max(
+          fps * 2,
+          Math.round((scene.durationInSeconds || 5) * fps)
+        );
+        const from = currentStartFrame;
+        currentStartFrame += durationInFrames;
+
+        return (
+          <Sequence
+            key={scene.id || idx}
+            from={from}
+            durationInFrames={durationInFrames}
+          >
+            <SceneView
+              scene={scene}
+              index={idx}
+              totalScenes={scenes.length}
+              theme={theme}
+              defaultAccent={accentColor}
+            />
+          </Sequence>
+        );
+      })}
     </AbsoluteFill>
   );
 };
-
-export default DynamicMotionVideo;
-
