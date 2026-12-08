@@ -82,7 +82,7 @@ const KineticTitle:React.FC<{scene:V7Scene;frame:number}> = ({scene,frame})=>{
 };
 const ClaudeScene:React.FC<{scene:V7Scene;index:number}>=({scene,index})=>{
  const frame=useCurrentFrame();
- return <AbsoluteFill style={{overflow:"hidden"}}><Backdrop frame={frame}/><SceneVisual scene={scene} frame={frame}/><MorphStage frame={frame} index={index} kind={scene.kind}/></AbsoluteFill>;
+ return <AbsoluteFill style={{overflow:"hidden"}}><Backdrop frame={frame}/><MorphStage frame={frame} index={index} kind={scene.kind}/><SceneVisual scene={scene} frame={frame}/></AbsoluteFill>;
 };
 const AccentTransition:React.FC<{index:number}>=({index})=>{
  const f=useCurrentFrame();const p=interpolate(f,[0,8,18,26],[0,1,1,0],cl);
