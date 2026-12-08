@@ -5,7 +5,6 @@ const FPS=30;
 const K={navy:"#101F49",orange:"#F28A55",cyan:"#55C7E8",yellow:"#FFD166",white:"#F8FAFF",muted:"#A9B8D5",green:"#52B788",red:"#F07167"};
 const cl={extrapolateLeft:"clamp" as const,extrapolateRight:"clamp" as const};
 const pop=(f:number,d=0)=>spring({frame:Math.max(0,f-d),fps:FPS,config:{damping:15,stiffness:120,mass:.75}});
-const fade=(f:number,a:number,b:number)=>interpolate(f,[a,b],[0,1],cl);
 const Backdrop:React.FC=()=><AbsoluteFill style={{background:"radial-gradient(circle at 50% 35%, #1D3970 0%, #142858 48%, #0C1738 100%)"}}>
 <svg width="100%" height="100%" viewBox="0 0 1080 1920" style={{position:"absolute",inset:0,opacity:.18}}>{Array.from({length:17},(_,i)=><path key={"v"+i} d={"M"+(i*70)+" 0 V1920"} stroke="#7BA5E8"/>)}{Array.from({length:28},(_,i)=><path key={"h"+i} d={"M0 "+(i*70)+" H1080"} stroke="#7BA5E8"/>)}</svg>
 {Array.from({length:18},(_,i)=>{const x=(i*173+Math.sin(i*1.7)*8)%1080;const y=(i*239)%1920;const r=5+(i%4)*4;return <div key={i} style={{position:"absolute",left:x,top:y,width:r*2,height:r*2,borderRadius:99,background:i%3===0?K.cyan:"#7897C9",opacity:.12,transform:"translate(-50%,-50%)"}}/>;})}
