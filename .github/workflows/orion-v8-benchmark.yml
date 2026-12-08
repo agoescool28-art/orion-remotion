@@ -1,4 +1,4 @@
-name: ORION V8.6 — Adaptive 2D motion validation (revision 3)
+name: ORION V8.7 — Claude-inspired motion validation
 
 on:
   workflow_dispatch:
@@ -11,10 +11,7 @@ on:
       - ".github/workflows/orion-v8-benchmark.yml"
   push:
     branches:
-      - feature/orion-v8-zero-cost
-      - feature/orion-v8-4-cinematic-interaction
-      - feature/orion-v8-5-story-driven-transitions
-      - feature/orion-v8-6-adaptive-2d-motion
+      - feature/orion-v8-7-claude-inspired-motion
     paths:
       - "orion-app/src/**"
       - "orion-app/public/v7/**"
@@ -45,12 +42,12 @@ jobs:
         run: npm run lint
       - name: Ensure Remotion browser
         run: npx remotion browser ensure
-      - name: Render ORION V8.6 adaptive 2D motion graphic
-        run: npx remotion render src/index.ts ORION-V8-6-ADAPTIVE-2D-MOTION out/orion-v8-6-adaptive-2d-motion.mp4 --codec h264 --crf 20 --pixel-format yuv420p
-      - name: Upload V8.6 MP4
+      - name: Render ORION V8.7 Claude-inspired motion
+        run: npx remotion render src/index.ts ORION-V8-7-CLAUDE-INSPIRED-MOTION out/orion-v8-7-claude-inspired-motion.mp4 --codec h264 --crf 20 --pixel-format yuv420p
+      - name: Upload V8.7 MP4
         uses: actions/upload-artifact@v4
         with:
-          name: ORION-V8.6-ADAPTIVE-2D-MOTION
-          path: orion-app/out/orion-v8-6-adaptive-2d-motion.mp4
+          name: ORION-V8.7-CLAUDE-INSPIRED-MOTION
+          path: orion-app/out/orion-v8-7-claude-inspired-motion.mp4
           if-no-files-found: error
           retention-days: 14
