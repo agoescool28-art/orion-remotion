@@ -11,16 +11,19 @@ const clamp={extrapolateLeft:"clamp" as const,extrapolateRight:"clamp" as const}
 const ease=(f:number,a:number,b:number)=>interpolate(f,[a,b],[0,1],clamp);
 const pop=(f:number,delay=0)=>spring({frame:Math.max(0,f-delay),fps:FPS,config:{damping:13,stiffness:115,mass:.7}});
 
-type PuppetProps={frame:number;pose:"walk"|"talk"|"point"|"offer"|"wave"|"listen"|"protect";color?:string;flip?:boolean};
+type PuppetProps={frame:number;pose:"walk"|"talk"|"point"|"offer"|"wave"|"listen"|"protect"|"receive"|"celebrate";color?:string;flip?:boolean};
 const Puppet:React.FC<PuppetProps>=({frame,pose,color=C.green,flip=false})=>{
  const step=Math.sin(frame*.24);
  const bob=Math.sin(frame*.12)*5;
- const reach=ease(frame,22,38);
- const leftArm=pose==="point"?"M73 126 Q102 90 128 76":pose==="offer"?`M73 126 Q105 ${142-reach*28} ${142+reach*25} 122`:pose==="wave"?"M73 126 Q95 58 111 34":pose==="listen"?"M73 126 Q49 108 56 82":"M73 126 Q50 145 58 164";
- const rightArm=pose==="offer"?`M145 126 Q${167+reach*20} 145 ${190+reach*12} 124`:pose==="point"?"M145 126 Q171 144 162 164":"M145 126 Q171 145 164 164";
+ const reach=ease(frame,22,42);
+ const swing=Math.sin(frame*.28);
+ const lift= Math.sin(frame*.2)*12;
+ const leftArm=pose==="point"?"M73 126 Q102 90 128 76":pose==="offer"?`M73 126 Q105 ${142-reach*32+swing*5} ${142+reach*25} ${122+lift*.25}`:pose==="receive"?`M73 126 Q48 ${85+lift} 80 76` :pose==="celebrate"?`M73 126 Q48 ${70+lift} 55 48`:pose==="wave"?`M73 126 Q${95+swing*12} ${58+lift} ${111+swing*10} 34`:pose==="listen"?"M73 126 Q49 108 56 82":pose==="protect"?"M73 126 Q50 100 60 75":pose==="talk"?`M73 126 Q${48+swing*9} ${145+lift} 58 164`:"M73 126 Q50 145 58 164";
+ const rightArm=pose==="offer"?`M145 126 Q${167+reach*20} ${145+lift*.3} ${190+reach*12} 124`:pose==="receive"?`M145 126 Q172 ${85-lift} 140 76`:pose==="celebrate"?`M145 126 Q174 ${70-lift} 165 48`:pose==="point"?"M145 126 Q171 144 162 164":pose==="protect"?"M145 126 Q174 100 166 75":pose==="talk"?`M145 126 Q${174-swing*9} ${145-lift} 164 164`:`M145 126 Q171 145 164 164`;
+ const blink=(Math.sin(frame*.09)>0.985)?0.18:1;
  return <svg viewBox="0 0 220 340" width="100%" height="100%" style={{overflow:"visible",transform:flip?"scaleX(-1)":undefined}}>
   <ellipse cx="110" cy="322" rx="48" ry="9" fill={C.ink} opacity=".18"/>
-  <g transform={`translate(${pose==="walk"?step*4:0} ${bob})`}>
+  <g transform={`translate(${pose==="walk"?step*7:Math.sin(frame*.1)*2} ${bob}) rotate(${pose==="offer"?swing*1.8:pose==="listen"?-2:pose==="celebrate"?swing*3:0} 110 170)`}>
    <path d={pose==="walk"?`M83 220 L${74+step*23} 288 M137 220 L${146-step*23} 288`:"M83 220 L77 288 M137 220 L143 288"} stroke="#35465A" strokeWidth="23" fill="none" strokeLinecap="round"/>
    <path d="M60 292 H91 M129 292 H160" stroke={C.ink} strokeWidth="13" strokeLinecap="round"/>
    <path d="M59 122 Q110 98 161 122 L157 224 Q110 243 63 224Z" fill={color} stroke={C.ink} strokeWidth="4"/>
@@ -28,8 +31,8 @@ const Puppet:React.FC<PuppetProps>=({frame,pose,color=C.green,flip=false})=>{
    <path d={rightArm} stroke={C.skin} strokeWidth="17" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
    <circle cx="110" cy="76" r="45" fill={C.skin} stroke={C.ink} strokeWidth="4"/>
    <path d="M66 72 Q60 19 111 20 Q160 20 155 74 Q132 43 94 51Z" fill="#49382D"/>
-   <circle cx="94" cy="79" r="4.5" fill={C.ink}/><circle cx="126" cy="79" r="4.5" fill={C.ink}/>
-   <path d="M96 99 Q110 109 125 98" stroke="#8C4D3A" strokeWidth="4" fill="none" strokeLinecap="round"/>
+   <g opacity={blink}><ellipse cx="94" cy="79" rx="4.5" ry="5.5" fill={C.ink}/><ellipse cx="126" cy="79" rx="4.5" ry="5.5" fill={C.ink}/></g>
+   <path d={pose==="talk"?`M98 99 Q110 ${112+Math.abs(swing)*9} 123 98`:pose==="celebrate"?"M94 96 Q110 119 128 96":"M96 99 Q110 109 125 98"} stroke="#8C4D3A" strokeWidth="4" fill={pose==="talk"?"#8C4D3A":"none"} strokeLinecap="round"/>
   </g>
  </svg>;
 };
@@ -74,6 +77,19 @@ const StoryAction:React.FC<{scene:V7Scene;frame:number}> = ({scene,frame})=>{
    {scene.kind==="definition"?<div style={{position:"absolute",left:350,top:260,width:280,height:430}}><Puppet frame={frame+16} pose="wave" color={C.coral} flip/></div>:null}
   </AbsoluteFill>;
  }
+ if(scene.kind==="speech"){
+  return <AbsoluteFill>
+   <svg viewBox="0 0 1080 900" style={{position:"absolute",inset:0,width:"100%",height:"100%"}}>
+    <path d={`M250 330 Q520 ${210+Math.sin(frame*.16)*18} 820 340`} fill="none" stroke={C.coral} strokeWidth="8" strokeDasharray="18 18" strokeLinecap="round" opacity={ease(frame,8,24)}/>
+    <path d="M765 295 L820 340 L755 360" fill="none" stroke={C.coral} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"/>
+   </svg>
+   <div style={{position:"absolute",left:55,top:360,width:350,height:520}}><Puppet frame={frame} pose="talk" color={C.coral}/></div>
+   <div style={{position:"absolute",right:40,top:360,width:350,height:520}}><Puppet frame={frame+12} pose="listen" color={C.blue} flip/></div>
+   <div style={{position:"absolute",left:270,top:210}}><MotionCard frame={frame+10} label="UCAPAN" color={C.yellow}/></div>
+   <div style={{position:"absolute",right:240,top:240}}><MotionCard frame={frame+24} label="JAGA PERASAAN" color="#D6E8DC" rotate={3}/></div>
+   <div style={{position:"absolute",left:390,top:690}}><IconBubble frame={frame+32} type="heart" color="#F1C9C0"/></div>
+  </AbsoluteFill>;
+ }
  if(scene.kind==="scripture"){
   return <AbsoluteFill>
    <div style={{position:"absolute",left:75,top:210,width:620,height:470,background:C.white,border:`4px solid ${C.ink}`,borderRadius:32,boxShadow:"12px 13px 0 #29251F",display:"grid",placeItems:"center",transform:`translateY(${Math.sin(frame/13)*10}px) rotate(${Math.sin(frame/40)*1.4}deg)`}}>
@@ -88,9 +104,10 @@ const StoryAction:React.FC<{scene:V7Scene;frame:number}> = ({scene,frame})=>{
   const transfer=ease(frame,38,56);
   const objectX=interpolate(frame,[0,38,56,75],[410,450,650,650],clamp);
   return <AbsoluteFill>
-   <div style={{position:"absolute",left:35,bottom:0,width:350,height:570}}><Puppet frame={frame} pose="offer" color={C.green}/></div>
-   <div style={{position:"absolute",right:20,bottom:0,width:350,height:570}}><Puppet frame={frame+8} pose="offer" color={C.coral} flip/></div>
-   <div style={{position:"absolute",left:objectX,top:510,transform:`translateY(${Math.sin(frame*.22)*8}px) rotate(${transfer*14-7}deg)`}}><MotionCard frame={frame+15} label="BANTUAN" color={C.yellow}/></div>
+   <div style={{position:"absolute",left:interpolate(frame,[0,45,75],[20,85,85],clamp),bottom:0,width:350,height:570}}><Puppet frame={frame} pose="offer" color={C.green}/></div>
+   <div style={{position:"absolute",right:interpolate(frame,[0,45,75],[10,85,85],clamp),bottom:0,width:350,height:570}}><Puppet frame={frame+8} pose={frame<56?"receive":"celebrate"} color={C.coral} flip/></div>
+   <svg viewBox="0 0 1080 900" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none"}}><path d={`M300 480 Q540 ${390-Math.sin(frame*.1)*25} 780 480`} stroke={C.green} strokeWidth="7" fill="none" strokeDasharray="15 15" opacity={ease(frame,10,30)}/></svg>
+   <div style={{position:"absolute",left:objectX,top:510,transform:`translateY(${Math.sin(frame*.22)*8}px) rotate(${transfer*14-7}deg) scale(${interpolate(frame,[0,38,56,70],[.7,.8,1.1,1],clamp)})`}}><MotionCard frame={frame+15} label="BANTUAN" color={C.yellow}/></div>
    <div style={{position:"absolute",left:390,top:270}}><IconBubble frame={frame+10} type="heart" color="#F3CBC2"/></div>
    <div style={{position:"absolute",left:150,top:190}}><MotionCard frame={frame+28} label="TERIMA KASIH" color="#D6E8DC" rotate={-3}/></div>
   </AbsoluteFill>;
@@ -105,7 +122,8 @@ const StoryAction:React.FC<{scene:V7Scene;frame:number}> = ({scene,frame})=>{
  }
  if(scene.kind==="respect"){
   return <AbsoluteFill>
-   {[C.green,C.coral,C.blue,C.yellow].map((color,i)=><div key={i} style={{position:"absolute",left:45+i*245,top:390+Math.sin(frame*.15+i)*25,width:210,height:450}}><Puppet frame={frame+i*13} pose={i===0?"wave":"talk"} color={color}/></div>)}
+   {[C.green,C.coral,C.blue,C.yellow].map((color,i)=><div key={i} style={{position:"absolute",left:45+i*245,top:390+Math.sin(frame*.15+i)*25,width:210,height:450}}><Puppet frame={frame+i*13} pose={i===0?"wave":i===1?"listen":i===2?"point":"celebrate"} color={color}/></div>)}
+   <svg viewBox="0 0 1080 900" style={{position:"absolute",inset:0,width:"100%",height:"100%"}}><path d="M140 560 Q540 260 940 560" fill="none" stroke={C.green} strokeWidth="7" strokeDasharray="16 16" strokeDashoffset={interpolate(frame,[0,55],[420,0],clamp)}/></svg>
    <div style={{position:"absolute",left:190,top:230}}><MotionCard frame={frame+10} label="BERBEDA" color={C.yellow}/></div>
    <div style={{position:"absolute",right:140,top:870}}><MotionCard frame={frame+24} label="TETAP SETARA" color="#D6E8DC" rotate={3}/></div>
   </AbsoluteFill>;
@@ -162,12 +180,14 @@ const BeatScene:React.FC<{scene:V7Scene;index:number}> = ({scene,index})=>{
 
 const ColorTransition:React.FC<{index:number}> = ({index})=>{
  const f=useCurrentFrame();
- const x=interpolate(f,[0,8,18,30,42],[-1200,-200,0,1100,2200],clamp);
  const color=[C.green,C.coral,C.blue,C.lav,C.yellow][index%5];
+ const base=interpolate(f,[0,12,22,34,42],[-1920,-900,0,1080,1920],clamp);
+ const band=(offset:number)=>base+offset;
  return <AbsoluteFill style={{zIndex:80,pointerEvents:"none",overflow:"hidden"}}>
-  <div style={{position:"absolute",top:0,bottom:0,left:x,width:500,background:color,transform:"skewX(-18deg)"}}/>
-  <div style={{position:"absolute",top:0,bottom:0,left:x+170,width:100,background:C.white,opacity:.75,transform:"skewX(-18deg)"}}/>
-  <div style={{position:"absolute",top:0,bottom:0,left:x+300,width:35,background:C.ink,opacity:.6,transform:"skewX(-18deg)"}}/>
+  <div style={{position:"absolute",left:band(0),top:0,width:1080,height:640,background:color,transform:"skewY(-8deg)"}}/>
+  <div style={{position:"absolute",left:band(-220),top:640,width:1080,height:640,background:C.white,transform:"skewY(-8deg)"}}/>
+  <div style={{position:"absolute",left:band(180),top:1280,width:1080,height:640,background:C.ink,transform:"skewY(-8deg)"}}/>
+  <div style={{position:"absolute",left:band(260),top:0,width:18,height:1920,background:C.yellow,opacity:.9}}/>
  </AbsoluteFill>;
 };
 
