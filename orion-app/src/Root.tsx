@@ -9,6 +9,10 @@ import {
   V7Composition,
   V7Metadata,
 } from "./V7Composition";
+import { V8VisualBenchmarkRegistration } from "./V8VisualBenchmark";
+import { V8ChoreographyRegistration } from "./V8ChoreographyBenchmark";
+import { V8EditorialRegistration } from "./V8EditorialBenchmark";
+import { V8HybridRegistration } from "./V8HybridDesignSystem";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -37,6 +41,18 @@ export const RemotionRoot: React.FC = () => {
         width={V7Metadata.width}
         height={V7Metadata.height}
       />
+
+      {/* ISOLATED ORION V8 VISUAL BENCHMARK — DOES NOT REPLACE V7 */}
+      <V8VisualBenchmarkRegistration />
+
+      {/* ISOLATED ORION V8 MOTION CHOREOGRAPHY BENCHMARK — V8.1 */}
+      <V8ChoreographyRegistration />
+
+      {/* ORION V8.2 EDITORIAL MOTION DESIGN BENCHMARK */}
+      <V8EditorialRegistration />
+
+      {/* ORION V8.3 HYBRID EDITORIAL + CINEMATIC + CHARACTER SYSTEM */}
+      <V8HybridRegistration />
     </>
   );
 };
