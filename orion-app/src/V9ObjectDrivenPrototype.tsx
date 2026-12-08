@@ -140,7 +140,7 @@ const SceneThree:React.FC=()=>{
 };
 
 const Prototype:React.FC=()=> <AbsoluteFill>
- <Sequence from={0} durationInFrames={180}><SceneOne/></Sequence>
+ <Sequence durationInFrames={180}><SceneOne/></Sequence>
  <Sequence from={180} durationInFrames={180}><SceneTwo/></Sequence>
  <Sequence from={360} durationInFrames={180}><SceneThree/></Sequence>
  {v7Project.voiceoverSrc?<Audio src={staticFile(v7Project.voiceoverSrc)} volume={1}/>:null}
