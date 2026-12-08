@@ -28,6 +28,9 @@ export const RemotionRoot: React.FC = () => {
         height={project.height}
       />
 
+      {/* ORION V9 OBJECT-DRIVEN PROTOTYPE */}
+      <V9PrototypeRegistration />
+
       {/* ORION V7 STORYTELLING ENGINE */}
       <Composition
         id={V7Metadata.id}
