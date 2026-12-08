@@ -1,6 +1,6 @@
 
 import React from "react";
-import { Img, staticFile } from "remotion";
+import { staticFile } from "remotion";
 import type { V7Scene } from "./v7Project";
 
 export type V7VisualStyle =
@@ -63,9 +63,13 @@ const VisualArt: React.FC<Props & { style: V7VisualStyle }> = ({
   if (style === "mixed-media") return (
     <>
       <rect width="900" height="900" fill="#142B25" />
-      <Img
-        src={staticFile(scene.imageSrc)}
-        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+      <image
+        href={staticFile(scene.imageSrc)}
+        x="0"
+        y="0"
+        width="900"
+        height="900"
+        preserveAspectRatio="xMidYMid slice"
       />
       <rect width="900" height="900" fill="#142B25" opacity=".25" />
       <path d="M55 720 H845" stroke={a} strokeWidth="8" />
