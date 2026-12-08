@@ -1,5 +1,5 @@
 import React from "react";
-import {AbsoluteFill, Composition, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig} from "remotion";
+import {AbsoluteFill, Composition, Sequence, interpolate, spring, useCurrentFrame} from "remotion";
 import {v7Project, type V7Scene} from "./v7Project";
 
 const FPS=30;
