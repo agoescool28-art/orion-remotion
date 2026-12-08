@@ -3,6 +3,13 @@ name: ORION V8 Visual Benchmark — V8.3 full validation
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - feature/orion-v7-storytelling-engine
+    paths:
+      - "orion-app/src/**"
+      - "orion-app/public/v7/**"
+      - ".github/workflows/orion-v8-benchmark.yml"
   push:
     branches:
       - feature/orion-v8-zero-cost
