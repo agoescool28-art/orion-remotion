@@ -147,23 +147,31 @@ export const V84CinematicInteraction:React.FC=()=> <AbsoluteFill>
 </AbsoluteFill>;
 
 
-const SceneWipe:React.FC<{from:number;index:number}> = ({from,index})=>{
+const TransitionWipeVisual:React.FC<{index:number}> = ({index})=>{
  const frame=useCurrentFrame();
- const radius=interpolate(frame,[0,13,17,30],[0,1900,1900,0],clamp);
+ const radius=interpolate(frame,[0,5,17,26,42],[0,160,1900,1900,0],clamp);
  const colors=[C.green,C.yellow,C.coral,C.blue];
  const color=colors[index%colors.length];
- const cx=index%2===0?180:900;
- const cy=index%2===0?380:1450;
- return <Sequence from={from-15} durationInFrames={30}>
-  <AbsoluteFill style={{zIndex:50,pointerEvents:"none"}}>
-   <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position:"absolute",inset:0}}>
-    <circle cx={cx} cy={cy} r={radius} fill={color}/>
-    <circle cx={cx} cy={cy} r={Math.max(0,radius-38)} fill="none" stroke={C.ink} strokeWidth="10" opacity=".35"/>
-   </svg>
-   <div style={{position:"absolute",left:0,right:0,top:"48%",textAlign:"center",fontSize:25,fontWeight:900,letterSpacing:8,color:index%2===0?C.white:C.ink,opacity:interpolate(frame,[7,12,18,23],[0,1,1,0],clamp)}}>ORION • STORY IN MOTION</div>
-  </AbsoluteFill>
- </Sequence>;
+ const cx=index%2===0?120:960;
+ const cy=index%2===0?320:1580;
+ const stripeX=interpolate(frame,[0,17,26,42],[-1300,0,0,1500],clamp);
+ const labelOpacity=interpolate(frame,[10,16,26,32],[0,1,1,0],clamp);
+ return <AbsoluteFill style={{zIndex:100,pointerEvents:"none",overflow:"hidden"}}>
+  <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position:"absolute",inset:0}}>
+   <circle cx={cx} cy={cy} r={radius} fill={color}/>
+   <circle cx={cx} cy={cy} r={Math.max(0,radius-48)} fill="none" stroke={C.ink} strokeWidth="12" opacity=".45"/>
+   <circle cx={cx} cy={cy} r={Math.max(0,radius-100)} fill="none" stroke={C.white} strokeWidth="5" opacity=".65"/>
+   <path d={`M ${stripeX-600} 0 L ${stripeX-180} 0 L ${stripeX+900} 1920 L ${stripeX+480} 1920 Z`} fill={C.white} opacity=".2"/>
+  </svg>
+  <div style={{position:"absolute",left:0,right:0,top:"48%",textAlign:"center",fontSize:30,fontWeight:900,letterSpacing:9,color:index%2===0?C.white:C.ink,opacity:labelOpacity,textShadow:"0 3px 14px #0003"}}>ORION • STORY IN MOTION</div>
+ </AbsoluteFill>;
 };
+
+const SceneWipe:React.FC<{from:number;index:number}> = ({from,index})=>(
+ <Sequence from={Math.max(0,from-21)} durationInFrames={42}>
+  <TransitionWipeVisual index={index}/>
+ </Sequence>
+);
 
 export const V84Metadata={id:"ORION-V8-5-STORY-DRIVEN-TRANSITIONS",durationInFrames:Math.round(v7Project.durationSeconds*FPS),fps:FPS,width:1080,height:1920};
 export const V84Registration:React.FC=()=> <Composition id={V84Metadata.id} component={V84CinematicInteraction} durationInFrames={V84Metadata.durationInFrames} fps={FPS} width={V84Metadata.width} height={V84Metadata.height}/>;
