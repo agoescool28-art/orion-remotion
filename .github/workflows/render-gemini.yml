@@ -9,6 +9,7 @@ on:
         default: 'Perbandingan Takt Time vs Cycle Time'
   repository_dispatch:
     types: [buat_video_telegram]
+
 jobs:
   render-gemini-video:
     runs-on: ubuntu-latest
@@ -20,6 +21,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Install Dependencies
         working-directory: orion-threat-excellence-v2
@@ -36,6 +40,7 @@ jobs:
         run: node scripts/generate.mjs
 
       - name: Upload Video Artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: motion-graphic-gemini
