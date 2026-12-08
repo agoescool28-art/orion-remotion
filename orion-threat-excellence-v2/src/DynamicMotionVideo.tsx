@@ -93,7 +93,7 @@ export const VisualStage: React.FC<{
   theme = "editorial-paper",
   accentColor,
   imageUrl,
-  videoUrl,
+  mediaFile,
   visualData,
   sceneDurationInFrames,
 }) => {
@@ -111,14 +111,26 @@ export const VisualStage: React.FC<{
     ? "6px 6px 0px #18181B"
     : "0 12px 32px rgba(0, 0, 0, 0.45)";
 
+  // Gerak kamera Ken Burns (Zoom & Pan halus) agar visual selalu hidup
   const mediaScale = interpolate(
     frame,
     [0, sceneDurationInFrames],
-    [1.0, 1.12],
+    [1.0, 1.15],
+    { extrapolateRight: "clamp" }
+  );
+  const mediaPanX = interpolate(
+    frame,
+    [0, sceneDurationInFrames],
+    [-12, 12],
     { extrapolateRight: "clamp" }
   );
 
-  const hasMedia = Boolean(videoUrl || imageUrl);
+  const isLocalVideo =
+    Boolean(mediaFile) && /\.(mp4|webm|mov)$/i.test(mediaFile || "");
+  const isLocalImage =
+    Boolean(mediaFile) && !/\.(mp4|webm|mov)$/i.test(mediaFile || "");
+  const resolvedImage = isLocalImage ? staticFile(mediaFile!) : imageUrl;
+  const hasMedia = Boolean(isLocalVideo || resolvedImage);
 
   const renderMediaBanner = (height = 340) => {
     if (!hasMedia) return null;
@@ -138,9 +150,9 @@ export const VisualStage: React.FC<{
           opacity: enter,
         }}
       >
-        {videoUrl ? (
+        {isLocalVideo ? (
           <Video
-            src={videoUrl}
+            src={staticFile(mediaFile!)}
             muted
             loop
             style={{
@@ -150,14 +162,14 @@ export const VisualStage: React.FC<{
               transform: `scale(${mediaScale})`,
             }}
           />
-        ) : imageUrl ? (
+        ) : resolvedImage ? (
           <Img
-            src={imageUrl}
+            src={resolvedImage}
             style={{
               width: "100%",
               height: "100%",
               objectFit: "cover",
-              transform: `scale(${mediaScale})`,
+              transform: `scale(${mediaScale}) translateX(${mediaPanX}px)`,
             }}
           />
         ) : null}
