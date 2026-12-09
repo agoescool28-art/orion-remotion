@@ -22,47 +22,74 @@ VALID_HERO_ICONS = [
 ]
 VALID_CARD_ICONS = ["plug", "ac", "bulb", "check", "shield", "gear", "book"]
 
-def get_audio_duration(path):
-    cmd = [
-        "ffprobe", "-v", "error",
-        "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1", path
-    ]
-    return float(subprocess.check_output(cmd).decode("utf-8").strip())
-
 def fallback_parse_script(script_text, duration):
-    """Cadangan otomatis jika tidak memakai Gemini API: memecah naskah menjadi 5-6 adegan."""
-    lines = [
-        re.sub(r"^[#*\->\d.\s]+", "", ln).strip()
-        for ln in script_text.splitlines()
-        if ln.strip() and not ln.strip().startswith("```")
-    ]
-    if not lines:
-        lines = ["INFO PENTING HARI INI", "Simak penjelasan singkat berikut ini", "Poin pertama yang perlu diperhatikan", "Poin kedua agar hasil lebih maksimal", "Poin ketiga sebagai kunci utama", "Simpan video ini supaya tidak lupa!"]
+    """Parser cerdas untuk file naskah .md/.txt: mengabaikan metadata & membaca blok SCENE."""
+    clean_text = re.sub(r"\*+", "", script_text)
+    scene_blocks = re.split(r"(?m)^##\s+", clean_text)
 
-    chunk_count = min(6, max(3, len(lines)))
+    parsed_scenes = []
+    for blk in scene_blocks[1:]:
+        lines = [ln.strip() for ln in blk.splitlines() if ln.strip()]
+        if not lines:
+            continue
+        header = re.sub(r"\(.*?\)", "", lines[0]).strip()
+        header = re.sub(r"^SCENE\s*\d+\s*:\s*", "", header, flags=re.IGNORECASE).strip()
+
+        bullets = []
+        for ln in lines[1:]:
+            if any(k in ln.lower() for k in ("visual:", "teks layar", "narasi (voice")):
+                continue
+            item = re.sub(r"^[#*\->\d.\s]+", "", ln).strip()
+            if len(item) > 4:
+                bullets.append(item)
+
+        sub = bullets[0] if bullets else header
+        words = header.upper().split()
+        t1 = " ".join(words[:3]) if words else "POIN MATERI"
+        t2 = " ".join(words[3:6]) if len(words) > 3 else "KAJIAN UTAMA"
+        parsed_scenes.append((t1[:20], t2[:20], sub[:56]))
+
+    if not parsed_scenes:
+        skip_prefixes = ("naskah video", "judul:", "sumber:", "estimasi durasi:", "gaya visual:", "audio:")
+        lines = [
+            re.sub(r"^[#*\->\d.\s]+", "", ln).strip()
+            for ln in clean_text.splitlines()
+            if ln.strip() and not ln.strip().lower().startswith(skip_prefixes)
+        ]
+        for ln in lines[:6]:
+            w = ln.upper().split()
+            parsed_scenes.append((" ".join(w[:3])[:20], " ".join(w[3:6])[:20] or "POIN PENTING", ln[:56]))
+
+    chunk_count = max(1, len(parsed_scenes))
     step = duration / chunk_count
-    themes = ["red", "amber", "blue", "green", "blue", "green"]
-    icons = ["warning", "book", "gear", "shield", "chart_down", "checkmark"]
+    themes = ["amber", "blue", "green", "red", "blue", "green"]
+    icons = ["book", "gear", "shield", "warning", "chart_down", "checkmark"]
 
     scenes = []
-    for i in range(chunk_count):
-        seg = lines[i] if i < len(lines) else lines[-1]
-        words = seg.upper().split()
-        t1 = " ".join(words[:3]) if words else f"POIN #{i+1}"
-        t2 = " ".join(words[3:6]) if len(words) > 3 else "SIMAK PENJELASAN"
+    for i, (t1, t2, sub) in enumerate(parsed_scenes):
         scenes.append({
             "start": round(i * step, 2),
-            "badge": f"0{i+1} • {'PERHATIAN' if i == 0 else ('PENUTUP' if i == chunk_count - 1 else f'POIN #{i}')}",
+            "badge": f"0{i+1} • {'PEMBUKA' if i == 0 else ('PENUTUP' if i == chunk_count - 1 else f'BAGIAN #{i}')}",
             "theme": themes[i % len(themes)],
-            "title_1": t1[:22],
-            "title_2": t2[:22],
-            "subtitle": seg[:58],
+            "title_1": t1,
+            "title_2": t2,
+            "subtitle": sub,
             "hero_icon": icons[i % len(icons)],
-            "hero_label": t1[:20],
-            "active_cards": [0, 1, 2] if i == chunk_count - 1 else ([min(2, i - 1)] if i > 0 else [])
+            "hero_label": t1,
+            "active_cards": [0, 1, 2] if i == chunk_count - 1 else [i % 3]
         })
 
+    cards = [
+        {"icon": "book", "label": f"1. {parsed_scenes[0][0].title()}"},
+        {"icon": "gear", "label": f"2. {parsed_scenes[min(1, chunk_count-1)][0].title()}"},
+        {"icon": "check", "label": f"3. {parsed_scenes[min(2, chunk_count-1)][0].title()}"}
+    ]
+    return {
+        "pill_text": "RINGKASAN MATERI UTAMA",
+        "cta_text": "SIMPAN VIDEO INI",
+        "cards": cards,
+        "scenes": scenes
+    }
     return {
         "pill_text": "RINGKASAN POIN PENTING",
         "cta_text": "SIMPAN VIDEO INI",
