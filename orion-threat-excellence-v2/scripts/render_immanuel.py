@@ -10,7 +10,7 @@ from playwright.async_api import async_playwright
 
 AUDIO_FILE = os.environ.get("AUDIO_FILE", "public/tagihan_listrik.wav")
 BGM_FILE = os.environ.get("BGM_FILE", "public/bgm.mp3")
-CHAR_FILE = os.environ.get("CHAR_FILE", "public/assets/aruna.jpg")
+CHAR_FILE = os.environ.get("CHAR_FILE", "public/assets/aruna.jpeg")
 OUTPUT_MP4 = "output/reels_hemat_energi_pro.mp4"
 FRAME_DIR = "/tmp/frames_svg_reels"
 FPS = 30
