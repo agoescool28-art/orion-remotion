@@ -1,0 +1,77 @@
+{
+  "pill_text": "3 KEBIASAAN KECIL DI RUMAH",
+  "cta_text": "SIMPAN VIDEO INI",
+  "cards": [
+    { "icon": "plug", "label": "1. Cabut Colokan\nStandby" },
+    { "icon": "ac", "label": "2. Atur Suhu\nAC 24°C" },
+    { "icon": "bulb", "label": "3. Pakai\nLampu LED" }
+  ],
+  "scenes": [
+    {
+      "start": 0.0,
+      "badge": "01 • PERHATIAN!",
+      "theme": "red",
+      "title_1": "TAGIHAN LISTRIK",
+      "title_2": "MEMBENGKAK?",
+      "subtitle": "Padahal pemakaian terasa biasa saja?",
+      "hero_icon": "bill_spike",
+      "hero_label": "Rp +45%",
+      "active_cards": []
+    },
+    {
+      "start": 4.4,
+      "badge": "02 • CEK RUMAH",
+      "theme": "amber",
+      "title_1": "TAGIHAN LISTRIK",
+      "title_2": "MEMBENGKAK?",
+      "subtitle": "Coba cek 3 kebiasaan kecil ini!",
+      "hero_icon": "bill_spike",
+      "hero_label": "Rp +45%",
+      "active_cards": []
+    },
+    {
+      "start": 7.8,
+      "badge": "03 • KEBIASAAN #1",
+      "theme": "amber",
+      "title_1": "CABUT COLOKAN",
+      "title_2": "CHARGER & TV",
+      "subtitle": "Perangkat standby tetap menyedot daya!",
+      "hero_icon": "unplug",
+      "hero_label": "DAYA STANDBY TERPUTUS",
+      "active_cards": [0]
+    },
+    {
+      "start": 13.3,
+      "badge": "04 • KEBIASAAN #2",
+      "theme": "blue",
+      "title_1": "ATUR SUHU AC",
+      "title_2": "DI 24 DERAJAT",
+      "subtitle": "Tetap sejuk nyaman tapi jauh lebih irit!",
+      "hero_icon": "ac_temp",
+      "hero_label": "MODE HEMAT SEJUK",
+      "active_cards": [1]
+    },
+    {
+      "start": 18.5,
+      "badge": "05 • KEBIASAAN #3",
+      "theme": "green",
+      "title_1": "GANTI LAMPU LAMA",
+      "title_2": "KE LAMPU LED",
+      "subtitle": "Cahaya lebih terang & hemat listrik!",
+      "hero_icon": "led_bulb",
+      "hero_label": "LED",
+      "active_cards": [2]
+    },
+    {
+      "start": 23.5,
+      "badge": "06 • MULAI HARI INI",
+      "theme": "green",
+      "title_1": "RASAKAN BEDANYA",
+      "title_2": "BULAN DEPAN!",
+      "subtitle": "Simpan video ini supaya tidak lupa ya!",
+      "hero_icon": "checkmark",
+      "hero_label": "HEMAT SETIAP BULAN",
+      "active_cards": [0, 1, 2]
+    }
+  ]
+}
