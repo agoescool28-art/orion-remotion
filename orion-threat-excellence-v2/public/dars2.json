@@ -1,121 +1,218 @@
 {
-  "pill_text": "3 PEMBAGIAN HUKUM TAUHID",
-  "cta_text": "SIMPAN KAJIAN INI",
-  "cards": [
-    { "icon": "book", "label": "1. Hukum Syar'i\n(Wahyu Allah)" },
-    { "icon": "gear", "label": "2. Hukum 'Adi\n(Kebiasaan Alam)" },
-    { "icon": "shield", "label": "3. Hukum 'Aqli\n(Akal Murni)" }
-  ],
   "scenes": [
     {
       "start": 0.0,
-      "badge": "01 • DARS 2 TAUHID",
-      "theme": "amber",
+      "badge": "1 • PEMBUKA",
+      "bg_mode": "cream",
+      "layout": "hero_pills",
+      "title_1": "DARS 2",
+      "title_2": "PEMBAGIAN HUKUM",
+      "items": [
+        { "title": "WAJIB", "color": "emerald" },
+        { "title": "MUSTAHIL", "color": "coral" },
+        { "title": "JAIZ", "color": "gold" },
+        { "title": "ILMU TAUHID", "color": "emerald" }
+      ],
+      "captions": [
+        { "at": 0.0, "text": "Pernahkah Anda mendengar istilah wajib, mustahil, dan jaiz dalam ilmu tauhid?", "highlight": "wajib|mustahil|jaiz" }
+      ]
+    },
+    {
+      "start": 6.5,
+      "badge": "1 • PEMBUKA",
+      "bg_mode": "cream",
+      "layout": "kitab",
       "title_1": "KUNCI PEMBUKA",
-      "title_2": "ILMU TAUHID",
-      "subtitle": "Memahami istilah Wajib, Mustahil, dan Jaiz.",
-      "hero_icon": "book",
-      "hero_label": "DURUSUL AQAID JILID 4",
-      "active_cards": [0, 1, 2]
+      "title_2": "SELURUH KITAB",
+      "items": [
+        {
+          "title": "تَعْرِيفُ الحُكْمِ",
+          "body": "Durūs al-‘Aqā’id ad-Dīniyyah Jilid 4\nKarya Sayyid ‘Abdurraḥmān bin Saqqāf Assegaf"
+        }
+      ],
+      "captions": [
+        { "at": 6.5, "text": "Dars kedua dari kitab Durūs al-‘Aqā’id ad-Dīniyyah adalah kunci pembuka seluruh kitab.", "highlight": "kunci pembuka" },
+        { "at": 13.5, "text": "Tanpa memahami bab ini, dalil-dalil berikutnya akan terasa seperti mantra.", "highlight": "dalil-dalil|mantra" }
+      ]
     },
     {
       "start": 21.0,
-      "badge": "02 • DEFINISI HUKUM",
-      "theme": "blue",
-      "title_1": "ITSBAT & NAFY",
-      "title_2": "DALAM PIKIRAN",
-      "subtitle": "Menetapkan suatu perkara atau menafikannya.",
-      "hero_icon": "book",
-      "hero_label": "TA'RIFUL HUKMI",
-      "active_cards": []
+      "badge": "2 • DEFINISI HUKUM",
+      "bg_mode": "emerald",
+      "layout": "arabic_card",
+      "title_1": "تَعْرِيفُ الحُكْمِ",
+      "title_2": "(Definisi Hukum)",
+      "items": [
+        {
+          "title": "الحُكْمُ هُوَ إِثْبَاتُ أَمْرٍ لِأَمْرٍ أَوْ نَفْيُهُ عَنْهُ",
+          "body": "“Hukum adalah menetapkan suatu perkara bagi perkara yang lain, atau menafikannya dari perkara tersebut.”"
+        }
+      ],
+      "captions": [
+        { "at": 21.0, "text": "Al-hukmu huwa itsbātu amrin li-amrin au nafyuhu ‘anhu.", "highlight": "itsbātu|nafyuhu" },
+        { "at": 29.0, "text": "Artinya: menetapkan suatu perkara bagi perkara lain, atau menafikannya.", "highlight": "menetapkan|menafikannya" }
+      ]
     },
     {
       "start": 38.0,
-      "badge": "03 • CONTOH PENERAPAN",
-      "theme": "blue",
-      "title_1": "MENETAPKAN (+)",
-      "title_2": "ATAU MENAFIKAN (-)",
-      "subtitle": "Api itu panas (+) • Allah tidak beranak (-).",
-      "hero_icon": "gear",
-      "hero_label": "PENILAIAN AKAL & SYARIAT",
-      "active_cards": []
+      "badge": "3 • APA ITU “HUKUM”?",
+      "bg_mode": "cream",
+      "layout": "node_diagram",
+      "title_1": "MENGHUBUNGKAN",
+      "title_2": "DUA PERKARA",
+      "items": [
+        {
+          "title": "PIKIRAN KITA",
+          "body": "Setiap pernyataan yang menghubungkan dua hal disebut menghukumi."
+        }
+      ],
+      "captions": [
+        { "at": 38.0, "text": "Sederhananya, setiap kali pikiran kita menghubungkan dua hal, kita sedang menghukumi.", "highlight": "menghubungkan|menghukumi" }
+      ]
     },
     {
-      "start": 73.0,
-      "badge": "04 • HUKUM SYAR'I",
-      "theme": "green",
-      "title_1": "SUMBER WAHYU",
-      "title_2": "FIRMAN ALLAH",
-      "subtitle": "Contoh: Salat Zuhur 4 rakaat (bisa di-nasakh).",
-      "hero_icon": "book",
-      "hero_label": "WAHYU ALLAH SWT",
-      "active_cards": [0]
+      "start": 44.5,
+      "badge": "3 • APA ITU “HUKUM”?",
+      "bg_mode": "cream",
+      "layout": "split_cards",
+      "title_1": "ITSBAT VS NAFY",
+      "title_2": "CONTOH PENERAPAN",
+      "items": [
+        {
+          "tag": "+",
+          "title": "ITSBAT (Menetapkan)",
+          "body": "Contoh: “Api itu panas” atau “Salat Subuh itu wajib”.",
+          "color": "emerald"
+        },
+        {
+          "tag": "−",
+          "title": "NAFY (Menafikan)",
+          "body": "Contoh: “Allah tidak beranak” (meniadakan sifat beranak).",
+          "color": "coral"
+        }
+      ],
+      "captions": [
+        { "at": 44.5, "text": "Menetapkan sifat disebut itsbat, seperti api itu panas dan salat Subuh itu wajib.", "highlight": "itsbat|api itu panas" },
+        { "at": 52.0, "text": "Sebaliknya, meniadakan sifat disebut nafy, seperti Allah tidak beranak.", "highlight": "nafy|tidak beranak" }
+      ]
     },
     {
-      "start": 95.0,
-      "badge": "05 • HUKUM 'ADI",
-      "theme": "amber",
-      "title_1": "KEBIASAAN ALAM",
-      "title_2": "BERULANG-ULANG",
-      "subtitle": "Api membakar; bisa nonaktif saat Mukjizat.",
-      "hero_icon": "gear",
-      "hero_label": "PENGALAMAN ALAM",
-      "active_cards": [1]
+      "start": 60.0,
+      "badge": "3 • CAKUPAN HUKUM",
+      "bg_mode": "cream",
+      "layout": "nested_circle",
+      "title_1": "LEBIH LUAS DARI",
+      "title_2": "SEKADAR FIKIH",
+      "items": [
+        {
+          "title": "HUKUM TAUHID",
+          "body": "Semua penilaian yang dibuat oleh pikiran kita"
+        },
+        {
+          "title": "Hukum Fikih\nHalal – Haram"
+        }
+      ],
+      "captions": [
+        { "at": 60.0, "text": "Makna hukum di sini jauh lebih luas daripada sekadar hukum fikih halal dan haram.", "highlight": "lebih luas|halal dan haram" }
+      ]
     },
     {
-      "start": 112.5,
-      "badge": "06 • HUKUM 'AQLI",
-      "theme": "blue",
-      "title_1": "SUMBER AKAL",
-      "title_2": "MUTLAK & TETAP",
-      "subtitle": "Contoh: 1 < 2; mustahil di 2 tempat sekaligus.",
-      "hero_icon": "shield",
-      "hero_label": "MUTLAK TIDAK BERUBAH",
-      "active_cards": [2]
+      "start": 70.0,
+      "badge": "4 • TIGA SUMBER PENILAIAN",
+      "bg_mode": "cream",
+      "layout": "accordion",
+      "title_1": "3 SUMBER HUKUM",
+      "title_2": "DALAM AKIDAH",
+      "items": [
+        {
+          "tag": "01",
+          "title": "1. HUKUM SYAR'I",
+          "color": "emerald",
+          "rows": [
+            { "k": "SUMBER", "v": "Wahyu (Firman Allah SWT)" },
+            { "k": "CONTOH", "v": "Salat Zuhur 4 rakaat" },
+            { "k": "SIFAT", "v": "Bisa dihapus (di-nasakh) saat masa turunnya wahyu." }
+          ]
+        },
+        {
+          "tag": "02",
+          "title": "2. HUKUM 'ADI (Kebiasaan)",
+          "color": "gold",
+          "rows": [
+            { "k": "SUMBER", "v": "Pengalaman alam yang terjadi berulang" },
+            { "k": "CONTOH", "v": "Api membakar, makan mengenyangkan" },
+            { "k": "SIFAT", "v": "Bisa tidak berlaku jika Allah berkehendak (Mukjizat/Karamah)." }
+          ]
+        },
+        {
+          "tag": "03",
+          "title": "3. HUKUM 'AQLI (Akal)",
+          "color": "emerald",
+          "rows": [
+            { "k": "SUMBER", "v": "Akal murni (tanpa perantara percobaan)" },
+            { "k": "CONTOH", "v": "1 < 2; benda mustahil berada di 2 tempat sekaligus" },
+            { "k": "SIFAT", "v": "Mutlak dan tidak pernah berubah selamanya." }
+          ]
+        }
+      ],
+      "captions": [
+        { "at": 70.0, "text": "Pertama, hukum syar'i, bersumber dari wahyu seperti salat Zuhur empat rakaat.", "highlight": "hukum syar'i|wahyu" },
+        { "at": 90.0, "text": "Kedua, hukum 'adi, bersumber dari pengalaman alam berulang seperti api membakar.", "highlight": "hukum 'adi|mukjizat" },
+        { "at": 110.0, "text": "Ketiga, hukum 'aqli, bersumber dari akal murni, bersifat mutlak dan tak pernah berubah.", "highlight": "hukum 'aqli|mutlak" }
+      ]
     },
     {
       "start": 130.0,
-      "badge": "07 • PERINGATAN AKIDAH",
-      "theme": "red",
-      "title_1": "JANGAN CAMPUR",
-      "title_2": "KETIGA HUKUM!",
-      "subtitle": "Salah kamar memicu penolakan pada mukjizat.",
-      "hero_icon": "warning",
-      "hero_label": "JAGA PAGAR AKIDAH",
-      "active_cards": [0, 1, 2]
+      "badge": "5 • STUDI KASUS AKIDAH",
+      "bg_mode": "emerald",
+      "layout": "split_cards",
+      "title_1": "NABI IBRAHIM AS",
+      "title_2": "QS. AL-ANBIYA': 69",
+      "items": [
+        {
+          "tag": "✕",
+          "title": "SALAH KAMAR (Sesat Pikir)",
+          "body": "Mengira api membakar adalah Hukum Akal → Menolak mukjizat.",
+          "color": "red"
+        },
+        {
+          "tag": "✓",
+          "title": "PAHAM AKIDAH (Selamat)",
+          "body": "Mengerti api membakar adalah Hukum 'Adi → Allah berkuasa menonaktifkannya.",
+          "color": "gold"
+        }
+      ],
+      "captions": [
+        { "at": 130.0, "text": "Ketiga hukum ini tidak boleh dicampuradukkan! Lihat kisah Nabi Ibrahim AS dibakar.", "highlight": "tidak boleh dicampuradukkan|Nabi Ibrahim" },
+        { "at": 165.0, "text": "Api membakar hanyalah hukum kebiasaan, dan Allah Maha Kuasa tidak memberlakukannya.", "highlight": "hukum kebiasaan|Maha Kuasa" }
+      ]
     },
     {
-      "start": 157.0,
-      "badge": "08 • QS. AL-ANBIYA': 69",
-      "theme": "green",
-      "title_1": "KISAH MUKJIZAT",
-      "title_2": "NABI IBRAHIM AS",
-      "subtitle": "Api membakar hanyalah Hukum 'Adi, bukan 'Aqli.",
-      "hero_icon": "shield",
-      "hero_label": "KUASA ALLAH ATAS ALAM",
-      "active_cards": [1]
-    },
-    {
-      "start": 202.0,
-      "badge": "09 • LURUSKAN PAHAM",
-      "theme": "amber",
-      "title_1": "SAINS BUKAN",
-      "title_2": "HUKUM AKAL!",
-      "subtitle": "Sains adalah Hukum 'Adi yang bisa direvisi.",
-      "hero_icon": "chart_down",
-      "hero_label": "OBSERVASI BERULANG",
-      "active_cards": [1, 2]
-    },
-    {
-      "start": 236.0,
-      "badge": "10 • KHATIMAH DARS 2",
-      "theme": "green",
-      "title_1": "AKIDAH ASWAJA",
-      "title_2": "SELAMAT IMANNYA",
-      "subtitle": "Durusul Aqaid Ad-Diniyah Jilid 4.",
-      "hero_icon": "checkmark",
-      "hero_label": "SEMOGA BERMANFAAT",
-      "active_cards": [0, 1, 2]
+      "start": 200.0,
+      "badge": "6 • LURUSKAN KEKELIRUAN",
+      "bg_mode": "cream",
+      "layout": "split_cards",
+      "title_1": "MITOS VS FAKTA",
+      "title_2": "DALAM ILMU TAUHID",
+      "items": [
+        {
+          "tag": "01",
+          "title": "Hukum ≠ Halal-Haram Saja",
+          "body": "Halal-haram hanyalah bagian kecil dari Hukum Syar'i.",
+          "color": "emerald"
+        },
+        {
+          "tag": "02",
+          "title": "Sains = Hukum 'Adi",
+          "body": "Temuan sains adalah kebiasaan alam teramati, selalu terbuka direvisi.",
+          "color": "coral"
+        }
+      ],
+      "captions": [
+        { "at": 200.0, "text": "Pertama, halal-haram hanyalah bagian kecil dari hukum syar'i.", "highlight": "halal-haram" },
+        { "at": 212.0, "text": "Kedua, temuan sains termasuk hukum 'adi sehingga selalu terbuka untuk direvisi.", "highlight": "sains|hukum 'adi" },
+        { "at": 225.0, "text": "Demikian intisari Dars 2 kitab Durūs al-‘Aqā’id ad-Dīniyyah Jilid 4. Semoga bermanfaat!", "highlight": "Dars 2|Semoga bermanfaat" }
+      ]
     }
   ]
 }
