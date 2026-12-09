@@ -7,6 +7,10 @@ on:
         description: "Path file voiceover di dalam orion-threat-excellence-v2"
         required: true
         default: "public/tagihan_listrik.wav"
+      script_file:
+        description: "Path file config .json atau naskah .md/.txt"
+        required: true
+        default: "public/motion_config.json"
 
 jobs:
   render-video:
@@ -35,13 +39,15 @@ jobs:
       - name: Render Motion Graphic MP4
         env:
           AUDIO_FILE: ${{ github.event.inputs.audio_file }}
+          SCRIPT_FILE: ${{ github.event.inputs.script_file }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python scripts/render_immanuel.py
 
       - name: Upload MP4 Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: reels-hemat-energi-pro
-          path: orion-threat-excellence-v2/output/reels_hemat_energi_pro.mp4
+          name: reels-immanuel-pro
+          path: orion-threat-excellence-v2/output/reels_immanuel_pro.mp4
 
       - name: Send Video to Telegram
         if: env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
@@ -50,6 +56,6 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           curl -s -F "chat_id=${TELEGRAM_CHAT_ID}" \
-               -F "video=@output/reels_hemat_energi_pro.mp4" \
-               -F "caption=Reels Hemat Energi (1080x1920 | 30fps) selesai dirender!" \
+               -F "video=@output/reels_immanuel_pro.mp4" \
+               -F "caption=Reels Motion Graphic (1080x1920 | 30fps) selesai dirender!" \
                "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendVideo"
