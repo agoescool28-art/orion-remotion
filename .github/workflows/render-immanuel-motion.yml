@@ -1,3 +1,24 @@
+steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Install Playwright & Chromium
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: Render Motion Graphic MP4
+        env:
+          AUDIO_FILE: ${{ github.event.inputs.audio_file }}
+        run: python scripts/render_immanuel.py
 name: Render Motion Graphic (Immanuel Style)
 
 on:
