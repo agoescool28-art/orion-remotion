@@ -1,0 +1,345 @@
+{
+  "scenes": [
+    {
+      "start": 0.0,
+      "badge": "01 • SIRAH NABAWIYAH BAB I",
+      "bg_mode": "cream",
+      "layout": "hero_pills",
+      "title_1": "JAZIRAH ARAB",
+      "title_2": "SEBELUM RISALAH ISLAM",
+      "items": [
+        { "title": "ALAM YANG KERAS", "color": "coral" },
+        { "title": "MASYARAKAT BERAGAM", "color": "emerald" },
+        { "title": "KOTA MAKKAH", "color": "gold" },
+        { "title": "PUSAT SEJARAH BESAR", "color": "emerald" }
+      ],
+      "captions": [
+        { "at": 0.0, "text": "Sebelum Islam menerangi Jazirah Arab, wilayah ini memiliki kisah panjang.", "highlight": "Jazirah Arab|kisah panjang" },
+        { "at": 6.5, "text": "Tentang alam yang keras, masyarakat yang beragam,", "highlight": "alam yang keras|masyarakat yang beragam" },
+        { "at": 11.5, "text": "dan sebuah kota yang kelak menjadi pusat sejarah besar.", "highlight": "pusat sejarah besar" }
+      ]
+    },
+    {
+      "start": 16.5,
+      "badge": "02 • GEOGRAFI & ALAM",
+      "bg_mode": "emerald",
+      "layout": "split_cards",
+      "title_1": "BENTANG ALAM",
+      "title_2": "JAZIRAH ARAB",
+      "items": [
+        {
+          "tag": "🌊",
+          "title": "DIKELILINGI LAUT & GURUN",
+          "body": "Wilayah terbentang luas dikelilingi lautan dan padang pasir.",
+          "color": "gold"
+        },
+        {
+          "tag": "🌵",
+          "title": "KERING & TANDUS",
+          "body": "Sungai tidak mengairinya, sementara hujan jarang turun.",
+          "color": "coral",
+          "sub_cards": [
+            { "icon": "fire", "text": "Iklim Gurun Kering" },
+            { "icon": "ban", "text": "Tanpa Aliran Sungai & Hujan Jarang" }
+          ]
+        }
+      ],
+      "captions": [
+        { "at": 16.5, "text": "Jazirah Arab terbentang luas, dikelilingi laut dan padang pasir.", "highlight": "laut|padang pasir" },
+        { "at": 22.0, "text": "Sebagian besar wilayahnya kering dan tandus.", "highlight": "kering dan tandus" },
+        { "at": 26.5, "text": "Sungai tidak mengairinya, sementara hujan jarang turun.", "highlight": "Sungai|hujan jarang turun" }
+      ]
+    },
+    {
+      "start": 31.5,
+      "badge": "03 • PEMBAGIAN WILAYAH",
+      "bg_mode": "cream",
+      "layout": "accordion",
+      "title_1": "LIMA WILAYAH",
+      "title_2": "JAZIRAH ARAB",
+      "items": [
+        {
+          "tag": "01-02",
+          "symbol": "⛰️",
+          "title": "1. HIJAZ & TIHAMAH",
+          "color": "emerald",
+          "rows": [
+            { "k": "HIJAZ", "v": "Wilayah pegunungan tempat Makkah dan Madinah berada." },
+            { "k": "TIHAMAH", "v": "Dataran pesisir memanjang di tepi Laut Merah." }
+          ]
+        },
+        {
+          "tag": "03",
+          "symbol": "🌿",
+          "title": "2. WILAYAH YAMAN",
+          "color": "gold",
+          "stamp": "SUBUR",
+          "rows": [
+            { "k": "KARAKTERISTIK", "v": "Dikenal paling subur di antara wilayah Jazirah Arab." },
+            { "k": "SEBAB", "v": "Curah hujannya memadai untuk pertanian & kehidupan." }
+          ]
+        },
+        {
+          "tag": "04-05",
+          "symbol": "🏜️",
+          "title": "3. NEJED & 'ARUDH",
+          "color": "emerald",
+          "rows": [
+            { "k": "NEJED", "v": "Dataran tinggi luas di bagian tengah Jazirah Arab." },
+            { "k": "‘ARUDH", "v": "Bentang wilayah Yamamah hingga pesisir Teluk." }
+          ]
+        }
+      ],
+      "captions": [
+        { "at": 31.5, "text": "Secara geografis, Jazirah Arab terbagi menjadi lima wilayah:", "highlight": "lima wilayah" },
+        { "at": 36.5, "text": "Hijaz, Tihamah, Yaman, Nejed, dan ‘Arudh.", "highlight": "Hijaz|Tihamah|Yaman|Nejed|‘Arudh" },
+        { "at": 42.5, "text": "Di antara wilayah tersebut, Yaman dikenal lebih subur", "highlight": "Yaman|lebih subur" },
+        { "at": 47.0, "text": "karena curah hujannya memadai.", "highlight": "curah hujannya memadai" }
+      ]
+    },
+    {
+      "start": 50.5,
+      "badge": "04 • ASAL-USUL BANGSA",
+      "bg_mode": "cream",
+      "layout": "accordion",
+      "title_1": "TIGA KELOMPOK",
+      "title_2": "BANGSA ARAB",
+      "items": [
+        {
+          "tag": "01",
+          "symbol": "🏛️",
+          "title": "1. ARAB BA'IDAH",
+          "color": "coral",
+          "rows": [
+            { "k": "STATUS", "v": "Bangsa Arab terdahulu yang telah punah jejaknya." },
+            { "k": "CONTOH", "v": "Kaum ‘Ad dan Tsamud dalam sejarah kuno." }
+          ]
+        },
+        {
+          "tag": "02",
+          "symbol": "🌴",
+          "title": "2. ARAB 'ARIBAH",
+          "color": "emerald",
+          "rows": [
+            { "k": "ASAL-USUL", "v": "Bangsa Arab asli (Qahthaniyah) yang berpusat di Yaman." }
+          ]
+        },
+        {
+          "tag": "03",
+          "symbol": "⭐",
+          "title": "3. ARAB MUSTA'RIBAH",
+          "color": "gold",
+          "stamp": "NASAB NABI",
+          "rows": [
+            { "k": "SILSILAH", "v": "Garis keturunan Nabi Isma'il bin Ibrahim AS." },
+            { "k": "KEMULIAAN", "v": "Nabi Muhammad ﷺ berasal dari kelompok ini." }
+          ]
+        }
+      ],
+      "captions": [
+        { "at": 50.5, "text": "Berdasarkan asal-usulnya, bangsa Arab dibagi menjadi tiga kelompok:", "highlight": "tiga kelompok" },
+        { "at": 55.5, "text": "Arab Ba’idah, Arab ‘Aribah, dan Arab Musta’ribah.", "highlight": "Arab Ba’idah|Arab ‘Aribah|Arab Musta’ribah" },
+        { "at": 61.5, "text": "Nabi Muhammad ﷺ termasuk dalam kelompok Arab Musta’ribah", "highlight": "Nabi Muhammad|Arab Musta’ribah" },
+        { "at": 66.5, "text": "melalui garis keturunan Isma’il bin Ibrahim.", "highlight": "Isma’il bin Ibrahim" }
+      ]
+    },
+    {
+      "start": 71.0,
+      "badge": "05 • SOSIAL & KEAGAMAAN",
+      "bg_mode": "emerald",
+      "layout": "split_cards",
+      "title_1": "KONDISI MASYARAKAT",
+      "title_2": "PRA-ISLAM",
+      "items": [
+        {
+          "tag": "⚖️",
+          "title": "SOSIAL & POLITIK TIMPANG",
+          "body": "Kekuasaan keras, hak masyarakat terabaikan, kekayaan dikuasai elit.",
+          "color": "red"
+        },
+        {
+          "tag": "🗿",
+          "title": "PENYIMPANGAN TAUHID",
+          "body": "Menyimpang dari tauhid Nabi Ibrahim: menyembah berhala & akhlak rusak.",
+          "color": "coral"
+        }
+      ],
+      "captions": [
+        { "at": 71.0, "text": "Kondisi sosial dan politik saat itu masih diwarnai ketimpangan.", "highlight": "ketimpangan" },
+        { "at": 76.5, "text": "Kekuasaan cenderung keras, hak masyarakat banyak terabaikan,", "highlight": "Kekuasaan cenderung keras|hak masyarakat" },
+        { "at": 82.0, "text": "sementara kekayaan lebih banyak dinikmati kalangan penguasa.", "highlight": "kalangan penguasa" },
+        { "at": 87.5, "text": "Dalam kehidupan keagamaan, sebagian masyarakat menyimpang", "highlight": "menyimpang" },
+        { "at": 92.0, "text": "dari ajaran tauhid Nabi Ibrahim dengan penyembahan berhala.", "highlight": "tauhid Nabi Ibrahim|berhala" }
+      ]
+    },
+    {
+      "start": 100.5,
+      "badge": "06 • LEMBAH MAKKAH",
+      "bg_mode": "cream",
+      "layout": "node_diagram",
+      "title_1": "LEMBah MAKKAH",
+      "title_2": "JALUR KAFILAH UTARA–SELATAN",
+      "items": [
+        {
+          "title": "PERSIMPANGAN DAGANG",
+          "body": "Lembah dikelilingi perbukitan yang menghubungkan Selatan (Yaman) & Utara (Syam)"
+        }
+      ],
+      "captions": [
+        { "at": 100.5, "text": "Di antara jalur perdagangan yang menghubungkan selatan dan utara,", "highlight": "jalur perdagangan" },
+        { "at": 105.5, "text": "terdapat sebuah lembah yang dikelilingi perbukitan.", "highlight": "dikelilingi perbukitan" },
+        { "at": 109.5, "text": "Lembah itulah yang kemudian dikenal sebagai Makkah.", "highlight": "Makkah" }
+      ]
+    },
+    {
+      "start": 113.5,
+      "badge": "07 • KISAH HAJAR & ISMA'IL",
+      "bg_mode": "cream",
+      "layout": "split_cards",
+      "title_1": "LEMBah TANDUS",
+      "title_2": "BAITUL HARAM",
+      "items": [
+        {
+          "tag": "🏜️",
+          "title": "PERINTAH ALLAH SWT",
+          "body": "Nabi Ibrahim menempatkan Hajar dan putranya Isma’il di lembah sunyi.",
+          "color": "emerald"
+        },
+        {
+          "tag": "💧",
+          "title": "BELUM ADA KEHIDUPAN",
+          "body": "Saat itu belum ada mata air dan belum ada permukiman manusia.",
+          "color": "gold"
+        }
+      ],
+      "captions": [
+        { "at": 113.5, "text": "Atas perintah Allah, Nabi Ibrahim menempatkan Hajar dan putranya Isma’il", "highlight": "Hajar|Isma’il" },
+        { "at": 120.5, "text": "di sebuah lembah tandus di Baitul Haram.", "highlight": "Baitul Haram" },
+        { "at": 124.5, "text": "Saat itu belum ada mata air dan belum ada permukiman manusia.", "highlight": "belum ada mata air" }
+      ]
+    },
+    {
+      "start": 130.5,
+      "badge": "08 • KARUNIA ZAMZAM",
+      "bg_mode": "emerald",
+      "layout": "ibrahim_fire",
+      "title_1": "MATA AIR ZAMZAM",
+      "title_2": "& KABILAH JURHUM",
+      "items": [
+        {
+          "body": "Saat bekal habis, Allah mengaruniakan air Zamzam — awal kehidupan Makkah & kedatangan Jurhum"
+        }
+      ],
+      "captions": [
+        { "at": 130.5, "text": "Ketika bekal mereka habis, Allah mengaruniakan mata air Zamzam.", "highlight": "mata air Zamzam" },
+        { "at": 136.5, "text": "Sumber air ini menjadi sebab tumbuhnya kehidupan di lembah Makkah.", "highlight": "tumbuhnya kehidupan" },
+        { "at": 142.5, "text": "Kemudian kabilah Jurhum datang dan menetap dengan izin Hajar.", "highlight": "kabilah Jurhum|izin Hajar" }
+      ]
+    },
+    {
+      "start": 149.0,
+      "badge": "09 • PEMBANGUNAN KA'BAH",
+      "bg_mode": "cream",
+      "layout": "kitab",
+      "title_1": "MEMBANGUN KA'BAH",
+      "title_2": "& SERUAN IBADAH HAJI",
+      "items": [
+        {
+          "title": "البَيْتُ الحَرَامُ",
+          "body": "Nabi Ibrahim & Isma’il membangun Ka'bah serta menyeru manusia berhaji"
+        }
+      ],
+      "captions": [
+        { "at": 149.0, "text": "Setelah Isma’il tumbuh dewasa, Nabi Ibrahim datang kembali.", "highlight": "Isma’il tumbuh dewasa" },
+        { "at": 154.0, "text": "Keduanya membangun Ka’bah dan menyeru manusia menunaikan haji", "highlight": "membangun Ka’bah|menunaikan haji" },
+        { "at": 160.0, "text": "sebagaimana perintah Allah SWT.", "highlight": "perintah Allah" }
+      ]
+    },
+    {
+      "start": 163.0,
+      "badge": "10 • QURAISY & QUSHAY",
+      "bg_mode": "cream",
+      "layout": "accordion",
+      "title_1": "TUMBUHNYA QURAISY",
+      "title_2": "& PELAYANAN KA'BAH",
+      "items": [
+        {
+          "tag": "01",
+          "symbol": "🌿",
+          "title": "GARIS KETURUNAN QURAISY",
+          "color": "emerald",
+          "rows": [
+            { "k": "ADNANIYAH", "v": "Berkembang dari keturunan Nabi Isma’il AS." },
+            { "k": "QURAISY & QUSHAY", "v": "Keturunan Fihir; disatukan oleh kepemimpinan Qushay." }
+          ]
+        },
+        {
+          "tag": "02",
+          "symbol": "🕋",
+          "title": "SIQAYAH & RIFADAH",
+          "color": "gold",
+          "rows": [
+            { "k": "PENJAGAAN KA'BAH", "v": "Mengelola kunci dan kehormatan Baitullah." },
+            { "k": "SIQAYAH & RIFADAH", "v": "Penyediaan air minum & makanan bagi jamaah haji." }
+          ]
+        },
+        {
+          "tag": "03",
+          "symbol": "🏛️",
+          "title": "AN-NADWAH & PANJI PERANG",
+          "color": "emerald",
+          "rows": [
+            { "k": "AN-NADWAH", "v": "Lembaga permusyawaratan kaum Quraisy di Makkah." },
+            { "k": "PANJI PEPERANGAN", "v": "Pengaturan kepemimpinan & pertahanan kabilah." }
+          ]
+        }
+      ],
+      "captions": [
+        { "at": 163.0, "text": "Dari keturunan Isma’il berkembang garis Arab ‘Adnaniyah.", "highlight": "Arab ‘Adnaniyah" },
+        { "at": 168.5, "text": "Keturunan Fihir dikenal sebagai Quraisy, lalu disatukan oleh Qushay.", "highlight": "Quraisy|Qushay" },
+        { "at": 175.0, "text": "Qushay memegang urusan penting: penjagaan Ka’bah,", "highlight": "penjagaan Ka’bah" },
+        { "at": 180.0, "text": "penyediaan air (siqayah), dan makanan jamaah (rifadah).", "highlight": "siqayah|rifadah" },
+        { "at": 186.5, "text": "Serta tempat musyawarah An-Nadwah dan panji peperangan.", "highlight": "An-Nadwah|panji peperangan" }
+      ]
+    },
+    {
+      "start": 195.0,
+      "badge": "11 • MISI RISALAH ISLAM",
+      "bg_mode": "emerald",
+      "layout": "lock_key",
+      "title_1": "MENGAPA ISLAM",
+      "title_2": "DIUTUS DI JAZIRAH ARAB?",
+      "items": [
+        {
+          "title": "RISALAH ISLAM",
+          "body": "Meluruskan akidah tauhid & menyempurnakan akhlak seluruh manusia"
+        }
+      ],
+      "captions": [
+        { "at": 195.0, "text": "Lalu mengapa Islam diutus di Jazirah Arab?", "highlight": "mengapa Islam diutus" },
+        { "at": 200.0, "text": "Rasulullah ﷺ diutus untuk meluruskan akidah", "highlight": "meluruskan akidah" },
+        { "at": 205.0, "text": "dan menyempurnakan akhlak manusia.", "highlight": "menyempurnakan akhlak" }
+      ]
+    },
+    {
+      "start": 210.0,
+      "badge": "12 • KHATIMAH BAB I",
+      "bg_mode": "cream",
+      "layout": "hero_pills",
+      "title_1": "PEMBENAHAN",
+      "title_2": "SELURUH ASPEK HIDUP",
+      "items": [
+        { "title": "SPIRITUAL & AKIDAH", "color": "emerald" },
+        { "title": "SOSIAL & AKHLAK", "color": "gold" },
+        { "title": "EKONOMI ADIL", "color": "coral" },
+        { "title": "SIRAH NABAWIYAH BAB I", "color": "emerald" }
+      ],
+      "captions": [
+        { "at": 210.0, "text": "Islam membawa pembenahan dalam kehidupan spiritual,", "highlight": "spiritual" },
+        { "at": 214.5, "text": "sosial, ekonomi, dan kemasyarakatan.", "highlight": "sosial|ekonomi" },
+        { "at": 219.5, "text": "Inilah gambaran Jazirah Arab sebelum datangnya risalah Islam", "highlight": "sebelum datangnya risalah Islam" },
+        { "at": 225.5, "text": "sebagai latar sejarah dimulainya dakwah Rasulullah ﷺ.", "highlight": "dakwah Rasulullah" }
+      ]
+    }
+  ]
+}
