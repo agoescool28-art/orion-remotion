@@ -1,0 +1,121 @@
+{
+  "pill_text": "3 PEMBAGIAN HUKUM TAUHID",
+  "cta_text": "SIMPAN KAJIAN INI",
+  "cards": [
+    { "icon": "book", "label": "1. Hukum Syar'i\n(Wahyu Allah)" },
+    { "icon": "gear", "label": "2. Hukum 'Adi\n(Kebiasaan Alam)" },
+    { "icon": "shield", "label": "3. Hukum 'Aqli\n(Akal Murni)" }
+  ],
+  "scenes": [
+    {
+      "start": 0.0,
+      "badge": "01 • DARS 2 TAUHID",
+      "theme": "amber",
+      "title_1": "KUNCI PEMBUKA",
+      "title_2": "ILMU TAUHID",
+      "subtitle": "Memahami istilah Wajib, Mustahil, dan Jaiz.",
+      "hero_icon": "book",
+      "hero_label": "DURUSUL AQAID JILID 4",
+      "active_cards": [0, 1, 2]
+    },
+    {
+      "start": 21.0,
+      "badge": "02 • DEFINISI HUKUM",
+      "theme": "blue",
+      "title_1": "ITSBAT & NAFY",
+      "title_2": "DALAM PIKIRAN",
+      "subtitle": "Menetapkan suatu perkara atau menafikannya.",
+      "hero_icon": "book",
+      "hero_label": "TA'RIFUL HUKMI",
+      "active_cards": []
+    },
+    {
+      "start": 38.0,
+      "badge": "03 • CONTOH PENERAPAN",
+      "theme": "blue",
+      "title_1": "MENETAPKAN (+)",
+      "title_2": "ATAU MENAFIKAN (-)",
+      "subtitle": "Api itu panas (+) • Allah tidak beranak (-).",
+      "hero_icon": "gear",
+      "hero_label": "PENILAIAN AKAL & SYARIAT",
+      "active_cards": []
+    },
+    {
+      "start": 73.0,
+      "badge": "04 • HUKUM SYAR'I",
+      "theme": "green",
+      "title_1": "SUMBER WAHYU",
+      "title_2": "FIRMAN ALLAH",
+      "subtitle": "Contoh: Salat Zuhur 4 rakaat (bisa di-nasakh).",
+      "hero_icon": "book",
+      "hero_label": "WAHYU ALLAH SWT",
+      "active_cards": [0]
+    },
+    {
+      "start": 95.0,
+      "badge": "05 • HUKUM 'ADI",
+      "theme": "amber",
+      "title_1": "KEBIASAAN ALAM",
+      "title_2": "BERULANG-ULANG",
+      "subtitle": "Api membakar; bisa nonaktif saat Mukjizat.",
+      "hero_icon": "gear",
+      "hero_label": "PENGALAMAN ALAM",
+      "active_cards": [1]
+    },
+    {
+      "start": 112.5,
+      "badge": "06 • HUKUM 'AQLI",
+      "theme": "blue",
+      "title_1": "SUMBER AKAL",
+      "title_2": "MUTLAK & TETAP",
+      "subtitle": "Contoh: 1 < 2; mustahil di 2 tempat sekaligus.",
+      "hero_icon": "shield",
+      "hero_label": "MUTLAK TIDAK BERUBAH",
+      "active_cards": [2]
+    },
+    {
+      "start": 130.0,
+      "badge": "07 • PERINGATAN AKIDAH",
+      "theme": "red",
+      "title_1": "JANGAN CAMPUR",
+      "title_2": "KETIGA HUKUM!",
+      "subtitle": "Salah kamar memicu penolakan pada mukjizat.",
+      "hero_icon": "warning",
+      "hero_label": "JAGA PAGAR AKIDAH",
+      "active_cards": [0, 1, 2]
+    },
+    {
+      "start": 157.0,
+      "badge": "08 • QS. AL-ANBIYA': 69",
+      "theme": "green",
+      "title_1": "KISAH MUKJIZAT",
+      "title_2": "NABI IBRAHIM AS",
+      "subtitle": "Api membakar hanyalah Hukum 'Adi, bukan 'Aqli.",
+      "hero_icon": "shield",
+      "hero_label": "KUASA ALLAH ATAS ALAM",
+      "active_cards": [1]
+    },
+    {
+      "start": 202.0,
+      "badge": "09 • LURUSKAN PAHAM",
+      "theme": "amber",
+      "title_1": "SAINS BUKAN",
+      "title_2": "HUKUM AKAL!",
+      "subtitle": "Sains adalah Hukum 'Adi yang bisa direvisi.",
+      "hero_icon": "chart_down",
+      "hero_label": "OBSERVASI BERULANG",
+      "active_cards": [1, 2]
+    },
+    {
+      "start": 236.0,
+      "badge": "10 • KHATIMAH DARS 2",
+      "theme": "green",
+      "title_1": "AKIDAH ASWAJA",
+      "title_2": "SELAMAT IMANNYA",
+      "subtitle": "Durusul Aqaid Ad-Diniyah Jilid 4.",
+      "hero_icon": "checkmark",
+      "hero_label": "SEMOGA BERMANFAAT",
+      "active_cards": [0, 1, 2]
+    }
+  ]
+}
