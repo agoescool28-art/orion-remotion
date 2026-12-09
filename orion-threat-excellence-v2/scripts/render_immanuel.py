@@ -9,7 +9,7 @@ import urllib.request
 from playwright.async_api import async_playwright
 
 AUDIO_FILE = os.environ.get("AUDIO_FILE", "public/tagihan_listrik.wav")
-SCRIPT_FILE = os.environ.get("SCRIPT_FILE", "public/naskah.md")
+SCRIPT_FILE = os.environ.get("SCRIPT_FILE", "public/motion_config.json")
 BGM_FILE = os.environ.get("BGM_FILE", "public/bgm.mp3")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 OUTPUT_MP4 = "output/reels_immanuel_pro.mp4"
@@ -21,6 +21,14 @@ VALID_HERO_ICONS = [
     "checkmark", "warning", "chart_down", "shield", "gear", "book"
 ]
 VALID_CARD_ICONS = ["plug", "ac", "bulb", "check", "shield", "gear", "book"]
+
+def get_audio_duration(path):
+    cmd = [
+        "ffprobe", "-v", "error",
+        "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1", path
+    ]
+    return float(subprocess.check_output(cmd).decode("utf-8").strip())
 
 def fallback_parse_script(script_text, duration):
     """Parser cerdas untuk file naskah .md/.txt: mengabaikan metadata & membaca blok SCENE."""
@@ -90,16 +98,6 @@ def fallback_parse_script(script_text, duration):
         "cards": cards,
         "scenes": scenes
     }
-    return {
-        "pill_text": "RINGKASAN POIN PENTING",
-        "cta_text": "SIMPAN VIDEO INI",
-        "cards": [
-            {"icon": "book", "label": "1. Pahami\nKonsepnya"},
-            {"icon": "gear", "label": "2. Terapkan\nLangkahnya"},
-            {"icon": "check", "label": "3. Evaluasi\nHasilnya"}
-        ],
-        "scenes": scenes
-    }
 
 def generate_config_with_gemini(script_text, duration):
     """Mengubah naskah bebas (.md/.txt) menjadi JSON adegan terstruktur via Gemini API."""
@@ -139,7 +137,7 @@ Format JSON:
 NASKAH:
 {script_text}
 """
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
+    url = f"[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=){GEMINI_API_KEY}"
     payload = json.dumps({
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3}
