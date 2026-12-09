@@ -1,6 +1,7 @@
 import asyncio
 import base64
 from collections import deque
+import glob
 import math
 import os
 import shutil
@@ -10,10 +11,24 @@ from playwright.async_api import async_playwright
 
 AUDIO_FILE = os.environ.get("AUDIO_FILE", "public/tagihan_listrik.wav")
 BGM_FILE = os.environ.get("BGM_FILE", "public/bgm.mp3")
-CHAR_FILE = os.environ.get("CHAR_FILE", "public/assets/aruna.jpeg")
+CHAR_FILE = os.environ.get("CHAR_FILE", "")
 OUTPUT_MP4 = "output/reels_hemat_energi_pro.mp4"
 FRAME_DIR = "/tmp/frames_svg_reels"
 FPS = 30
+
+def find_character_file():
+    if CHAR_FILE and os.path.exists(CHAR_FILE):
+        return CHAR_FILE
+    candidates = []
+    for folder in ("public/assets", "public"):
+        if os.path.isdir(folder):
+            for ext in ("*.jpg", "*.jpeg", "*.png", "*.webp", "*.JPG", "*.JPEG", "*.PNG"):
+                candidates.extend(glob.glob(os.path.join(folder, ext)))
+    for c in candidates:
+        low = os.path.basename(c).lower()
+        if "aruna" in low or "1000802584" in low:
+            return c
+    return candidates[0] if candidates else ""
 
 def get_audio_duration(path):
     cmd = [
@@ -55,7 +70,6 @@ def prepare_transparent_character(src_path, out_png):
                     visited[nx][ny] = True
                     q.append((nx, ny))
 
-    # Haluskan tepi potongan sedikit agar menyatu dengan latar
     alpha = img.split()[3].filter(ImageFilter.GaussianBlur(radius=0.8))
     img.putalpha(alpha)
 
@@ -190,11 +204,14 @@ async def main():
     os.makedirs(FRAME_DIR, exist_ok=True)
 
     char_data_uri = ""
-    if os.path.exists(CHAR_FILE):
-        print(f"Memproses transparansi karakter dari {CHAR_FILE}...")
-        char_data_uri = prepare_transparent_character(CHAR_FILE, "/tmp/aruna_clean.png")
+    detected_char = find_character_file()
+    if detected_char:
+        print(f"Karakter ditemukan: {detected_char} -> memproses transparansi...")
+        char_data_uri = prepare_transparent_character(detected_char, "/tmp/aruna_clean.png")
     else:
-        print(f"Peringatan: {CHAR_FILE} tidak ditemukan, merender tanpa karakter.")
+        print("Folder public/assets:", os.listdir("public/assets") if os.path.isdir("public/assets") else "tidak ada")
+        print("Folder public:", os.listdir("public") if os.path.isdir("public") else "tidak ada")
+        raise FileNotFoundError("File foto karakter tidak ditemukan di public/assets/ maupun public/.")
 
     html_path = "/tmp/scene.html"
     with open(html_path, "w", encoding="utf-8") as f:
