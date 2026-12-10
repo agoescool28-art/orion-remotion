@@ -1,6 +1,6 @@
 import React from "react";
 import {AbsoluteFill, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig} from "remotion";
-import type {NarrativeBeat, VisualMode} from "./types";
+import type {NarrativeBeat} from "./types";
 
 const beats: NarrativeBeat[] = [
   {id:"problem",startFrame:0,durationFrames:180,narration:"Setiap perubahan besar selalu dimulai dari sebuah masalah.",intent:"cause-effect",visualMode:"diagram",action:"reveal",objects:["problem","signal"],emphasis:["MASALAH"]},
