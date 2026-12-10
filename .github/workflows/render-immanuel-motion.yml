@@ -1,19 +1,19 @@
-name: Render Motion Graphic (Immanuel Style)
+name: Render Remotion Pro (Auto Audio Sync)
 
 on:
   workflow_dispatch:
     inputs:
       audio_file:
-        description: "Path file voiceover di dalam orion-threat-excellence-v2"
-        required: true
-        default: "public/tagihan_listrik.wav"
-      script_file:
-        description: "Path file config .json atau naskah .md/.txt"
-        required: true
-        default: "public/motion_config.json"
+        description: "Nama file audio di public/ (kosongkan jika pakai TTS otomatis)"
+        required: false
+        default: "tagihan_listrik.wav"
+      ide_konten:
+        description: "Topik / Naskah / JSON (opsional jika sudah ada audio_file)"
+        required: false
+        default: ""
 
 jobs:
-  render-video:
+  render-remotion:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -23,39 +23,68 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install FFmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-
-      - name: Install Playwright & Chromium
+      - name: Install FFmpeg & Faster-Whisper
         run: |
-          pip install playwright pillow
-          playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install faster-whisper
 
-      - name: Render Motion Graphic MP4
+      - name: Install Node Dependencies
+        run: npm install
+
+      - name: Extract Audio Timestamps (Faster-Whisper)
         env:
           AUDIO_FILE: ${{ github.event.inputs.audio_file }}
-          SCRIPT_FILE: ${{ github.event.inputs.script_file }}
+        run: |
+          python - << 'EOF'
+          import os, json
+          from faster_whisper import WhisperModel
+
+          audio_name = os.environ.get("AUDIO_FILE", "").strip()
+          audio_path = os.path.join("public", audio_name) if audio_name else ""
+
+          if audio_path and os.path.exists(audio_path):
+              print(f"Memindai timestamp audio: {audio_path}...")
+              model = WhisperModel("base", device="cpu", compute_type="int8")
+              segments, _ = model.transcribe(audio_path, language="id", word_timestamps=True)
+              result = []
+              for seg in segments:
+                  result.append({
+                      "start": round(seg.start, 2),
+                      "end": round(seg.end, 2),
+                      "duration": round(seg.end - seg.start, 2),
+                      "text": seg.text.strip()
+                  })
+              with open("public/audio_timestamps.json", "w", encoding="utf-8") as f:
+                  json.dump({"audioFile": audio_name, "segments": result}, f, ensure_ascii=False, indent=2)
+              print(f"Berhasil mengekstrak {len(result)} segmen waktu!")
+          else:
+              if os.path.exists("public/audio_timestamps.json"):
+                  os.remove("public/audio_timestamps.json")
+              print("Tidak ada audio kustom spesifik, menggunakan mode TTS/Auto.")
+          EOF
+
+      - name: Generate Scene & Render Video
+        env:
+          IDE_KONTEN: ${{ github.event.inputs.ide_konten }}
+          CUSTOM_AUDIO: ${{ github.event.inputs.audio_file }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
-        run: python scripts/render_immanuel.py
-      - name: Upload MP4 Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: reels-immanuel-pro
-          path: orion-threat-excellence-v2/output/reels_immanuel_pro.mp4
-
-      - name: Send Video to Telegram
-        if: env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
-        env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          curl -s -F "chat_id=${TELEGRAM_CHAT_ID}" \
-               -F "video=@output/reels_immanuel_pro.mp4" \
-               -F "caption=Reels Motion Graphic (1080x1920 | 30fps) selesai dirender!" \
-               "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendVideo"
+        run: node scripts/generate.mjs
+
+      - name: Upload Video Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: remotion-pro-video
+          path: orion-threat-excellence-v2/out/video_1.mp4
