@@ -17,6 +17,13 @@ export interface VisualStep {
   detail?: string;
   icon?: string;
   strike?: boolean;
+  tag?: string;
+}
+
+export interface WordTiming {
+  word: string;
+  start: number;
+  end: number;
 }
 
 export interface VisualData {
@@ -26,6 +33,9 @@ export interface VisualData {
   rootLabel?: string;
   bigStat?: string;
   bigStatSub?: string;
+  headlineLines?: { text: string; highlight?: boolean }[];
+  centerNode?: string;
+  orbitNodes?: { label: string; sub?: string }[];
   nodeALabel?: string;
   nodeA?: string;
   nodeBLabel?: string;
@@ -36,13 +46,13 @@ export interface VisualData {
   relationNegative?: string;
   morphWords?: { word: string; sub?: string; color?: string }[];
   leftSide?: {
-    label: string;
-    points: string[];
+    label?: string;
+    points?: string[];
     isPositive?: boolean;
   };
   rightSide?: {
-    label: string;
-    points: string[];
+    label?: string;
+    points?: string[];
     isPositive?: boolean;
   };
   steps?: VisualStep[];
@@ -54,10 +64,12 @@ export interface SceneItem {
   title: string;
   narration: string;
   layoutType: string;
+  startTimeInSeconds?: number;
+  durationInSeconds: number;
+  wordTimings?: WordTiming[];
   mediaFile?: string;
   presenterFile?: string;
   audioFile?: string;
-  durationInSeconds: number;
   accentColor?: string;
   bgOverride?: string;
   visualData?: VisualData;
@@ -90,7 +102,13 @@ interface ResolvedThemeConfig {
   isLightBg: boolean;
   patternType: "islamic-geo" | "carbon-mesh" | "paper-dots" | "blueprint-grid";
   transitionType: "curtain" | "shutter" | "slide" | "diagonal";
-  springConfig: { damping: number; stiffness: number };
+  springConfig: { damping: number; stiffness: number; mass?: number };
+}
+
+function toSafeStringArray(val: unknown): string[] {
+  if (Array.isArray(val)) return val.map((v) => String(v ?? "")).filter(Boolean);
+  if (typeof val === "string" && val.trim()) return [val.trim()];
+  return [];
 }
 
 function resolveThemeConfig(
@@ -103,14 +121,15 @@ function resolveThemeConfig(
   if (requestedTheme && requestedTheme !== "auto") {
     chosen = requestedTheme === "dark-glass" ? "claude-blueprint" : requestedTheme;
   } else {
+    const safeScenes = Array.isArray(scenes) ? scenes : [];
     const sampleText = [
       title,
-      ...scenes.slice(0, 4).map((s) => `${s.badge} ${s.title} ${s.narration}`),
+      ...safeScenes.slice(0, 4).map((s) => `${s.badge || ""} ${s.title || ""} ${s.narration || ""}`),
     ]
       .join(" ")
       .toLowerCase();
 
-    const hasArabic = scenes.some((s) => Boolean(s.visualData?.arabicText));
+    const hasArabic = safeScenes.some((s) => Boolean(s.visualData?.arabicText));
 
     if (
       hasArabic ||
@@ -140,61 +159,53 @@ function resolveThemeConfig(
     case "islamic-emerald":
       return {
         id: "islamic-emerald",
-        palettes: ["#062C22", "#093B2E", "#05221A", "#0C4A3A"],
+        palettes: ["#05261E", "#08362A", "#041E17", "#0B4234"],
         defaultAccent: "#FACC15",
         secondaryGlow: "#34D399",
         isLightBg: false,
         patternType: "islamic-geo",
         transitionType: "curtain",
-        springConfig: { damping: 16, stiffness: 105 },
+        springConfig: { damping: 14, stiffness: 140, mass: 0.9 },
       };
 
     case "industrial-carbon":
       return {
         id: "industrial-carbon",
-        palettes: ["#11141C", "#171C26", "#0D1017", "#1D2330"],
+        palettes: ["#0F1219", "#161B26", "#0B0E14", "#1C2230"],
         defaultAccent: "#F59E0B",
         secondaryGlow: "#38BDF8",
         isLightBg: false,
         patternType: "carbon-mesh",
         transitionType: "shutter",
-        springConfig: { damping: 12, stiffness: 165 },
+        springConfig: { damping: 11, stiffness: 190, mass: 0.8 },
       };
 
     case "editorial-paper":
       return {
         id: "editorial-paper",
-        palettes: ["#F4F0E4", "#E6DEC8", "#EFE9D8", "#E2EAD9"],
-        defaultAccent: "#FACC15",
-        secondaryGlow: "#E88D67",
+        palettes: ["#F5F1E6", "#EAE2CE", "#F0EAD8", "#E3EBDA"],
+        defaultAccent: "#E88D67",
+        secondaryGlow: "#3B82F6",
         isLightBg: true,
         patternType: "paper-dots",
         transitionType: "slide",
-        springConfig: { damping: 14, stiffness: 125 },
+        springConfig: { damping: 13, stiffness: 155, mass: 0.85 },
       };
 
     case "claude-blueprint":
     default:
       return {
         id: "claude-blueprint",
-        palettes: ["#0B1933", "#0F2347", "#09152B", "#122952"],
+        palettes: ["#0A1730", "#0E2142", "#081226", "#12284F"],
         defaultAccent: "#E88D67",
         secondaryGlow: "#38BDF8",
         isLightBg: false,
         patternType: "blueprint-grid",
         transitionType: "diagonal",
-        springConfig: { damping: 14, stiffness: 125 },
+        springConfig: { damping: 12, stiffness: 165, mass: 0.85 },
       };
   }
 }
-
-const CONFETTI_ITEMS = [
-  { x: 10, y: 16, color: "#E88D67", size: 20, rot: 25 },
-  { x: 88, y: 14, color: "#38BDF8", size: 22, rot: -20 },
-  { x: 14, y: 78, color: "#FACC15", size: 18, rot: 40 },
-  { x: 86, y: 74, color: "#34D399", size: 20, rot: -35 },
-  { x: 50, y: 10, color: "#F472B6", size: 16, rot: 15 },
-];
 
 const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = ({
   name = "check",
@@ -207,7 +218,7 @@ const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = (
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: color,
-    strokeWidth: 2.4,
+    strokeWidth: 2.5,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
   };
@@ -330,12 +341,14 @@ export const VisualStage: React.FC<{
 
   const isLight = themeConfig.isLightBg;
   const springCfg = themeConfig.springConfig;
-
-  const borderStyle = isLight ? "4px solid #18181B" : "4px solid #FFFFFF";
+  const primaryText = isLight ? "#18181B" : "#FFFFFF";
+  const borderStyle = isLight ? "4px solid #18181B" : "3px solid rgba(255,255,255,0.85)";
   const shadowStyle = isLight
     ? "10px 10px 0px #18181B"
-    : "0 22px 48px rgba(3, 8, 22, 0.65)";
+    : "0 24px 54px rgba(2, 6, 18, 0.72)";
   const iconTintBg = isLight ? accentColor : `${accentColor}38`;
+
+  const safeSteps = Array.isArray(visualData?.steps) ? visualData!.steps! : [];
 
   const renderInlineMedia = (height = 290) => {
     if (!mediaFile) return null;
@@ -371,7 +384,414 @@ export const VisualStage: React.FC<{
     );
   };
 
-  // 1. RELATION DIAGRAM (Dinamis & universal untuk segala topik)
+  // A. EDITORIAL TYPOGRAPHIC
+  if (layoutType === "editorial-typographic") {
+    const rawLines = Array.isArray(visualData?.headlineLines)
+      ? visualData!.headlineLines!
+      : [];
+    const lines =
+      rawLines.length > 0
+        ? rawLines
+        : safeSteps.map((s, idx) => ({
+            text: s.title || "",
+            highlight: idx === 1,
+          }));
+
+    const slot = Math.max(
+      1,
+      Math.floor((sceneDurationInFrames * 0.68) / Math.max(lines.length, 1))
+    );
+
+    return (
+      <div
+        style={{
+          width: "100%",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          gap: 26,
+          padding: "12px 6px",
+        }}
+      >
+        {lines.map((line, idx) => {
+          const appear = idx * Math.floor(slot * 0.8);
+          const pop = spring({
+            frame: Math.max(0, frame - appear),
+            fps,
+            config: springCfg,
+          });
+          const wipeWidth = interpolate(
+            frame - (appear + 8),
+            [0, 14],
+            [0, 100],
+            { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+          );
+
+          return (
+            <div
+              key={idx}
+              style={{
+                position: "relative",
+                display: "inline-block",
+                alignSelf: "flex-start",
+                transform: `translateX(${interpolate(pop, [0, 1], [-45, 0])}px)`,
+                opacity: pop,
+              }}
+            >
+              {line.highlight && (
+                <div
+                  style={{
+                    position: "absolute",
+                    left: -14,
+                    right: -14,
+                    top: "12%",
+                    bottom: "8%",
+                    width: `calc(${wipeWidth}% + 28px)`,
+                    backgroundColor: accentColor,
+                    borderRadius: 14,
+                    zIndex: 0,
+                  }}
+                />
+              )}
+              <div
+                style={{
+                  position: "relative",
+                  zIndex: 1,
+                  fontSize: 78,
+                  fontWeight: 900,
+                  lineHeight: 1.12,
+                  letterSpacing: -1,
+                  color: line.highlight ? "#0F172A" : primaryText,
+                  padding: line.highlight ? "4px 12px" : "0",
+                }}
+              >
+                {line.text}
+              </div>
+            </div>
+          );
+        })}
+
+        {visualData?.quoteBox && (
+          <div
+            style={{
+              marginTop: 18,
+              borderLeft: `8px solid ${accentColor}`,
+              paddingLeft: 26,
+              fontSize: 36,
+              fontWeight: 700,
+              lineHeight: 1.4,
+              color: isLight ? "#3F3F46" : "#E2E8F0",
+              opacity: interpolate(frame, [16, 28], [0, 1], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp",
+              }),
+            }}
+          >
+            {visualData.quoteBox}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // B. NETWORK CONSTELLATION
+  if (layoutType === "network-constellation" && visualData) {
+    const rawOrbits = Array.isArray(visualData.orbitNodes)
+      ? visualData.orbitNodes
+      : [];
+    const nodes =
+      rawOrbits.length > 0
+        ? rawOrbits
+        : safeSteps.slice(0, 4).map((s) => ({
+            label: s.title,
+            sub: s.detail,
+          }));
+
+    const coords = [
+      { x: 220, y: 200 },
+      { x: 740, y: 200 },
+      { x: 220, y: 740 },
+      { x: 740, y: 740 },
+    ];
+
+    const slot = Math.max(
+      1,
+      Math.floor((sceneDurationInFrames * 0.78) / Math.max(nodes.length, 1))
+    );
+    const activeNodeIdx = Math.min(
+      Math.max(0, nodes.length - 1),
+      Math.floor(frame / slot)
+    );
+
+    const centerPop = spring({ frame, fps, config: springCfg });
+
+    const targetCoord = coords[activeNodeIdx] || { x: 480, y: 470 };
+    const camPanX = interpolate(
+      frame % slot,
+      [0, 12],
+      [0, (480 - targetCoord.x) * 0.14],
+      { extrapolateRight: "clamp" }
+    );
+    const camPanY = interpolate(
+      frame % slot,
+      [0, 12],
+      [0, (470 - targetCoord.y) * 0.14],
+      { extrapolateRight: "clamp" }
+    );
+
+    return (
+      <div
+        style={{
+          width: 960,
+          height: 940,
+          position: "relative",
+          transform: `translate(${camPanX}px, ${camPanY}px) scale(1.03)`,
+        }}
+      >
+        <svg
+          width="960"
+          height="940"
+          viewBox="0 0 960 940"
+          style={{ position: "absolute", inset: 0 }}
+        >
+          {nodes.slice(0, 4).map((_, idx) => {
+            const c = coords[idx];
+            const isHighlighted = idx === activeNodeIdx;
+            const lineProgress = interpolate(
+              frame - idx * 10,
+              [0, 18],
+              [1, 0],
+              { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+            );
+            return (
+              <line
+                key={idx}
+                x1="480"
+                y1="470"
+                x2={c.x}
+                y2={c.y}
+                stroke={
+                  isHighlighted
+                    ? accentColor
+                    : isLight
+                    ? "rgba(24,24,27,0.28)"
+                    : "rgba(255,255,255,0.25)"
+                }
+                strokeWidth={isHighlighted ? 7 : 4}
+                strokeDasharray="600"
+                strokeDashoffset={600 * lineProgress}
+              />
+            );
+          })}
+        </svg>
+
+        <div
+          style={{
+            position: "absolute",
+            left: 480 - 190,
+            top: 470 - 95,
+            width: 380,
+            minHeight: 190,
+            background: accentColor,
+            color: "#0F172A",
+            border: borderStyle,
+            boxShadow: shadowStyle,
+            borderRadius: 32,
+            padding: "24px 28px",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            textAlign: "center",
+            transform: `scale(${centerPop})`,
+            zIndex: 4,
+          }}
+        >
+          <div style={{ fontSize: 22, fontWeight: 900, opacity: 0.8 }}>
+            TITIK SENTRAL
+          </div>
+          <div style={{ fontSize: 38, fontWeight: 900, lineHeight: 1.15, marginTop: 6 }}>
+            {visualData.centerNode || visualData.rootLabel || "POROS UTAMA"}
+          </div>
+        </div>
+
+        {nodes.slice(0, 4).map((node, idx) => {
+          const c = coords[idx];
+          const isHighlighted = idx === activeNodeIdx;
+          const pop = spring({
+            frame: Math.max(0, frame - (8 + idx * 12)),
+            fps,
+            config: springCfg,
+          });
+
+          return (
+            <div
+              key={idx}
+              style={{
+                position: "absolute",
+                left: c.x - 185,
+                top: c.y - 90,
+                width: 370,
+                minHeight: 180,
+                background: "#FFFFFF",
+                border: isHighlighted
+                  ? `6px solid ${isLight ? "#18181B" : accentColor}`
+                  : borderStyle,
+                boxShadow: shadowStyle,
+                borderRadius: 26,
+                padding: "20px 24px",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                textAlign: "center",
+                transform: `scale(${interpolate(
+                  pop,
+                  [0, 1],
+                  [0.7, isHighlighted ? 1.08 : 0.94]
+                )})`,
+                opacity: pop * (isHighlighted ? 1 : 0.72),
+                zIndex: isHighlighted ? 5 : 2,
+              }}
+            >
+              <div style={{ fontSize: 32, fontWeight: 900, color: "#0F172A", lineHeight: 1.15 }}>
+                {node.label}
+              </div>
+              {node.sub && (
+                <div style={{ fontSize: 24, fontWeight: 700, color: "#475569", marginTop: 6 }}>
+                  {node.sub}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // C. TIMELINE RIBBON
+  if (layoutType === "timeline-ribbon" && safeSteps.length > 0) {
+    const slot = Math.max(
+      1,
+      Math.floor((sceneDurationInFrames * 0.74) / safeSteps.length)
+    );
+    const activeIdx = Math.min(safeSteps.length - 1, Math.floor(frame / slot));
+    const lineHeightPct = interpolate(
+      frame,
+      [0, sceneDurationInFrames * 0.75],
+      [0, 100],
+      { extrapolateRight: "clamp" }
+    );
+
+    return (
+      <div
+        style={{
+          width: "100%",
+          position: "relative",
+          paddingLeft: 74,
+          display: "flex",
+          flexDirection: "column",
+          gap: 28,
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            left: 28,
+            top: 20,
+            bottom: 20,
+            width: 8,
+            borderRadius: 99,
+            background: isLight ? "rgba(24,24,27,0.16)" : "rgba(255,255,255,0.16)",
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              height: `${lineHeightPct}%`,
+              background: accentColor,
+              borderRadius: 99,
+            }}
+          />
+        </div>
+
+        {safeSteps.map((step, idx) => {
+          const appear = idx * Math.floor(slot * 0.8);
+          const pop = spring({
+            frame: Math.max(0, frame - appear),
+            fps,
+            config: springCfg,
+          });
+          const isFocused = idx === activeIdx;
+
+          return (
+            <div
+              key={idx}
+              style={{
+                position: "relative",
+                background: isFocused
+                  ? "#FFFFFF"
+                  : isLight
+                  ? "rgba(255,255,255,0.75)"
+                  : "rgba(255,255,255,0.92)",
+                border: isFocused
+                  ? `5px solid ${isLight ? "#18181B" : accentColor}`
+                  : borderStyle,
+                boxShadow: isFocused ? shadowStyle : "none",
+                borderRadius: 24,
+                padding: "26px 30px",
+                transform: `translateX(${interpolate(pop, [0, 1], [40, 0])}px) scale(${
+                  isFocused ? 1.02 : 0.97
+                })`,
+                opacity: pop * (isFocused ? 1 : 0.72),
+              }}
+            >
+              <div
+                style={{
+                  position: "absolute",
+                  left: -62,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  width: 32,
+                  height: 32,
+                  borderRadius: "50%",
+                  background: isFocused ? accentColor : "#FFFFFF",
+                  border: "5px solid #0F172A",
+                }}
+              />
+
+              {step.tag && (
+                <div
+                  style={{
+                    display: "inline-block",
+                    background: accentColor,
+                    color: "#0F172A",
+                    fontSize: 22,
+                    fontWeight: 900,
+                    padding: "4px 16px",
+                    borderRadius: 99,
+                    marginBottom: 8,
+                  }}
+                >
+                  {step.tag}
+                </div>
+              )}
+
+              <div style={{ fontSize: 38, fontWeight: 900, color: "#0F172A", lineHeight: 1.2 }}>
+                {step.title}
+              </div>
+              {step.detail && (
+                <div style={{ fontSize: 29, fontWeight: 700, color: "#334155", marginTop: 6 }}>
+                  {step.detail}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // 1. RELATION DIAGRAM
   if (layoutType === "relation-diagram" && visualData) {
     const nodePop = spring({ frame, fps, config: springCfg });
     const hasSecondPhase = Boolean(visualData.relationNegative);
@@ -415,43 +835,16 @@ export const VisualStage: React.FC<{
             opacity: nodePop,
           }}
         >
-          <div
-            style={{
-              fontSize: 22,
-              fontWeight: 800,
-              color: "#64748B",
-              letterSpacing: 1.5,
-            }}
-          >
+          <div style={{ fontSize: 22, fontWeight: 800, color: "#64748B", letterSpacing: 1.5 }}>
             {visualData.nodeALabel || "SUMBER / TITIK AWAL"}
           </div>
-          <div
-            style={{
-              fontSize: 44,
-              fontWeight: 900,
-              color: "#0F172A",
-              marginTop: 6,
-            }}
-          >
+          <div style={{ fontSize: 44, fontWeight: 900, color: "#0F172A", marginTop: 6 }}>
             {visualData.nodeA || "ELEMEN A"}
           </div>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-          }}
-        >
-          <div
-            style={{
-              width: 6,
-              height: 38,
-              background: activeColor,
-              borderRadius: 4,
-            }}
-          />
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <div style={{ width: 6, height: 38, background: activeColor, borderRadius: 4 }} />
           <div
             style={{
               background: activeColor,
@@ -467,14 +860,7 @@ export const VisualStage: React.FC<{
           >
             {activeSymbol}
           </div>
-          <div
-            style={{
-              width: 6,
-              height: 38,
-              background: activeColor,
-              borderRadius: 4,
-            }}
-          />
+          <div style={{ width: 6, height: 38, background: activeColor, borderRadius: 4 }} />
         </div>
 
         <div
@@ -490,34 +876,13 @@ export const VisualStage: React.FC<{
             opacity: nodePop,
           }}
         >
-          <div
-            style={{
-              fontSize: 22,
-              fontWeight: 800,
-              color: "#64748B",
-              letterSpacing: 1.5,
-            }}
-          >
+          <div style={{ fontSize: 22, fontWeight: 800, color: "#64748B", letterSpacing: 1.5 }}>
             {visualData.nodeBLabel || "PENERUS / DAMPAK LANJUTAN"}
           </div>
-          <div
-            style={{
-              fontSize: 42,
-              fontWeight: 900,
-              color: "#0F172A",
-              marginTop: 6,
-            }}
-          >
+          <div style={{ fontSize: 42, fontWeight: 900, color: "#0F172A", marginTop: 6 }}>
             {visualData.nodeB || "ELEMEN B"}
           </div>
-          <div
-            style={{
-              fontSize: 30,
-              fontWeight: 700,
-              color: "#334155",
-              marginTop: 12,
-            }}
-          >
+          <div style={{ fontSize: 30, fontWeight: 700, color: "#334155", marginTop: 12 }}>
             {activeDesc}
           </div>
         </div>
@@ -526,26 +891,20 @@ export const VisualStage: React.FC<{
   }
 
   // 2. KINETIC MORPH
-  if (layoutType === "kinetic-morph" && visualData?.morphWords?.length) {
-    const items = visualData.morphWords;
-    const slotFrames = Math.max(
-      1,
-      Math.floor(sceneDurationInFrames / items.length)
-    );
-    const activeIdx = Math.min(
-      items.length - 1,
-      Math.floor(frame / slotFrames)
-    );
+  if (
+    layoutType === "kinetic-morph" &&
+    Array.isArray(visualData?.morphWords) &&
+    visualData!.morphWords!.length > 0
+  ) {
+    const items = visualData!.morphWords!;
+    const slotFrames = Math.max(1, Math.floor(sceneDurationInFrames / items.length));
+    const activeIdx = Math.min(items.length - 1, Math.floor(frame / slotFrames));
     const localFrame = frame - activeIdx * slotFrames;
 
-    const morphIn = spring({
-      frame: localFrame,
-      fps,
-      config: springCfg,
-    });
+    const morphIn = spring({ frame: localFrame, fps, config: springCfg });
     const morphOut = interpolate(
       localFrame,
-      [slotFrames - 10, slotFrames],
+      [slotFrames - 8, slotFrames],
       [1, 0],
       { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
     );
@@ -647,29 +1006,18 @@ export const VisualStage: React.FC<{
   }
 
   // 3. TREE DIAGRAM
-  if (layoutType === "tree-diagram" && visualData?.steps?.length) {
+  if (layoutType === "tree-diagram" && safeSteps.length > 0) {
     const rootEnter = spring({ frame, fps, config: springCfg });
-    const lineDraw = interpolate(frame, [10, 32], [1, 0], {
+    const lineDraw = interpolate(frame, [8, 28], [1, 0], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     });
 
-    const steps = visualData.steps;
-    const slot = Math.floor((sceneDurationInFrames * 0.72) / steps.length);
-    const activeIdx = Math.min(
-      steps.length - 1,
-      Math.floor(frame / Math.max(slot, 1))
-    );
+    const slot = Math.floor((sceneDurationInFrames * 0.72) / safeSteps.length);
+    const activeIdx = Math.min(safeSteps.length - 1, Math.floor(frame / Math.max(slot, 1)));
 
     return (
-      <div
-        style={{
-          width: "100%",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-        }}
-      >
+      <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center" }}>
         <div
           style={{
             background: accentColor,
@@ -686,15 +1034,10 @@ export const VisualStage: React.FC<{
             zIndex: 3,
           }}
         >
-          {visualData.rootLabel || "AKAR KONSEP"}
+          {visualData?.rootLabel || "AKAR KONSEP"}
         </div>
 
-        <svg
-          width="860"
-          height="84"
-          viewBox="0 0 860 84"
-          style={{ overflow: "visible" }}
-        >
+        <svg width="860" height="84" viewBox="0 0 860 84" style={{ overflow: "visible" }}>
           <path
             d="M 430 0 L 430 42 M 120 42 L 740 42 M 120 42 L 120 84 M 430 42 L 430 84 M 740 42 L 740 84"
             fill="none"
@@ -706,16 +1049,9 @@ export const VisualStage: React.FC<{
           />
         </svg>
 
-        <div
-          style={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
-            gap: 20,
-          }}
-        >
-          {steps.map((step, idx) => {
-            const appearFrame = 18 + idx * Math.floor(slot * 0.85);
+        <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 20 }}>
+          {safeSteps.map((step, idx) => {
+            const appearFrame = 14 + idx * Math.floor(slot * 0.85);
             const pop = spring({
               frame: Math.max(0, frame - appearFrame),
               fps,
@@ -761,14 +1097,7 @@ export const VisualStage: React.FC<{
                 </div>
 
                 <div style={{ flex: 1 }}>
-                  <div
-                    style={{
-                      fontSize: 40,
-                      fontWeight: 900,
-                      color: "#0F172A",
-                      lineHeight: 1.15,
-                    }}
-                  >
+                  <div style={{ fontSize: 40, fontWeight: 900, color: "#0F172A", lineHeight: 1.15 }}>
                     {step.title}
                   </div>
                   {step.detail && (
@@ -797,14 +1126,7 @@ export const VisualStage: React.FC<{
   if (layoutType === "stat-focus" && visualData) {
     const statPop = spring({ frame, fps, config: springCfg });
     return (
-      <div
-        style={{
-          width: "100%",
-          display: "flex",
-          flexDirection: "column",
-          gap: 24,
-        }}
-      >
+      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 24 }}>
         {renderInlineMedia(260)}
         {visualData.bigStat && (
           <div
@@ -824,23 +1146,16 @@ export const VisualStage: React.FC<{
               {visualData.bigStat}
             </div>
             {visualData.bigStatSub && (
-              <div
-                style={{
-                  fontSize: 34,
-                  fontWeight: 800,
-                  marginTop: 14,
-                  opacity: 0.9,
-                }}
-              >
+              <div style={{ fontSize: 34, fontWeight: 800, marginTop: 14, opacity: 0.9 }}>
                 {visualData.bigStatSub}
               </div>
             )}
           </div>
         )}
 
-        {visualData.steps?.map((step, idx) => {
+        {safeSteps.map((step, idx) => {
           const pop = spring({
-            frame: Math.max(0, frame - (16 + idx * 24)),
+            frame: Math.max(0, frame - (14 + idx * 20)),
             fps,
             config: springCfg,
           });
@@ -875,18 +1190,9 @@ export const VisualStage: React.FC<{
                 <VectorIcon name={step.icon} color="#0F172A" size={44} />
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 40, fontWeight: 900, color: "#0F172A" }}>
-                  {step.title}
-                </div>
+                <div style={{ fontSize: 40, fontWeight: 900, color: "#0F172A" }}>{step.title}</div>
                 {step.detail && (
-                  <div
-                    style={{
-                      fontSize: 30,
-                      fontWeight: 600,
-                      color: "#334155",
-                      marginTop: 8,
-                    }}
-                  >
+                  <div style={{ fontSize: 30, fontWeight: 600, color: "#334155", marginTop: 8 }}>
                     {step.detail}
                   </div>
                 )}
@@ -898,22 +1204,11 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 5. HERO HOOK / ARABIC QUOTE CARD
+  // 5. HERO HOOK / QUOTE CARD
   if (layoutType === "hero-hook") {
-    const quoteEnter = spring({
-      frame: Math.max(0, frame - 4),
-      fps,
-      config: springCfg,
-    });
+    const quoteEnter = spring({ frame: Math.max(0, frame - 4), fps, config: springCfg });
     return (
-      <div
-        style={{
-          width: "100%",
-          display: "flex",
-          flexDirection: "column",
-          gap: 24,
-        }}
-      >
+      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 24 }}>
         {presenterSrc && (
           <div style={{ display: "flex", justifyContent: "center" }}>
             <Img
@@ -978,11 +1273,11 @@ export const VisualStage: React.FC<{
           </div>
         )}
 
-        {visualData?.steps && visualData.steps.length > 0 && (
+        {safeSteps.length > 0 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-            {visualData.steps.map((step, idx) => {
+            {safeSteps.map((step, idx) => {
               const startFrame = Math.floor(
-                (idx / visualData.steps!.length) * (sceneDurationInFrames * 0.52)
+                (idx / safeSteps.length) * (sceneDurationInFrames * 0.52)
               );
               const pop = spring({
                 frame: Math.max(0, frame - startFrame),
@@ -1007,27 +1302,14 @@ export const VisualStage: React.FC<{
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: 900, fontSize: 40 }}>
-                      {step.title}
-                    </div>
+                    <div style={{ fontWeight: 900, fontSize: 40 }}>{step.title}</div>
                     {step.detail && (
-                      <div
-                        style={{
-                          fontSize: 30,
-                          fontWeight: 700,
-                          marginTop: 6,
-                          opacity: 0.85,
-                        }}
-                      >
+                      <div style={{ fontSize: 30, fontWeight: 700, marginTop: 6, opacity: 0.85 }}>
                         {step.detail}
                       </div>
                     )}
                   </div>
-                  <VectorIcon
-                    name={step.icon || "spark"}
-                    color="#0F172A"
-                    size={48}
-                  />
+                  <VectorIcon name={step.icon || "spark"} color="#0F172A" size={48} />
                 </div>
               );
             })}
@@ -1037,10 +1319,13 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 6. SPLIT COMPARISON
+  // 6. SPLIT COMPARISON (Aman meskipun points kosong atau string tunggal)
   if (layoutType === "split-comparison" && visualData) {
     const left = visualData.leftSide;
     const right = visualData.rightSide;
+    const leftPoints = toSafeStringArray(left?.points);
+    const rightPoints = toSafeStringArray(right?.points);
+
     const midPoint = Math.floor(sceneDurationInFrames * 0.42);
     const latePoint = Math.floor(sceneDurationInFrames * 0.74);
 
@@ -1058,14 +1343,7 @@ export const VisualStage: React.FC<{
     });
 
     return (
-      <div
-        style={{
-          width: "100%",
-          display: "flex",
-          flexDirection: "column",
-          gap: 24,
-        }}
-      >
+      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 24 }}>
         {left && (
           <div
             style={{
@@ -1074,11 +1352,9 @@ export const VisualStage: React.FC<{
               boxShadow: shadowStyle,
               borderRadius: 28,
               padding: "32px 34px",
-              transform: `translateX(${interpolate(
-                leftPop,
-                [0, 1],
-                [-50, 0]
-              )}px) scale(${isRightActive ? 0.97 : 1.02})`,
+              transform: `translateX(${interpolate(leftPop, [0, 1], [-50, 0])}px) scale(${
+                isRightActive ? 0.97 : 1.02
+              })`,
               opacity: leftPop * (isRightActive ? 0.75 : 1),
             }}
           >
@@ -1095,13 +1371,10 @@ export const VisualStage: React.FC<{
               }}
             >
               {left.isPositive ? "✓ " : "✕ "}
-              {left.label}
+              {left.label || "SISI A"}
             </div>
-            {left.points.map((pt, i) => {
-              const ptVis = spring({
-                frame: Math.max(0, frame - (i * 15 + 6)),
-                fps,
-              });
+            {leftPoints.map((pt, i) => {
+              const ptVis = spring({ frame: Math.max(0, frame - (i * 15 + 6)), fps });
               return (
                 <div
                   key={i}
@@ -1129,11 +1402,9 @@ export const VisualStage: React.FC<{
               boxShadow: shadowStyle,
               borderRadius: 28,
               padding: "32px 34px",
-              transform: `translateX(${interpolate(
-                rightPop,
-                [0, 1],
-                [50, 0]
-              )}px) scale(${isRightActive ? 1.03 : 0.96})`,
+              transform: `translateX(${interpolate(rightPop, [0, 1], [50, 0])}px) scale(${
+                isRightActive ? 1.03 : 0.96
+              })`,
               opacity: rightPop,
             }}
           >
@@ -1150,9 +1421,9 @@ export const VisualStage: React.FC<{
               }}
             >
               {right.isPositive ? "✓ " : "✕ "}
-              {right.label}
+              {right.label || "SISI B"}
             </div>
-            {right.points.map((pt, i) => {
+            {rightPoints.map((pt, i) => {
               const ptVis = spring({
                 frame: Math.max(0, frame - (midPoint + i * 15 + 6)),
                 fps,
@@ -1199,28 +1470,20 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 7. BULLET CARDS / PROCESS FLOW
-  const steps = visualData?.steps || [];
+  // 7. BULLET CARDS / PROCESS FLOW (Default fallback aman untuk segala layoutType)
   const stepSlot = Math.max(
     1,
-    Math.floor((sceneDurationInFrames * 0.72) / Math.max(steps.length, 1))
+    Math.floor((sceneDurationInFrames * 0.72) / Math.max(safeSteps.length, 1))
   );
   const focusedStepIdx = Math.min(
-    steps.length - 1,
+    Math.max(0, safeSteps.length - 1),
     Math.floor(frame / stepSlot)
   );
 
   return (
-    <div
-      style={{
-        width: "100%",
-        display: "flex",
-        flexDirection: "column",
-        gap: 22,
-      }}
-    >
+    <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
       {renderInlineMedia(250)}
-      {steps.map((step, index) => {
+      {safeSteps.map((step, index) => {
         const stepStart = index * Math.floor(stepSlot * 0.85);
         const pop = spring({
           frame: Math.max(0, frame - stepStart),
@@ -1229,7 +1492,7 @@ export const VisualStage: React.FC<{
         });
 
         const actionProgress = interpolate(
-          frame - (stepStart + 18),
+          frame - (stepStart + 16),
           [0, 12],
           [0, 1],
           { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
@@ -1252,11 +1515,7 @@ export const VisualStage: React.FC<{
               alignItems: "center",
               gap: 24,
               position: "relative",
-              transform: `translateY(${interpolate(
-                pop,
-                [0, 1],
-                [32, 0]
-              )}px) scale(${interpolate(
+              transform: `translateY(${interpolate(pop, [0, 1], [32, 0])}px) scale(${interpolate(
                 pop,
                 [0, 1],
                 [0.94, isFocused ? 1.03 : 0.98]
@@ -1378,7 +1637,7 @@ const SceneView: React.FC<{
   const enter = spring({ frame, fps, config: themeConfig.springConfig });
   const exitOpacity = interpolate(
     frame,
-    [durationInFrames - 8, durationInFrames],
+    [durationInFrames - 7, durationInFrames],
     [1, 0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
@@ -1386,33 +1645,58 @@ const SceneView: React.FC<{
   const cameraScale = interpolate(
     frame,
     [0, durationInFrames],
-    [1.0, 1.035],
+    [1.0, 1.045],
     { extrapolateRight: "clamp" }
   );
 
-  const wipeProgress = interpolate(frame, [0, 14], [0, 1], {
+  const wipeProgress = interpolate(frame, [0, 12], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  const titleWords = (scene.title || "").split(" ");
+  const titleWords = String(scene.title || "").split(" ");
   const splitIdx = Math.max(1, Math.ceil(titleWords.length * 0.55));
   const titleFirstPart = titleWords.slice(0, splitIdx).join(" ");
   const titleAccentPart = titleWords.slice(splitIdx).join(" ");
 
-  const words = (scene.narration || "").split(" ").filter(Boolean);
+  const hasWordTimings = Array.isArray(scene.wordTimings) && scene.wordTimings.length > 0;
+  const sceneStartSec = scene.startTimeInSeconds ?? 0;
+  const currentAbsSec = sceneStartSec + frame / fps;
+
+  const wordObjects: { word: string; isHighlighted: boolean }[] = hasWordTimings
+    ? scene.wordTimings!.map((wt, i, arr) => {
+        const nextStart = arr[i + 1]?.start ?? wt.end + 0.5;
+        const active = currentAbsSec >= wt.start - 0.08 && currentAbsSec < nextStart;
+        return { word: wt.word, isHighlighted: active };
+      })
+    : String(scene.narration || "")
+        .split(" ")
+        .filter(Boolean)
+        .map((w, i, arr) => {
+          const activeIdx = Math.min(
+            arr.length - 1,
+            Math.floor((frame / Math.max(durationInFrames, 1)) * arr.length)
+          );
+          return { word: w, isHighlighted: i === activeIdx };
+        });
+
   const chunkSize = 5;
-  const chunks: string[][] = [];
-  for (let i = 0; i < words.length; i += chunkSize) {
-    chunks.push(words.slice(i, i + chunkSize));
+  const chunks: { word: string; isHighlighted: boolean }[][] = [];
+  for (let i = 0; i < wordObjects.length; i += chunkSize) {
+    chunks.push(wordObjects.slice(i, i + chunkSize));
   }
-  const totalWords = Math.max(words.length, 1);
-  const currentWordGlobalIdx = Math.min(
-    totalWords - 1,
-    Math.floor((frame / Math.max(durationInFrames, 1)) * totalWords)
-  );
-  const activeChunkIdx = Math.floor(currentWordGlobalIdx / chunkSize);
-  const activeWordInChunk = currentWordGlobalIdx % chunkSize;
+
+  let activeChunkIdx = 0;
+  const foundIdx = wordObjects.findIndex((w) => w.isHighlighted);
+  if (foundIdx >= 0) {
+    activeChunkIdx = Math.floor(foundIdx / chunkSize);
+  } else if (hasWordTimings && wordObjects.length > 0) {
+    const passedCount = scene.wordTimings!.filter((wt) => currentAbsSec >= wt.start).length;
+    activeChunkIdx = Math.min(
+      Math.max(0, chunks.length - 1),
+      Math.floor(Math.max(0, passedCount - 1) / chunkSize)
+    );
+  }
   const currentChunkWords = chunks[activeChunkIdx] || [];
 
   const sceneProgress = interpolate(
@@ -1422,10 +1706,8 @@ const SceneView: React.FC<{
     { extrapolateRight: "clamp" }
   );
 
-  const bokehShift = Math.sin(frame / 28) * 32;
-  const isHeroOrOutro =
-    scene.layoutType === "hero-hook" &&
-    (!scene.visualData?.steps || scene.visualData.steps.length === 0);
+  const bokehShift = Math.sin(frame / 24) * 38;
+  const isCleanCanvas = scene.layoutType === "editorial-typographic";
 
   const patternStyle: React.CSSProperties =
     themeConfig.patternType === "islamic-geo"
@@ -1479,13 +1761,13 @@ const SceneView: React.FC<{
           <div
             style={{
               position: "absolute",
-              width: 380,
-              height: 380,
+              width: 400,
+              height: 400,
               borderRadius: "50%",
               background: accent,
-              opacity: 0.18,
+              opacity: 0.2,
               filter: "blur(75px)",
-              top: 100 + bokehShift,
+              top: 90 + bokehShift,
               left: -80,
               pointerEvents: "none",
             }}
@@ -1493,41 +1775,19 @@ const SceneView: React.FC<{
           <div
             style={{
               position: "absolute",
-              width: 420,
-              height: 420,
+              width: 440,
+              height: 440,
               borderRadius: "50%",
               background: themeConfig.secondaryGlow,
-              opacity: 0.16,
+              opacity: 0.18,
               filter: "blur(85px)",
-              bottom: 160 - bokehShift,
+              bottom: 150 - bokehShift,
               right: -90,
               pointerEvents: "none",
             }}
           />
         </>
       )}
-
-      {isHeroOrOutro &&
-        CONFETTI_ITEMS.map((c, idx) => {
-          const drop = Math.sin((frame + idx * 9) / 16) * 16;
-          return (
-            <div
-              key={idx}
-              style={{
-                position: "absolute",
-                left: `${c.x}%`,
-                top: `${c.y}%`,
-                width: c.size,
-                height: c.size * 0.6,
-                backgroundColor: c.color,
-                borderRadius: 4,
-                transform: `translateY(${drop}px) rotate(${c.rot + frame * 1.5}deg)`,
-                opacity: 0.9,
-                pointerEvents: "none",
-              }}
-            />
-          );
-        })}
 
       <div
         style={{
@@ -1567,26 +1827,28 @@ const SceneView: React.FC<{
             marginBottom: 18,
           }}
         >
-          {scene.badge} • {index + 1}/{totalScenes}
+          {scene.badge || "POIN"} • {index + 1}/{totalScenes}
         </div>
 
-        <div
-          style={{
-            fontSize: 74,
-            fontWeight: 900,
-            lineHeight: 1.12,
-            color: primaryText,
-            letterSpacing: -0.5,
-            textWrap: "balance",
-          }}
-        >
-          <span>{titleFirstPart} </span>
-          {titleAccentPart && (
-            <span style={{ color: isLight ? "#D97706" : accent }}>
-              {titleAccentPart}
-            </span>
-          )}
-        </div>
+        {!isCleanCanvas && (
+          <div
+            style={{
+              fontSize: 72,
+              fontWeight: 900,
+              lineHeight: 1.12,
+              color: primaryText,
+              letterSpacing: -0.5,
+              textWrap: "balance",
+            }}
+          >
+            <span>{titleFirstPart} </span>
+            {titleAccentPart && (
+              <span style={{ color: isLight ? "#D97706" : accent }}>
+                {titleAccentPart}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       <div
@@ -1596,8 +1858,8 @@ const SceneView: React.FC<{
           alignItems: "center",
           justifyContent: "center",
           zIndex: 3,
-          marginTop: 22,
-          marginBottom: 22,
+          marginTop: 18,
+          marginBottom: 18,
           transform: `scale(${cameraScale})`,
         }}
       >
@@ -1638,22 +1900,19 @@ const SceneView: React.FC<{
               boxShadow: "0 12px 32px rgba(0,0,0,0.45)",
             }}
           >
-            {currentChunkWords.map((w, wIdx) => {
-              const isHighlighted = wIdx === activeWordInChunk;
-              return (
-                <span
-                  key={wIdx}
-                  style={{
-                    fontSize: 38,
-                    fontWeight: 900,
-                    color: isHighlighted ? accent : "#FFFFFF",
-                    transform: isHighlighted ? "scale(1.02)" : "scale(1)",
-                  }}
-                >
-                  {w}
-                </span>
-              );
-            })}
+            {currentChunkWords.map((item, wIdx) => (
+              <span
+                key={wIdx}
+                style={{
+                  fontSize: 38,
+                  fontWeight: 900,
+                  color: item.isHighlighted ? accent : "#FFFFFF",
+                  transform: item.isHighlighted ? "scale(1.04)" : "scale(1)",
+                }}
+              >
+                {item.word}
+              </span>
+            ))}
           </div>
         </div>
       )}
@@ -1770,7 +2029,8 @@ export const DynamicMotionVideo: React.FC<VideoProps> = ({
   scenes = [],
 }) => {
   const { fps } = useVideoConfig();
-  const themeConfig = resolveThemeConfig(theme, title, scenes);
+  const safeScenes = Array.isArray(scenes) ? scenes : [];
+  const themeConfig = resolveThemeConfig(theme, title, safeScenes);
   const effectiveAccent = accentColor || themeConfig.defaultAccent;
 
   let currentStartFrame = 0;
@@ -1780,7 +2040,7 @@ export const DynamicMotionVideo: React.FC<VideoProps> = ({
       {audioFile && <Audio src={staticFile(audioFile)} volume={1} />}
       {bgmFile && <Audio src={staticFile(bgmFile)} volume={0.14} loop />}
 
-      {scenes.map((scene, idx) => {
+      {safeScenes.map((scene, idx) => {
         const durationInFrames = Math.max(
           fps * 2,
           Math.round((scene.durationInSeconds || 5) * fps)
@@ -1805,7 +2065,7 @@ export const DynamicMotionVideo: React.FC<VideoProps> = ({
             <SceneView
               scene={scene}
               index={idx}
-              totalScenes={scenes.length}
+              totalScenes={safeScenes.length}
               themeConfig={themeConfig}
               defaultAccent={effectiveAccent}
               globalPresenter={presenterFile}
