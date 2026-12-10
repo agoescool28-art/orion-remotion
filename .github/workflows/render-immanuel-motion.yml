@@ -41,8 +41,8 @@ jobs:
           AUDIO_FILE: ${{ github.event.inputs.audio_file }}
           SCRIPT_FILE: ${{ github.event.inputs.script_file }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: python scripts/render_immanuel.py
-
       - name: Upload MP4 Artifact
         uses: actions/upload-artifact@v4
         with:
