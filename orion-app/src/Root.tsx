@@ -1,8 +1,8 @@
-
 import React from "react";
 import {Composition} from "remotion";
 import {project} from "./project";
 import {FullNarrative} from "./FullNarrative";
+import {V91Composition, V91_CONFIG} from "./v91/V91Composition";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -19,6 +19,14 @@ export const RemotionRoot: React.FC = () => {
         fps={project.fps}
         width={project.width}
         height={project.height}
+      />
+      <Composition
+        id={V91_CONFIG.id}
+        component={V91Composition}
+        durationInFrames={V91_CONFIG.durationInFrames}
+        fps={V91_CONFIG.fps}
+        width={V91_CONFIG.width}
+        height={V91_CONFIG.height}
       />
     </>
   );
