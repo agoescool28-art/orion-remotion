@@ -56,45 +56,6 @@ function generateSoundDesignAssets(totalDurationSec) {
   };
 }
 
-async function fetchPixabayMedia(keyword) {
-  if (!PIXABAY_API_KEY || !keyword) return { imageUrl: '', videoUrl: '' };
-  const query = encodeURIComponent(keyword);
-
-  try {
-    const vidUrl = `https://pixabay.com/api/videos/?key=${PIXABAY_API_KEY}&q=${query}&per_page=3`;
-    const vidRes = await fetch(vidUrl);
-    const vidData = await vidRes.json();
-    if (vidData.hits && vidData.hits.length > 0) {
-      const videos = vidData.hits[0].videos || {};
-      const chosen = videos.medium || videos.small || videos.large;
-      if (chosen && chosen.url) {
-        return {
-          imageUrl: vidData.hits[0].userImageURL || '',
-          videoUrl: chosen.url,
-        };
-      }
-    }
-  } catch (err) {
-    console.warn(`Lewati video Pixabay untuk "${keyword}":`, err.message);
-  }
-
-  try {
-    const imgUrl = `https://pixabay.com/api/?key=${PIXABAY_API_KEY}&q=${query}&image_type=photo&orientation=vertical&per_page=3`;
-    const res = await fetch(imgUrl);
-    const data = await res.json();
-    if (data.hits && data.hits.length > 0) {
-      return {
-        imageUrl: data.hits[0].largeImageURL || data.hits[0].webformatURL || '',
-        videoUrl: '',
-      };
-    }
-  } catch (err) {
-    console.warn(`Gagal ambil foto Pixabay untuk "${keyword}":`, err.message);
-  }
-
-  return { imageUrl: '', videoUrl: '' };
-}
-
 async function generateTTSForScene(text, outputPath) {
   try {
     const cleanText = text.replace(/\s+/g, ' ').trim();
@@ -158,7 +119,7 @@ function resolvePublicAsset(filename) {
   const publicDir = path.resolve('public');
   const clean = filename.replace(/^\/+/, '').replace(/^public\//i, '');
   if (fs.existsSync(path.join(publicDir, clean))) return clean;
-  ...
+
   const altUnderscore = clean.replace(/\s+/g, '_');
   if (fs.existsSync(path.join(publicDir, altUnderscore))) return altUnderscore;
 
@@ -261,7 +222,6 @@ async function main() {
   const publicDir = path.resolve('public');
   fs.mkdirSync(publicDir, { recursive: true });
 
-  // Cek apakah Faster-Whisper sudah mengekstrak timestamp audio
   const timestampJsonPath = path.join(publicDir, 'audio_timestamps.json');
   let whisperData = null;
   if (fs.existsSync(timestampJsonPath)) {
@@ -274,50 +234,58 @@ Kamu adalah Information Designer & Motion Graphic Director kelas studio untuk vi
 Tugas utamamu: ubah input menjadi skenario motion graphic yang sangat visual, bersih, dan padat animasi.
 
 ATURAN WAJIB:
-1. Jika diberikan DATA TIMESTAMP AUDIO (start, end, text), kamu WAJIB membagi atau mengelompokkan segmen-segmen tersebut menjadi 4 sampai 8 scene yang berurutan tanpa celah waktu.
-2. Hitung "durationInSeconds" tiap scene agar PERSIS sama dengan selisih waktu segmen yang digabung (end terakhir dikurangi start awal), sehingga pergantian visual 100% sinkron dengan suara!
-3. Jangan pernah menulis teks metadata/instruksi ke dalam title, subtitle, atau badge. Teks di layar harus singkat, tajam, dan mudah dibaca (maksimal 5 kata untuk title).
-4. Variasikan "layoutType" antar scene agar tidak monoton: pilih antara "hero-stat", "split-comparison", "process-steps", "metric-bars", atau "quote-highlight".
-5. Variasikan "textAnimation": pilih antara "spring-pop", "mask-reveal", "highlighter-wipe", atau "text-morph".
+1. Jika diberikan DATA TIMESTAMP AUDIO (start, end, text), kamu WAJIB membagi atau mengelompokkan segmen-segmen tersebut menjadi 4 sampai 8 scene yang berurutan tanpa celah waktu. Hitung "durationInSeconds" tiap scene agar PERSIS sama dengan selisih waktu segmen yang digabung (end terakhir dikurangi start awal).
+2. Jangan pernah menulis teks metadata/instruksi ke dalam title, badge, atau visualData. Judul scene maksimal 5 kata tajam.
+3. Variasikan "layoutType" antar scene menggunakan SALAH SATU dari 7 tipe resmi berikut:
+   - "hero-hook": Pembuka/penutup atau kutipan penting (bisa memakai arabicText & quoteBox jika tema Islami, atau steps sorotan).
+   - "kinetic-morph": Kata-kata kunci raksasa yang bergantian muncul (wajib isi visualData.morphWords).
+   - "tree-diagram": Diagram pohon bercabang dari 1 akar ke 2-3 cabang (wajib isi visualData.rootLabel dan visualData.steps).
+   - "relation-diagram": Hubungan sebab-akibat / subjek ke predikat (wajib isi visualData.nodeA, nodeB, relationPositive, relationNegative).
+   - "stat-focus": Sorotan angka/fakta utama besar di atas + poin penjelasan di bawah (wajib isi visualData.bigStat & bigStatSub).
+   - "split-comparison": Perbandingan dua sisi kontras kiri/atas vs kanan/bawah (wajib isi visualData.leftSide & rightSide).
+   - "process-flow": Daftar langkah berurutan atau checklist dengan ikon (wajib isi visualData.steps dengan icon: key, fire, shield, book, brain, scale, bolt, alert, chart, gear, spark, check).
 
 WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
 {
   "title": "Judul Utama Video",
-  "bgColor": "#0A0F1C",
-  "accentColor": "#38BDF8",
-  "visualFocus": "media-dominant",
+  "theme": "auto",
   "scenes": [
     {
-      "badge": "01 • TOPIK",
+      "badge": "01 • KONSEP",
       "title": "JUDUL SINGKAT (2-5 KATA)",
-      "secondaryTitle": "TEKS PENGGANTI (hanya jika textAnimation = text-morph)",
-      "subtitle": "Poin pendukung 1 kalimat pendek.",
-      "narration": "Teks narasi pada segmen waktu ini.",
+      "narration": "Teks narasi bahasa Indonesia pada segmen waktu ini.",
       "durationInSeconds": 4.5,
-      "textAnimation": "spring-pop",
       "layoutType": "split-comparison",
       "visualData": {
+        "arabicText": "Opsional jika ada dalil/istilah Arab",
+        "quoteBox": "Opsional terjemahan atau kutipan inti",
+        "rootLabel": "AKAR UTAMA (untuk tree-diagram)",
+        "bigStat": "85% (untuk stat-focus)",
+        "bigStatSub": "Keterangan singkat angka",
+        "nodeA": "SUBJEK (untuk relation-diagram)",
+        "nodeB": "SIFAT / HUKUM",
+        "relationPositive": "Menetapkan sifat",
+        "relationNegative": "Meniadakan sifat",
+        "morphWords": [
+          { "word": "KATA 1", "sub": "Penjelasan singkat", "color": "#FACC15" },
+          { "word": "KATA 2", "sub": "Penjelasan singkat", "color": "#38BDF8" }
+        ],
         "leftSide": {
-          "label": "KONDISI AWAL",
-          "points": ["Poin A", "Poin B"],
+          "label": "KONDISI LAMA",
+          "points": ["Poin masalah 1", "Poin masalah 2"],
           "isPositive": false
         },
         "rightSide": {
           "label": "SOLUSI OPTIMAL",
-          "points": ["Poin C", "Poin D"],
+          "points": ["Poin solusi 1", "Poin solusi 2"],
           "isPositive": true
         },
         "steps": [
-          { "title": "Langkah 1", "detail": "Keterangan 3-4 kata", "icon": "bolt" },
-          { "title": "Langkah 2", "detail": "Keterangan 3-4 kata", "icon": "gear" }
+          { "title": "Poin Utama 1", "detail": "Keterangan singkat 3-5 kata", "icon": "bolt", "strike": false },
+          { "title": "Poin Utama 2", "detail": "Keterangan singkat 3-5 kata", "icon": "shield", "strike": false }
         ],
-        "metrics": [
-          { "label": "Sebelum", "value": 45, "unit": "%" },
-          { "label": "Sesudah", "value": 92, "unit": "%" }
-        ],
-        "highlightStat": "HEMAT 40%"
-      },
-      "imageKeyword": "2-3 kata kunci bahasa Inggris untuk latar visual"
+        "bottomNote": "Kesimpulan 1 kalimat pendek (opsional)"
+      }
     }
   ]
 }
@@ -348,7 +316,6 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
     throw new Error('JSON tidak memiliki array scenes yang valid.');
   }
 
-  // Tentukan audio kustom (prioritas: input workflow -> JSON -> Whisper -> file terbaru di public/)
   let customAudioFilename = resolvePublicAsset(
     CUSTOM_AUDIO_INPUT || scenario.audioFile || scenario.audioUrl || (whisperData && whisperData.audioFile)
   );
@@ -371,24 +338,7 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
 
   for (let i = 0; i < scenes.length; i++) {
     const s = scenes[i];
-    const keyword = s.imageKeyword || s.visualQuery;
-
-    let localMediaFile = resolvePublicAsset(s.mediaFile);
-    let resolvedImageUrl = s.imageUrl || '';
-    let resolvedVideoUrl = s.videoUrl || '';
-
-    if (localMediaFile) {
-      if (/\.(mp4|webm|mov)$/i.test(localMediaFile)) {
-        s.localVideoFile = localMediaFile;
-      } else {
-        s.localImageFile = localMediaFile;
-      }
-    } else if (!resolvedImageUrl && !resolvedVideoUrl && keyword) {
-      const media = await fetchPixabayMedia(keyword);
-      resolvedImageUrl = media.imageUrl;
-      resolvedVideoUrl = media.videoUrl;
-    }
-
+    const localMediaFile = resolvePublicAsset(s.mediaFile);
     const narrationText = (s.narration || s.subtitle || s.title || '').trim();
     let sceneAudioFilename = undefined;
     let audioDurSec = 0;
@@ -423,21 +373,19 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
     totalFrames += durationInFrames;
 
     console.log(
-      `Scene ${i + 1} [${s.layoutType || 'auto'}]: durasi=${sec.toFixed(2)}s (${durationInFrames} frames)`
+      `Scene ${i + 1} [${s.layoutType || 'process-flow'}]: durasi=${sec.toFixed(2)}s (${durationInFrames} frames)`
     );
 
     enrichedScenes.push({
       ...s,
       id: i + 1,
-      imageUrl: resolvedImageUrl || undefined,
-      videoUrl: resolvedVideoUrl || undefined,
+      mediaFile: localMediaFile || s.mediaFile,
       audioFile: sceneAudioFilename,
       durationInSeconds: Number(sec.toFixed(2)),
       durationInFrames,
     });
   }
 
-  // Penyesuaian halus total durasi agar sama persis dengan panjang audio kustom
   if (useCustomGlobalAudio) {
     const customSec = getAudioDurationSeconds(customAudioFullPath);
     if (customSec > 0) {
@@ -457,9 +405,8 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
 
   const finalProps = {
     title: scenario.title || 'Orion Motion Video',
-    accentColor: scenario.accentColor || '#38BDF8',
-    bgColor: scenario.bgColor || '#0A0F1C',
-    visualFocus: scenario.visualFocus || 'media-dominant',
+    theme: scenario.theme || 'auto',
+    accentColor: scenario.accentColor,
     audioFile: useCustomGlobalAudio ? customAudioFilename : undefined,
     bgmFile: soundAssets.bgmFile,
     sfxWhooshFile: soundAssets.sfxWhooshFile,
