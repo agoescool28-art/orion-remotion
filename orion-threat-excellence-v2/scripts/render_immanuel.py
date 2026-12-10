@@ -5,15 +5,18 @@ import os
 import re
 import shutil
 import subprocess
+import urllib.parse
 import urllib.request
 from playwright.async_api import async_playwright
 
-AUDIO_FILE = os.environ.get("AUDIO_FILE", "public/hukum_aqli.mp3")
-SCRIPT_FILE = os.environ.get("SCRIPT_FILE", "public/dars2.json")
+AUDIO_FILE = os.environ.get("AUDIO_FILE", "public/sirah_bab1.mp3")
+SCRIPT_FILE = os.environ.get("SCRIPT_FILE", "public/Naskah_Motion_Graphic_Sirah_Nabawiyah_Bab_1.md")
 BGM_FILE = os.environ.get("BGM_FILE", "public/bgm.mp3")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+PIXABAY_API_KEY = os.environ.get("PIXABAY_API_KEY", "")
 OUTPUT_MP4 = "output/reels_immanuel_pro.mp4"
 FRAME_DIR = "/tmp/frames_svg_reels"
+ASSET_DIR = "/tmp/bg_assets"
 FPS = 30
 
 def get_audio_duration(path):
@@ -24,91 +27,128 @@ def get_audio_duration(path):
     ]
     return float(subprocess.check_output(cmd).decode("utf-8").strip())
 
+def fetch_pixabay_image(query, idx):
+    """Mengunduh foto ilustrasi relevan dari Pixabay jika API Key tersedia."""
+    if not PIXABAY_API_KEY or not query:
+        return ""
+    try:
+        q = urllib.parse.quote(query)
+        url = f"https://pixabay.com/api/?key={PIXABAY_API_KEY}&q={q}&image_type=photo&orientation=vertical&per_page=3&safesearch=true"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            hits = data.get("hits", [])
+            if hits:
+                img_url = hits[0].get("largeImageURL") or hits[0].get("webformatURL")
+                local_path = os.path.join(ASSET_DIR, f"bg_{idx:02d}.jpg")
+                urllib.request.urlretrieve(img_url, local_path)
+                return f"file://{local_path}"
+    except Exception as e:
+        print(f"Lewati foto latar adegan {idx}: {e}")
+    return ""
+
 def fallback_parse_script(script_text, duration):
-    """Parser cerdas untuk file naskah .md/.txt jika tanpa JSON."""
+    """Parser cerdas tanpa API: mendeteksi tema & memecah naskah menjadi adegan dinamis."""
+    lower_txt = script_text.lower()
+    palette = "sirah_desert" if any(k in lower_txt for k in ("arab", "makkah", "sirah", "quraisy", "gurun")) else (
+        "industrial_tech" if any(k in lower_txt for k in ("mesin", "otomotif", "tps", "produksi", "listrik")) else "islamic_emerald"
+    )
     clean_text = re.sub(r"\*+", "", script_text)
-    scene_blocks = re.split(r"(?m)^##\s+", clean_text)
+    scene_blocks = re.split(r"(?m)^###?\s+", clean_text)
     parsed = []
     for blk in scene_blocks[1:]:
         lines = [ln.strip() for ln in blk.splitlines() if ln.strip()]
-        if not lines:
+        if not lines or lines[0].lower().startswith(("naskah voice", "daftar aset", "panduan", "rujukan", "a. arah")):
             continue
         header = re.sub(r"\(.*?\)", "", lines[0]).strip()
-        header = re.sub(r"^SCENE\s*\d+\s*:\s*", "", header, flags=re.IGNORECASE).strip()
-        bullets = []
-        for ln in lines[1:]:
-            if any(k in ln.lower() for k in ("visual:", "teks layar", "narasi (voice")):
-                continue
-            item = re.sub(r"^[#*\->\d.\s]+", "", ln).strip()
-            if len(item) > 4:
-                bullets.append(item)
+        header = re.sub(r"^(SCENE|ADEGAN)\s*\d+\s*[-—:]+\s*", "", header, flags=re.IGNORECASE).strip()
+        bullets = [
+            re.sub(r"^[#*\->\d.\s]+", "", ln).strip()
+            for ln in lines[1:]
+            if not any(k in ln.lower() for k in ("durasi:", "visual", "kinetic", "audio", "voice-over")) and len(ln.strip()) > 6
+        ]
         words = header.upper().split()
-        t1 = " ".join(words[:3])[:22] or "POIN MATERI"
-        t2 = " ".join(words[3:6])[:24] or "KAJIAN UTAMA"
+        t1 = " ".join(words[:3])[:22] or "POIN UTAMA"
+        t2 = " ".join(words[3:6])[:24] or "PENJELASAN"
         parsed.append((t1, t2, bullets[:4] or [header]))
 
     if not parsed:
-        parsed = [("KAJIAN UTAMA", "RINGKASAN MATERI", ["Simak penjelasan lengkap berikut ini."])]
+        parsed = [("RINGKASAN MATERI", "POIN PENTING", ["Simak penjelasan lengkap dalam video ini."])]
 
     step = duration / len(parsed)
+    layouts = ["hero_pills", "arabia_map", "genealogy_tree", "desert_diorama", "kaaba_build", "accordion", "split_cards"]
     scenes = []
     for i, (t1, t2, items) in enumerate(parsed):
         scenes.append({
             "start": round(i * step, 2),
-            "badge": f"{i+1} • BAGIAN {i+1}",
-            "bg_mode": "emerald" if i % 3 == 1 else "cream",
-            "layout": "hero_pills" if i == 0 else ("accordion" if len(items) >= 3 else "split_cards"),
+            "badge": f"{i+1:02d} • BAGIAN {i+1}",
+            "bg_mode": "dark" if i % 2 == 1 else "light",
+            "layout": layouts[i % len(layouts)],
+            "image_query": "arabian desert dunes" if palette == "sirah_desert" else "abstract geometric architecture",
             "title_1": t1,
             "title_2": t2,
-            "items": [
-                {"tag": f"POIN {j+1}", "title": it[:36], "body": it, "color": ["emerald", "coral", "gold"][j % 3]}
-                for j, it in enumerate(items)
-            ],
-            "captions": [{"at": round(i * step, 2), "text": items[0], "highlight": t1.split()[0]}]
+            "items": [{"tag": f"0{j+1}", "title": it[:34], "body": it, "color": ["primary", "accent", "gold"][j % 3]} for j, it in enumerate(items)],
+            "captions": [{"at": round(i * step, 2), "text": items[0][:90], "highlight": t1.split()[0]}]
         })
-    return {"scenes": scenes}
+    return {"palette": palette, "scenes": scenes}
 
 def generate_config_with_gemini(script_text, duration):
     if not GEMINI_API_KEY:
         return fallback_parse_script(script_text, duration)
 
-    prompt = f"""Ubah naskah video edukasi vertikal (durasi {duration:.2f} detik) berikut menjadi JSON motion graphic agresif bergaya kinetic typography & accordion cards.
+    prompt = f"""Anda adalah Sutradara Motion Graphic Generatif. Ubah naskah berdurasi {duration:.2f} detik berikut menjadi JSON visual yang 100% adaptif dengan tema ceritanya (jangan memakai ilustrasi yang tidak nyambung dengan cerita).
 Keluarkan HANYA JSON valid tanpa markdown.
-Gunakan variasi "layout": "hero_pills", "kitab", "lock_key", "arabic_card", "node_diagram", "split_cards", "accordion", "nested_circle", "vessels", "ibrahim_fire".
-Gunakan "bg_mode": "cream" atau "emerald". Pecah "captions" menjadi frasa pendek setiap 2.5 - 3.5 detik.
-Struktur JSON:
+
+Aturan Desain:
+1. "palette": pilih "sirah_desert" (sejarah/gurun/Arab), "islamic_emerald" (tauhid/fikih/Al-Qur'an), "industrial_tech" (otomotif/mesin/industri), atau "modern_editorial" (umum/sains).
+2. Buat 10-12 adegan sesuai alur naskah, "start" dari 0.0 hingga sebelum {duration - 4:.1f}.
+3. "layout": pilih yang paling menggambarkan adegan:
+   - "hero_pills": 3-4 poin pembuka/penutup
+   - "arabia_map": peta 5 wilayah (Hijaz, Tihamah, Yaman, Nejed, 'Arudh)
+   - "genealogy_tree": 3 cabang silsilah/kelompok (Ba'idah, 'Aribah, Musta'ribah)
+   - "desert_diorama": lembah Makkah, tenda, bukit pasir, & pancaran air Zamzam
+   - "kaaba_build": struktur Ka'bah & pelayanan (Siqayah, Rifadah, An-Nadwah)
+   - "accordion": kartu bertumpuk 3 poin dengan baris detail ("rows": [{{"k":"LABEL","v":"ISI"}}])
+   - "split_cards": 2 kartu perbandingan dengan sub-kartu mini
+   - "node_diagram": koneksi Titik A ke Titik B
+   - "lock_key": simbol pembuka / misi utama
+   - "kitab": kitab / dokumen rujukan
+4. "image_query": kata kunci bahasa Inggris 2-3 kata untuk foto latar Pixabay (misal: "arabian desert sand dunes", "ancient stone city", "water oasis spring", "gears engine").
+5. "captions": pecah narasi menjadi potongan pendek setiap 3-4 detik dengan "highlight" kata kunci dipisah tanda |.
+
+Format JSON:
 {{
+  "palette": "sirah_desert",
   "scenes": [
     {{
       "start": 0.0,
-      "badge": "1 • PEMBUKA",
-      "bg_mode": "cream",
+      "badge": "01 • PEMBUKA",
+      "bg_mode": "light",
       "layout": "hero_pills",
+      "image_query": "arabian desert dunes sunset",
       "title_1": "JUDUL UTAMA",
-      "title_2": "SUBJUDUL EMAS",
-      "items": [
-        {{"tag": "POIN 1", "title": "WAJIB", "body": "Penjelasan singkat", "color": "emerald"}}
-      ],
-      "captions": [
-        {{"at": 0.0, "text": "Kalimat narasi singkat di layar bawah", "highlight": "kata penting"}}
-      ]
+      "title_2": "SUBJUDUL",
+      "items": [{{"tag": "01", "title": "POIN", "body": "Keterangan singkat", "color": "primary"}}],
+      "captions": [{{"at": 0.0, "text": "Teks narasi pendek", "highlight": "narasi"}}]
     }}
   ]
 }}
+
 NASKAH:
 {script_text}
 """
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
     payload = json.dumps({
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3}
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.35}
     }).encode("utf-8")
     try:
         req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with urllib.request.urlopen(req, timeout=45) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             cfg = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
             if "scenes" in cfg and len(cfg["scenes"]) >= 2:
+                print(f"Gemini menyusun {len(cfg['scenes'])} adegan adaptif (tema: {cfg.get('palette')}).")
                 return cfg
     except Exception as e:
         print(f"Fallback parser aktif ({e})")
@@ -119,48 +159,38 @@ def build_html(cfg):
     html_lines = [
         '<!DOCTYPE html><html><head><meta charset="utf-8"><style>',
         '*{box-sizing:border-box;margin:0;padding:0;font-family:"DejaVu Sans",Arial,sans-serif}',
-        'body{width:1080px;height:1920px;overflow:hidden;position:relative}',
-        'body.cream{background:#FAF6EC;color:#0E4D3E}',
-        'body.emerald{background:#0E4D3E;color:#FAF6EC}',
-        '.pattern{position:absolute;inset:0;pointer-events:none;opacity:.24}',
-        '.stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:86px 56px 330px}',
-        '.top-pill{padding:14px 38px;border-radius:999px;font-size:29px;font-weight:900;letter-spacing:1.5px;margin-bottom:28px;box-shadow:0 10px 24px rgba(0,0,0,.15)}',
-        'body.cream .top-pill{background:#0E4D3E;color:#FAF6EC;border:3px solid #D4A437}',
-        'body.emerald .top-pill{background:#D4A437;color:#0E4D3E;border:3px solid #FAF6EC}',
-        '.t1{font-size:80px;font-weight:900;text-align:center;line-height:1.05;letter-spacing:-1px}',
-        '.t2{font-size:50px;font-weight:900;text-align:center;line-height:1.15;color:#D4A437;margin-top:8px;margin-bottom:28px}',
+        'body{width:1080px;height:1920px;overflow:hidden;position:relative;background:var(--bg);color:var(--fg)}',
+        '.bg-photo{position:absolute;inset:-40px;background-size:cover;background-position:center;opacity:.22;filter:sepia(.25) contrast(1.08);transition:opacity .3s}',
+        '.pattern{position:absolute;inset:0;pointer-events:none;opacity:.18}',
+        '.stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:84px 56px 330px;z-index:5}',
+        '.top-pill{padding:14px 38px;border-radius:999px;font-size:28px;font-weight:900;letter-spacing:1.5px;margin-bottom:26px;background:var(--primary);color:#FFF;border:3px solid var(--gold);box-shadow:0 10px 24px rgba(0,0,0,.18)}',
+        '.t1{font-size:78px;font-weight:900;text-align:center;line-height:1.06;letter-spacing:-1px}',
+        '.t2{font-size:46px;font-weight:900;text-align:center;line-height:1.15;color:var(--accent);margin-top:8px;margin-bottom:26px}',
         '.canvas{width:100%;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;position:relative}',
-        '.k-pill{width:760px;padding:24px 34px;border-radius:26px;font-size:42px;font-weight:900;text-align:center;box-shadow:0 14px 30px rgba(0,0,0,.18);letter-spacing:1px}',
-        '.bg-emerald{background:#0E4D3E;color:#FAF6EC;border:4px solid #D4A437}',
-        '.bg-coral{background:#D95338;color:#FFFFFF;border:4px solid #FDE68A}',
-        '.bg-gold{background:#D4A437;color:#0E4D3E;border:4px solid #0E4D3E}',
-        '.bg-red{background:#B91C1C;color:#FFFFFF;border:4px solid #FCA5A5}',
-        '.bg-cream-card{background:#FAF6EC;color:#0E4D3E;border:4px solid #D4A437}',
-        '.card-box{width:100%;border-radius:30px;padding:30px 34px;box-shadow:0 18px 40px rgba(0,0,0,.20)}',
-        '.mini-grid{display:flex;flex-direction:column;gap:14px;margin-top:18px}',
-        '.mini-chip{background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.32);border-radius:18px;padding:14px 20px;display:flex;align-items:center;gap:16px;font-size:31px;font-weight:800}',
-        '.acc-header{width:100%;padding:20px 28px;border-radius:22px;font-size:33px;font-weight:900;display:flex;align-items:center;gap:18px;box-shadow:0 8px 20px rgba(0,0,0,.14)}',
-        '.acc-icon{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;flex-shrink:0}',
-        '.acc-body{width:100%;flex:1;border-radius:28px;padding:30px 34px;display:flex;flex-direction:column;justify-content:flex-start;gap:18px;box-shadow:0 18px 38px rgba(0,0,0,.20);position:relative}',
-        '.tag-chip{display:inline-block;background:#D4A437;color:#0E4D3E;font-size:24px;font-weight:900;padding:7px 20px;border-radius:10px;letter-spacing:1px;margin-bottom:6px}',
-        '.bg-gold .tag-chip{background:#0E4D3E;color:#FAF6EC}',
-        '.item-text{font-size:34px;font-weight:700;line-height:1.35}',
-        '.stamp{position:absolute;right:34px;bottom:28px;border:6px solid #EF4444;color:#EF4444;background:rgba(255,255,255,.92);padding:10px 26px;border-radius:16px;font-size:40px;font-weight:900;letter-spacing:3px;box-shadow:0 10px 25px rgba(0,0,0,.28)}',
-        '.caption-dock{position:absolute;left:52px;right:52px;bottom:70px;background:#0E4D3E;border:4px solid #D4A437;border-radius:28px;padding:24px 32px;box-shadow:0 20px 45px rgba(0,0,0,.35);min-height:158px;display:flex;align-items:center;justify-content:center;text-align:center}',
-        '.cap-text{font-size:39px;font-weight:800;line-height:1.34;color:#FAF6EC}',
+        '.k-pill{width:780px;padding:24px 34px;border-radius:26px;font-size:40px;font-weight:900;text-align:center;box-shadow:0 14px 30px rgba(0,0,0,.20);letter-spacing:.8px}',
+        '.c-primary{background:var(--primary);color:#FFF;border:4px solid var(--gold)}',
+        '.c-accent{background:var(--accent);color:#FFF;border:4px solid #FDE68A}',
+        '.c-gold{background:var(--gold);color:#1E1B18;border:4px solid var(--primary)}',
+        '.c-red{background:#B91C1C;color:#FFF;border:4px solid #FCA5A5}',
+        '.card-box{width:100%;border-radius:30px;padding:30px 34px;box-shadow:0 18px 40px rgba(0,0,0,.22)}',
+        '.acc-header{width:100%;padding:20px 28px;border-radius:22px;font-size:32px;font-weight:900;display:flex;align-items:center;gap:18px;box-shadow:0 8px 20px rgba(0,0,0,.15)}',
+        '.acc-icon{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;flex-shrink:0}',
+        '.acc-body{width:100%;flex:1;border-radius:28px;padding:30px 34px;display:flex;flex-direction:column;justify-content:flex-start;gap:18px;box-shadow:0 18px 38px rgba(0,0,0,.22);position:relative}',
+        '.tag-chip{display:inline-block;background:var(--gold);color:#1E1B18;font-size:23px;font-weight:900;padding:6px 18px;border-radius:10px;letter-spacing:1px;margin-bottom:6px}',
+        '.item-text{font-size:33px;font-weight:700;line-height:1.35}',
+        '.stamp{position:absolute;right:32px;bottom:26px;border:6px solid #EF4444;color:#EF4444;background:rgba(255,255,255,.94);padding:8px 24px;border-radius:16px;font-size:38px;font-weight:900;letter-spacing:2px}',
+        '.caption-dock{position:absolute;left:52px;right:52px;bottom:68px;background:var(--dock);border:4px solid var(--gold);border-radius:28px;padding:24px 32px;box-shadow:0 20px 45px rgba(0,0,0,.38);min-height:158px;display:flex;align-items:center;justify-content:center;text-align:center;z-index:10}',
+        '.cap-text{font-size:38px;font-weight:800;line-height:1.34;color:#FAF6EC}',
         '.hl-gold{color:#FACC15}',
-        '.hl-coral{color:#FB7185}',
-        '.shutter{position:absolute;inset:0;background:#D4A437;pointer-events:none;z-index:20;transform:translateY(-100%)}',
-        '.pbar{position:absolute;left:0;bottom:0;height:14px;background:linear-gradient(90deg,#D4A437,#FACC15);z-index:30}',
-        '</style></head><body class="cream">',
+        '.hl-coral{color:#FB923C}',
+        '.pbar{position:absolute;left:0;bottom:0;height:14px;background:linear-gradient(90deg,var(--gold),#FACC15);z-index:30}',
+        '</style></head><body>',
+        '<div id="bgphoto" class="bg-photo"></div>',
         '<svg id="pat" class="pattern" width="1080" height="1920"><defs>',
-        '<pattern id="islamic" width="120" height="120" patternUnits="userSpaceOnUse">',
+        '<pattern id="geo" width="120" height="120" patternUnits="userSpaceOnUse">',
         '<g fill="none" stroke="#D4A437" stroke-width="2">',
-        '<rect x="18" y="18" width="84" height="84"/>',
-        '<rect x="18" y="18" width="84" height="84" transform="rotate(45 60 60)"/>',
-        '<circle cx="60" cy="60" r="18"/>',
-        '</g></pattern></defs><rect width="1080" height="1920" fill="url(#islamic)"/></svg>',
-        '<div id="shutter" class="shutter"></div>',
+        '<rect x="18" y="18" width="84" height="84"/><rect x="18" y="18" width="84" height="84" transform="rotate(45 60 60)"/>',
+        '</g></pattern></defs><rect width="1080" height="1920" fill="url(#geo)"/></svg>',
         '<div class="stage">',
         '<div id="badge" class="top-pill"></div>',
         '<div id="t1" class="t1"></div>',
@@ -171,28 +201,22 @@ def build_html(cfg):
         '<div id="pbar" class="pbar" style="width:0%"></div>',
         '<script>',
         f'const CFG = {cfg_json};',
-        'function spring(x) {',
-        '  if (x <= 0) return 0; if (x >= 1) return 1;',
-        '  const c1 = 1.70158, c3 = c1 + 1;',
-        '  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);',
-        '}',
+        'const PALETTES = {',
+        '  sirah_desert:    { lightBg:"#FBF5E8", lightFg:"#3B2314", darkBg:"#2C1810", darkFg:"#FDF6E9", primary:"#7C3A1D", accent:"#D97706", gold:"#EAB308", dock:"#2C1810" },',
+        '  islamic_emerald: { lightBg:"#FAF6EC", lightFg:"#0E4D3E", darkBg:"#0E4D3E", darkFg:"#FAF6EC", primary:"#0E4D3E", accent:"#D95338", gold:"#D4A437", dock:"#0E4D3E" },',
+        '  industrial_tech: { lightBg:"#F1F5F9", lightFg:"#0F172A", darkBg:"#0F172A", darkFg:"#F8FAFC", primary:"#1E3A8A", accent:"#EA580C", gold:"#F59E0B", dock:"#0F172A" },',
+        '  modern_editorial:{ lightBg:"#FAF8F5", lightFg:"#1E293B", darkBg:"#1E293B", darkFg:"#F8FAFC", primary:"#0F766E", accent:"#E11D48", gold:"#F59E0B", dock:"#1E293B" }',
+        '};',
+        'function spring(x) { if (x<=0) return 0; if (x>=1) return 1; const c1=1.70158, c3=c1+1; return 1 + c3*Math.pow(x-1,3) + c1*Math.pow(x-1,2); }',
         'function formatCaption(text, hl) {',
-        '  if (!text) return "";',
-        '  if (!hl) return text;',
-        '  const parts = hl.split("|").map(s => s.trim()).filter(Boolean);',
+        '  if (!text) return ""; if (!hl) return text;',
         '  let out = text;',
-        '  parts.forEach((p, idx) => {',
+        '  hl.split("|").map(s=>s.trim()).filter(Boolean).forEach((p, idx) => {',
         '    const cls = idx % 2 === 0 ? "hl-gold" : "hl-coral";',
         '    const esc = p.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");',
         '    out = out.replace(new RegExp("(" + esc + ")", "gi"), \'<span class="\' + cls + \'">$1</span>\');',
         '  });',
         '  return out;',
-        '}',
-        'function miniSvg(icon) {',
-        '  if (icon === "fire") return \'<svg width="42" height="42" viewBox="0 0 40 40"><path d="M20 4 C26 13,32 18,30 27 C28 34,12 34,10 27 C8 20,14 15,16 12 C16 17,20 18,20 4 Z" fill="#FACC15"/></svg>\';',
-        '  if (icon === "mosque") return \'<svg width="42" height="42" viewBox="0 0 40 40"><path d="M10 22 C10 13,30 13,30 22 Z" fill="#FDE68A"/><rect x="8" y="22" width="24" height="12" rx="2" fill="#FAF6EC"/></svg>\';',
-        '  if (icon === "ban") return \'<svg width="42" height="42" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="#FDE68A" stroke-width="4"/><line x1="10" y1="10" x2="30" y2="30" stroke="#FDE68A" stroke-width="4"/></svg>\';',
-        '  return \'<svg width="42" height="42" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#FACC15"/></svg>\';',
         '}',
         'function setFrame(t, duration) {',
         '  document.getElementById("pbar").style.width = Math.min(100, (t / duration) * 100) + "%";',
@@ -200,126 +224,107 @@ def build_html(cfg):
         '  let sIdx = 0;',
         '  for (let i = 0; i < scenes.length; i++) { if (t >= scenes[i].start) sIdx = i; }',
         '  const sc = scenes[sIdx] || {};',
-        '  const prevSc = sIdx > 0 ? scenes[sIdx - 1] : null;',
         '  const nextStart = (sIdx + 1 < scenes.length) ? scenes[sIdx + 1].start : duration;',
         '  const sceneDur = Math.max(1, nextStart - sc.start);',
         '  const st = Math.max(0, t - sc.start);',
-        '  const shutterEl = document.getElementById("shutter");',
-        '  if (prevSc && prevSc.bg_mode !== sc.bg_mode && st < 0.36) {',
-        '    const prog = st / 0.36;',
-        '    const yPct = prog < 0.5 ? (-100 + prog * 200) : ((prog - 0.5) * 200);',
-        '    shutterEl.style.transform = "translateY(" + yPct + "%)";',
-        '  } else {',
-        '    shutterEl.style.transform = "translateY(-100%)";',
-        '  }',
-        '  document.body.className = sc.bg_mode || "cream";',
+        '  const pal = PALETTES[CFG.palette] || PALETTES.sirah_desert;',
+        '  const isDark = sc.bg_mode === "dark" || sc.bg_mode === "emerald";',
+        '  const r = document.documentElement.style;',
+        '  r.setProperty("--bg", isDark ? pal.darkBg : pal.lightBg);',
+        '  r.setProperty("--fg", isDark ? pal.darkFg : pal.lightFg);',
+        '  r.setProperty("--primary", pal.primary);',
+        '  r.setProperty("--accent", pal.accent);',
+        '  r.setProperty("--gold", pal.gold);',
+        '  r.setProperty("--dock", pal.dock);',
+        '  const bgEl = document.getElementById("bgphoto");',
+        '  if (sc.bg_image) {',
+        '    bgEl.style.backgroundImage = "url(\'" + sc.bg_image + "\')";',
+        '    const zoom = 1 + Math.min(0.14, (st / sceneDur) * 0.14);',
+        '    bgEl.style.transform = "scale(" + zoom + ")";',
+        '    bgEl.style.opacity = isDark ? "0.26" : "0.18";',
+        '  } else { bgEl.style.backgroundImage = "none"; }',
         '  const shift = (t * 14) % 120;',
-        '  document.getElementById("pat").style.transform = "translate(" + (-shift * 0.4) + "px," + (-shift * 0.4) + "px)";',
-        '  const badge = document.getElementById("badge");',
-        '  const t1 = document.getElementById("t1");',
-        '  const t2 = document.getElementById("t2");',
-        '  const canvas = document.getElementById("canvas");',
+        '  document.getElementById("pat").style.transform = "translate(" + (-shift*0.4) + "px," + (-shift*0.4) + "px)";',
         '  const bPop = spring(st / 0.28);',
-        '  badge.style.transform = "scale(" + (0.6 + 0.4 * bPop) + ")";',
+        '  const badge = document.getElementById("badge");',
+        '  badge.style.transform = "scale(" + (0.65 + 0.35 * bPop) + ")";',
         '  badge.textContent = sc.badge || "";',
         '  const tPop = spring((st - 0.06) / 0.30);',
-        '  t1.style.transform = "translateY(" + ((1 - tPop) * 32) + "px) scale(" + (0.88 + 0.12 * tPop) + ")";',
-        '  t1.style.opacity = Math.min(1, st / 0.18);',
+        '  const t1 = document.getElementById("t1"), t2 = document.getElementById("t2");',
+        '  t1.style.transform = "translateY(" + ((1 - tPop) * 30) + "px)";',
         '  t1.textContent = sc.title_1 || "";',
         '  t2.textContent = sc.title_2 || "";',
-        '  t2.style.display = sc.title_2 ? "block" : "none";',
         '  const items = sc.items || [];',
         '  const layout = sc.layout || "hero_pills";',
         '  let html = "";',
         '  if (layout === "hero_pills") {',
         '    items.forEach((it, i) => {',
-        '      const delay = 0.25 + i * 0.40;',
+        '      const delay = 0.25 + i * 0.38;',
         '      const p = spring((st - delay) / 0.34);',
         '      const op = st >= delay ? 1 : 0;',
-        '      const col = it.color === "coral" ? "bg-coral" : (it.color === "gold" ? "bg-gold" : "bg-emerald");',
+        '      const col = (it.color === "accent" || it.color === "coral") ? "c-accent" : (it.color === "gold" ? "c-gold" : "c-primary");',
         '      const dir = i % 2 === 0 ? -95 : 95;',
-        '      html += \'<div class="k-pill \' + col + \'" style="opacity:\' + op + \';transform:translateX(\' + ((1 - p) * dir) + \'px) scale(\' + (0.75 + 0.25 * p) + \')">\' + (it.title || "") + \'</div>\';',
+        '      html += \'<div class="k-pill \' + col + \'" style="opacity:\' + op + \';transform:translateX(\' + ((1 - p) * dir) + \'px) scale(\' + (0.78 + 0.22 * p) + \')">\' + (it.title || "") + \'</div>\';',
         '    });',
+        '  } else if (layout === "arabia_map") {',
+        '    const regions = [',
+        '      {name:"HIJAZ", x:185, y:215, r:46, col:"#D97706"},',
+        '      {name:"TIHAMAH", x:155, y:325, r:38, col:"#0284C7"},',
+        '      {name:"YAMAN (SUBUR)", x:265, y:415, r:56, col:"#10B981"},',
+        '      {name:"NEJED", x:325, y:210, r:52, col:"#B45309"},',
+        '      {name:"\'ARUDH", x:445, y:265, r:44, col:"#7C3A1D"}',
+        '    ];',
+        '    html += \'<svg width="680" height="520" viewBox="0 0 640 500"><path d="M120 75 L255 65 L390 125 L545 215 L525 320 L375 455 L215 460 L135 315 L95 165 Z" fill="rgba(217,119,6,0.22)" stroke="#D4A437" stroke-width="8" stroke-linejoin="round"/>\';',
+        '    regions.forEach((rg, idx) => {',
+        '      const rp = spring((st - idx * 0.45) / 0.35);',
+        '      if (st >= idx * 0.45) {',
+        '        html += \'<g transform="translate(\' + rg.x + \',\' + rg.y + \') scale(\' + rp + \')"><circle r="\' + rg.r + \'" fill="\' + rg.col + \'" opacity="0.9"/><text y="8" text-anchor="middle" font-size="20" font-weight="900" fill="#FFF">\' + rg.name + \'</text></g>\';',
+        '      }',
+        '    });',
+        '    html += \'</svg><div style="font-size:33px;font-weight:800;text-align:center">\' + (items[0] ? items[0].body : "") + \'</div>\';',
+        '  } else if (layout === "genealogy_tree") {',
+        '    const branches = items.length ? items : [{title:"ARAB BA\'IDAH",body:"Terdahulu"},{title:"ARAB \'ARIBAH",body:"Qahthaniyah"},{title:"ARAB MUSTA\'RIBAH",body:"Nasab Nabi ﷺ"}];',
+        '    html += \'<svg width="760" height="210" viewBox="0 0 760 210"><circle cx="380" cy="36" r="24" fill="#D4A437"/><path d="M380 60 L140 175 M380 60 L380 175 M380 60 L620 175" stroke="#D4A437" stroke-width="8" stroke-linecap="round"/></svg>\';',
+        '    branches.slice(0,3).forEach((br, idx) => {',
+        '      const bp = spring((st - idx * 0.55) / 0.35);',
+        '      if (st >= idx * 0.55) {',
+        '        const cls = idx === 2 ? "c-gold" : (idx === 1 ? "c-primary" : "c-accent");',
+        '        html += \'<div class="card-box \' + cls + \'" style="padding:22px 28px;transform:scale(\' + (0.8 + 0.2 * bp) + \')"><div style="font-size:34px;font-weight:900">\' + br.title + \'</div><div style="font-size:28px;font-weight:700;margin-top:6px">\' + (br.body || "") + \'</div></div>\';',
+        '      }',
+        '    });',
+        '  } else if (layout === "desert_diorama") {',
+        '    const waterH = Math.min(135, Math.max(0, (st - 0.8) * 95));',
+        '    const wave = Math.sin(t * 8) * 8;',
+        '    const lbl = items[0] ? items[0].title : "LEMBAH MAKKAH & ZAMZAM";',
+        '    const sub = items[0] ? items[0].body : "";',
+        '    html += \'<svg width="680" height="430" viewBox="0 0 680 430"><polygon points="40,340 190,140 340,340" fill="#92400E"/><polygon points="310,340 480,120 640,340" fill="#78350F"/><path d="M20 340 Q220 300 420 340 T660 335 L660 400 L20 400 Z" fill="#D97706"/><path d="M340 335 Q\' + (310+wave) + \' \' + (335-waterH) + \' 275 \' + (345-waterH*0.7) + \' M340 335 Q\' + (370-wave) + \' \' + (335-waterH) + \' 405 \' + (345-waterH*0.7) + \'" stroke="#38BDF8" stroke-width="14" fill="none" stroke-linecap="round"/><ellipse cx="340" cy="345" rx="\' + (40 + waterH*0.7) + \'" ry="22" fill="#0EA5E9" opacity="0.85"/><text x="340" y="65" text-anchor="middle" font-size="32" font-weight="900" fill="#D4A437">\' + lbl + \'</text></svg><div style="font-size:34px;font-weight:800;text-align:center;line-height:1.35">\' + sub + \'</div>\';',
+        '  } else if (layout === "kaaba_build") {',
+        '    const rise = spring(st / 0.45);',
+        '    const lbl = items[0] ? items[0].title : "AL-BAIT AL-HARAM";',
+        '    const sub = items[0] ? items[0].body : "";',
+        '    html += \'<div style="transform:scale(\' + (0.75 + 0.25 * rise) + \');text-align:center"><svg width="620" height="420" viewBox="0 0 620 420"><rect x="175" y="75" width="270" height="270" rx="12" fill="#18181B" stroke="#D4A437" stroke-width="8"/><rect x="175" y="135" width="270" height="34" fill="#EAB308"/><rect x="330" y="210" width="54" height="95" rx="4" fill="#D97706" stroke="#FDE047" stroke-width="4"/><text x="310" y="395" text-anchor="middle" font-size="32" font-weight="900" fill="#D4A437">\' + lbl + \'</text></svg><div style="font-size:34px;font-weight:800;margin-top:12px;line-height:1.35">\' + sub + \'</div></div>\';',
         '  } else if (layout === "kitab") {',
         '    const p = spring(st / 0.4);',
-        '    const ar = items[0] ? items[0].title : "تَعْرِيفُ الحُكْمِ";',
+        '    const ar = items[0] ? items[0].title : "KITAB RUJUKAN";',
         '    const sub = items[0] ? items[0].body : "";',
-        '    html += \'<div style="transform:scale(\' + (0.7 + 0.3 * p) + \');text-align:center"><svg width="640" height="360" viewBox="0 0 640 360"><rect x="40" y="25" width="275" height="300" rx="18" fill="#FAF6EC" stroke="#D4A437" stroke-width="10"/><rect x="325" y="25" width="275" height="300" rx="18" fill="#FFFDF7" stroke="#D4A437" stroke-width="10"/><line x1="320" y1="20" x2="320" y2="335" stroke="#0E4D3E" stroke-width="8"/><text x="462" y="130" text-anchor="middle" font-size="38" font-weight="900" fill="#0E4D3E">\' + ar + \'</text><line x1="85" y1="105" x2="265" y2="105" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round"/><line x1="85" y1="155" x2="265" y2="155" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round"/><line x1="85" y1="205" x2="220" y2="205" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round"/><line x1="370" y1="190" x2="555" y2="190" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round"/><line x1="370" y1="240" x2="510" y2="240" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round"/></svg><div style="font-size:35px;font-weight:800;margin-top:20px;line-height:1.35">\' + sub + \'</div></div>\';',
+        '    html += \'<div style="transform:scale(\' + (0.75 + 0.25 * p) + \');text-align:center"><svg width="640" height="350" viewBox="0 0 640 350"><rect x="40" y="25" width="275" height="295" rx="18" fill="#FAF6EC" stroke="#D4A437" stroke-width="10"/><rect x="325" y="25" width="275" height="295" rx="18" fill="#FFFDF7" stroke="#D4A437" stroke-width="10"/><line x1="320" y1="20" x2="320" y2="330" stroke="#3B2314" stroke-width="8"/><text x="462" y="130" text-anchor="middle" font-size="34" font-weight="900" fill="#3B2314">\' + ar + \'</text><line x1="85" y1="110" x2="265" y2="110" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round"/><line x1="85" y1="160" x2="265" y2="160" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round"/><line x1="370" y1="190" x2="555" y2="190" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round"/></svg><div style="font-size:34px;font-weight:800;margin-top:18px;line-height:1.35">\' + sub + \'</div></div>\';',
         '  } else if (layout === "lock_key") {',
         '    const p = spring(st / 0.38);',
-        '    const unlock = Math.min(1, Math.max(0, (st - 0.8) / 0.6));',
-        '    const shackleY = -36 * unlock;',
-        '    const keyX = -150 + 135 * unlock;',
-        '    const lbl = items[0] ? items[0].title : "ILMU TAUHID";',
+        '    const unlock = Math.min(1, Math.max(0, (st - 0.7) / 0.6));',
+        '    const lbl = items[0] ? items[0].title : "INTI RISALAH";',
         '    const sub = items[0] ? items[0].body : "";',
-        '    html += \'<div style="transform:scale(\' + (0.72 + 0.28 * p) + \');text-align:center"><svg width="680" height="440" viewBox="0 0 680 440"><path d="M265 185 V125 C265 75,415 75,415 125 V185" fill="none" stroke="#D4A437" stroke-width="24" stroke-linecap="round" transform="translate(0,\' + shackleY + \')"/><rect x="220" y="180" width="240" height="200" rx="34" fill="#0E4D3E" stroke="#D4A437" stroke-width="12"/><circle cx="340" cy="260" r="24" fill="#D4A437"/><polygon points="328,272 352,272 360,325 320,325" fill="#D4A437"/><text x="340" y="360" text-anchor="middle" font-size="26" font-weight="900" fill="#FAF6EC">\' + lbl + \'</text><g transform="translate(\' + keyX + \',260)"><circle cx="95" cy="0" r="34" fill="none" stroke="#FACC15" stroke-width="14"/><rect x="128" y="-8" width="95" height="16" rx="6" fill="#FACC15"/><rect x="185" y="8" width="14" height="22" fill="#FACC15"/><rect x="208" y="8" width="14" height="28" fill="#FACC15"/></g></svg><div style="font-size:35px;font-weight:800;margin-top:14px;line-height:1.35">\' + sub + \'</div></div>\';',
-        '  } else if (layout === "arabic_card") {',
-        '    const ar = items[0] ? items[0].title : "";',
-        '    const tr = items[0] ? items[0].body : "";',
-        '    const p1 = spring((st - 0.2) / 0.35);',
-        '    const p2 = spring((st - 1.2) / 0.38);',
-        '    html += \'<div style="font-size:54px;font-weight:900;color:#FDE68A;text-align:center;line-height:1.5;margin-bottom:24px;transform:scale(\' + (0.8 + 0.2 * p1) + \')">\' + ar + \'</div>\';',
-        '    if (st >= 1.2) {',
-        '      html += \'<div class="card-box bg-cream-card" style="transform:translateY(\' + ((1 - p2) * 60) + \'px)"><div class="tag-chip">TERJEMAH</div><div class="item-text">\' + tr + \'</div></div>\';',
-        '    }',
+        '    html += \'<div style="transform:scale(\' + (0.75 + 0.25 * p) + \');text-align:center"><svg width="660" height="420" viewBox="0 0 680 440"><path d="M265 185 V125 C265 75,415 75,415 125 V185" fill="none" stroke="#D4A437" stroke-width="24" stroke-linecap="round" transform="translate(0,\' + (-36*unlock) + \')"/><rect x="220" y="180" width="240" height="200" rx="34" fill="#7C3A1D" stroke="#D4A437" stroke-width="12"/><circle cx="340" cy="260" r="24" fill="#D4A437"/><polygon points="328,272 352,272 360,325 320,325" fill="#D4A437"/><text x="340" y="360" text-anchor="middle" font-size="25" font-weight="900" fill="#FAF6EC">\' + lbl + \'</text></svg><div style="font-size:34px;font-weight:800;margin-top:14px;line-height:1.35">\' + sub + \'</div></div>\';',
         '  } else if (layout === "node_diagram") {',
         '    const lineW = Math.min(220, Math.max(0, (st - 0.35) * 280));',
-        '    const p = spring(st / 0.35);',
         '    const sub = items[0] ? items[0].body : "";',
-        '    html += \'<div style="transform:scale(\' + (0.75 + 0.25 * p) + \');text-align:center"><svg width="600" height="490" viewBox="0 0 600 490"><circle cx="300" cy="245" r="220" fill="#FFFDF5" stroke="#D4A437" stroke-width="10"/><text x="300" y="125" text-anchor="middle" font-size="33" font-weight="800" fill="#D4A437">\' + (items[0] ? items[0].title : "PIKIRAN KITA") + \'</text><line x1="190" y1="260" x2="\' + (190 + lineW) + \'" y2="260" stroke="#D95338" stroke-width="14" stroke-linecap="round"/><circle cx="190" cy="260" r="54" fill="#0E4D3E"/><text x="190" y="278" text-anchor="middle" font-size="50" font-weight="900" fill="#FFF">A</text><circle cx="410" cy="260" r="54" fill="#D4A437"/><text x="410" y="278" text-anchor="middle" font-size="50" font-weight="900" fill="#0E4D3E">B</text></svg><div style="font-size:35px;font-weight:800;margin-top:14px">\' + sub + \'</div></div>\';',
-        '  } else if (layout === "nested_circle") {',
-        '    const p1 = spring(st / 0.35);',
-        '    const p2 = spring((st - 1.1) / 0.38);',
-        '    const outerT = items[0] ? items[0].title : "HUKUM";',
-        '    const outerB = items[0] ? items[0].body : "";',
-        '    const innerT = items[1] ? items[1].title : "Hukum Fikih";',
-        '    html += \'<div style="width:650px;height:650px;border-radius:50%;background:radial-gradient(circle,#FFFDF7 55%,#F3E6C0 100%);border:10px solid #D4A437;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:90px;text-align:center;box-shadow:0 20px 45px rgba(0,0,0,.15);transform:scale(\' + (0.7 + 0.3 * p1) + \')"><div style="font-size:54px;font-weight:900;color:#0E4D3E">\' + outerT + \'</div><div style="font-size:33px;font-weight:700;color:#0E4D3E;max-width:470px;margin:16px 0 26px">\' + outerB + \'</div>\';',
-        '    if (st >= 1.1) {',
-        '      html += \'<div style="width:245px;height:245px;border-radius:50%;background:#D95338;color:#FFF;display:flex;align-items:center;justify-content:center;padding:24px;font-size:31px;font-weight:900;line-height:1.25;box-shadow:0 12px 26px rgba(217,83,56,.4);transform:scale(\' + p2 + \')">\' + innerT + \'</div>\';',
-        '    }',
-        '    html += \'</div>\';',
-        '  } else if (layout === "vessels") {',
-        '    const shake = Math.sin(t * 22) * 5;',
-        '    const warnP = spring((st - 1.4) / 0.35);',
-        '    const warnMsg = items[0] ? items[0].body : "Jangan mencampuradukkan ketiga hukum!";',
-        '    html += \'<svg width="780" height="390" viewBox="0 0 780 390">\';',
-        '    const vData = [{x:70,lbl:"SYAR\'I",col:"#10B981"},{x:310,lbl:"\'ADI",col:"#F59E0B"},{x:550,lbl:"\'AQLI",col:"#38BDF8"}];',
-        '    vData.forEach((v, idx) => {',
-        '      const vp = spring((st - idx * 0.25) / 0.35);',
-        '      html += \'<g transform="translate(0,\' + ((1 - vp) * 40) + \')"><rect x="\' + v.x + \'" y="45" width="160" height="255" rx="22" fill="rgba(255,255,255,0.12)" stroke="#D4A437" stroke-width="6"/><rect x="\' + (v.x+10) + \'" y="135" width="140" height="155" rx="14" fill="\' + v.col + \'" opacity="0.88"/><text x="\' + (v.x+80) + \'" y="348" text-anchor="middle" font-size="30" font-weight="900" fill="#FAF6EC">\' + v.lbl + \'</text></g>\';',
-        '    });',
-        '    html += \'<line x1="270" y1="35" x2="270" y2="315" stroke="#EF4444" stroke-width="6" stroke-dasharray="12 10"/><line x1="510" y1="35" x2="510" y2="315" stroke="#EF4444" stroke-width="6" stroke-dasharray="12 10"/></svg>\';',
-        '    if (st >= 1.4) {',
-        '      html += \'<div class="card-box bg-red" style="transform:translateX(\' + shake + \'px) scale(\' + warnP + \')"><div style="font-size:36px;font-weight:900;margin-bottom:8px">⚠️ DILARANG SALAH KAMAR!</div><div class="item-text">\' + warnMsg + \'</div></div>\';',
-        '    }',
-        '  } else if (layout === "ibrahim_fire") {',
-        '    const cool = Math.min(1, Math.max(0, (st - 2.2) / 1.4));',
-        '    const outerCol = cool > 0.5 ? "#0EA5E9" : "#F97316";',
-        '    const innerCol = cool > 0.5 ? "#6EE7B7" : "#FACC15";',
-        '    const statusTxt = cool > 0.5 ? "BARDAN WA SALĀMAN (DINGIN & SELAMAT)" : "KOBARAN API RAJA NAMRUD";',
-        '    const flicker = 1 + 0.05 * Math.sin(t * 14);',
-        '    const sub = items[0] ? items[0].body : "";',
-        '    html += \'<div style="text-align:center"><svg width="640" height="430" viewBox="0 0 640 430"><circle cx="320" cy="210" r="185" fill="rgba(255,255,255,0.08)" stroke="#D4A437" stroke-width="6"/><g transform="translate(320,235) scale(\' + flicker + \') translate(-320,-235)"><path d="M320 65 C395 155,445 205,425 290 C405 355,235 355,215 290 C195 215,255 165,275 135 C275 180,310 190,320 65 Z" fill="\' + outerCol + \'"/><path d="M320 145 C365 205,390 235,378 288 C366 330,274 330,262 288 C250 240,285 210,320 145 Z" fill="\' + innerCol + \'"/></g><text x="320" y="395" text-anchor="middle" font-size="27" font-weight="900" fill="#FDE68A">\' + statusTxt + \'</text></svg><div style="font-size:34px;font-weight:800;margin-top:14px;line-height:1.35">\' + sub + \'</div></div>\';',
+        '    html += \'<div style="text-align:center"><svg width="600" height="460" viewBox="0 0 600 460"><circle cx="300" cy="230" r="205" fill="#FFFDF5" stroke="#D4A437" stroke-width="10"/><text x="300" y="115" text-anchor="middle" font-size="31" font-weight="800" fill="#D97706">\' + (items[0] ? items[0].title : "JALUR UTAMA") + \'</text><line x1="190" y1="245" x2="\' + (190+lineW) + \'" y2="245" stroke="#D95338" stroke-width="14" stroke-linecap="round"/><circle cx="190" cy="245" r="52" fill="#7C3A1D"/><text x="190" y="263" text-anchor="middle" font-size="46" font-weight="900" fill="#FFF">A</text><circle cx="410" cy="245" r="52" fill="#D4A437"/><text x="410" y="263" text-anchor="middle" font-size="46" font-weight="900" fill="#1E1B18">B</text></svg><div style="font-size:34px;font-weight:800;margin-top:12px">\' + sub + \'</div></div>\';',
         '  } else if (layout === "split_cards") {',
         '    items.forEach((it, i) => {',
-        '      const delay = i * 1.2;',
+        '      const delay = i * 1.1;',
         '      if (st < delay) return;',
-        '      const localT = st - delay;',
-        '      const p = spring(localT / 0.35);',
-        '      const bg = it.color === "coral" ? "bg-coral" : (it.color === "gold" ? "bg-gold" : (it.color === "red" ? "bg-red" : "bg-emerald"));',
-        '      html += \'<div class="card-box \' + bg + \'" style="transform:translateX(\' + ((1 - p) * (i % 2 === 0 ? -120 : 120)) + \'px) scale(\' + (0.85 + 0.15 * p) + \')"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="font-size:42px;font-weight:900">\' + (it.title || "") + \'</span><span style="font-size:50px;font-weight:900;color:#FACC15">\' + (it.tag || "") + \'</span></div><div class="item-text">\' + (it.body || "") + \'</div>\';',
-        '      if (it.sub_cards && it.sub_cards.length) {',
-        '        html += \'<div class="mini-grid">\';',
-        '        it.sub_cards.forEach((scItem, mIdx) => {',
-        '          const mDelay = 0.45 + mIdx * 0.7;',
-        '          if (localT >= mDelay) {',
-        '            const mp = spring((localT - mDelay) / 0.3);',
-        '            html += \'<div class="mini-chip" style="transform:scale(\' + (0.8 + 0.2 * mp) + \')">\' + miniSvg(scItem.icon) + \'<span>\' + scItem.text + \'</span></div>\';',
-        '          }',
-        '        });',
-        '        html += \'</div>\';',
-        '      }',
-        '      html += \'</div>\';',
+        '      const p = spring((st - delay) / 0.35);',
+        '      const bg = (it.color === "accent" || it.color === "coral") ? "c-accent" : (it.color === "gold" ? "c-gold" : (it.color === "red" ? "c-red" : "c-primary"));',
+        '      html += \'<div class="card-box \' + bg + \'" style="transform:translateX(\' + ((1 - p) * (i % 2 === 0 ? -110 : 110)) + \'px) scale(\' + (0.85 + 0.15 * p) + \')"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="font-size:40px;font-weight:900">\' + (it.title || "") + \'</span><span style="font-size:46px;font-weight:900">\' + (it.tag || "") + \'</span></div><div class="item-text">\' + (it.body || "") + \'</div></div>\';',
         '    });',
         '  } else if (layout === "accordion") {',
         '    const count = Math.max(1, items.length);',
@@ -327,30 +332,30 @@ def build_html(cfg):
         '    const activeIdx = Math.min(count - 1, Math.floor(st / perCard));',
         '    const localT = st - activeIdx * perCard;',
         '    items.forEach((it, i) => {',
-        '      const bg = it.color === "coral" ? "bg-coral" : (it.color === "gold" ? "bg-gold" : "bg-emerald");',
+        '      const bg = (it.color === "accent" || it.color === "coral") ? "c-accent" : (it.color === "gold" ? "c-gold" : "c-primary");',
         '      const badgeSym = it.symbol || it.tag || ("0" + (i + 1));',
         '      if (i < activeIdx) {',
         '        html += \'<div class="acc-header \' + bg + \'"><div class="acc-icon">\' + badgeSym + \'</div><span>\' + (it.title || "") + \'</span></div>\';',
         '      } else if (i === activeIdx) {',
         '        const p = spring(localT / 0.35);',
         '        const rows = it.rows || [{k: "KETERANGAN", v: it.body || ""}];',
-        '        html += \'<div class="acc-body \' + bg + \'" style="transform:translateY(\' + ((1 - p) * 55) + \'px)"><div style="display:flex;align-items:center;gap:16px;font-size:38px;font-weight:900;border-bottom:2px solid rgba(255,255,255,.28);padding-bottom:14px"><div class="acc-icon">\' + badgeSym + \'</div><span>\' + (it.title || "") + \'</span></div>\';',
+        '        html += \'<div class="acc-body \' + bg + \'" style="transform:translateY(\' + ((1 - p) * 50) + \'px)"><div style="display:flex;align-items:center;gap:16px;font-size:36px;font-weight:900;border-bottom:2px solid rgba(255,255,255,.28);padding-bottom:14px"><div class="acc-icon">\' + badgeSym + \'</div><span>\' + (it.title || "") + \'</span></div>\';',
         '        rows.forEach((r, rIdx) => {',
         '          const rDelay = rIdx * (perCard * 0.24);',
         '          if (localT >= rDelay) {',
         '            const rp = spring((localT - rDelay) / 0.3);',
-        '            html += \'<div style="transform:translateX(\' + ((1 - rp) * 40) + \'px);opacity:\' + Math.min(1, rp) + \'"><div class="tag-chip">\' + r.k + \'</div><div class="item-text">\' + r.v + \'</div></div>\';',
+        '            html += \'<div style="transform:translateX(\' + ((1 - rp) * 36) + \'px);opacity:\' + Math.min(1, rp) + \'"><div class="tag-chip">\' + r.k + \'</div><div class="item-text">\' + r.v + \'</div></div>\';',
         '          }',
         '        });',
-        '        if (it.stamp && localT >= perCard * 0.68) {',
-        '          const sp = spring((localT - perCard * 0.68) / 0.25);',
-        '          html += \'<div class="stamp" style="transform:rotate(-11deg) scale(\' + (1.5 - 0.5 * sp) + \')">\' + it.stamp + \'</div>\';',
+        '        if (it.stamp && localT >= perCard * 0.65) {',
+        '          const sp = spring((localT - perCard * 0.65) / 0.25);',
+        '          html += \'<div class="stamp" style="transform:rotate(-11deg) scale(\' + (1.4 - 0.4 * sp) + \')">\' + it.stamp + \'</div>\';',
         '        }',
         '        html += \'</div>\';',
         '      }',
         '    });',
         '  }',
-        '  canvas.innerHTML = html;',
+        '  document.getElementById("canvas").innerHTML = html;',
         '  const caps = sc.captions || [];',
         '  let activeCap = caps[0] || {text: sc.title_1 || "", highlight: ""};',
         '  for (let c = 0; c < caps.length; c++) { if (t >= caps[c].at) activeCap = caps[c]; }',
@@ -378,9 +383,14 @@ async def main():
         cfg = generate_config_with_gemini(raw_content, duration)
 
     os.makedirs("output", exist_ok=True)
-    if os.path.exists(FRAME_DIR):
-        shutil.rmtree(FRAME_DIR)
-    os.makedirs(FRAME_DIR, exist_ok=True)
+    for d in (FRAME_DIR, ASSET_DIR):
+        if os.path.exists(d):
+            shutil.rmtree(d)
+        os.makedirs(d, exist_ok=True)
+
+    for idx, sc in enumerate(cfg.get("scenes", [])):
+        if sc.get("image_query") and not sc.get("bg_image"):
+            sc["bg_image"] = fetch_pixabay_image(sc["image_query"], idx)
 
     html_path = "/tmp/scene.html"
     with open(html_path, "w", encoding="utf-8") as f:
