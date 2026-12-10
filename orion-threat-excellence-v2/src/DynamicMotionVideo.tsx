@@ -26,8 +26,12 @@ export interface VisualData {
   rootLabel?: string;
   bigStat?: string;
   bigStatSub?: string;
+  nodeALabel?: string;
   nodeA?: string;
+  nodeBLabel?: string;
   nodeB?: string;
+  relationBadgeA?: string;
+  relationBadgeB?: string;
   relationPositive?: string;
   relationNegative?: string;
   morphWords?: { word: string; sub?: string; color?: string }[];
@@ -110,7 +114,7 @@ function resolveThemeConfig(
 
     if (
       hasArabic ||
-      /\b(tauhid|aqaid|aqidah|fiqih|fikih|islam|allah|nabi|rasul|quran|qur'an|hadits|hadis|salat|sholat|dars|kitab|ulama|mukjizat|syar'i|ibadah|doa|surah|ayat)\b/.test(
+      /\b(tauhid|aqaid|aqidah|fiqih|fikih|islam|allah|nabi|rasul|quran|qur'an|hadits|hadis|salat|sholat|dars|kitab|ulama|mukjizat|syar'i|ibadah|doa|surah|ayat|sanad|tarekat|pesantren)\b/.test(
         sampleText
       )
     ) {
@@ -283,6 +287,12 @@ const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = (
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
         </svg>
       );
+    case "star":
+      return (
+        <svg {...props}>
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+        </svg>
+      );
     case "spark":
       return (
         <svg {...props}>
@@ -321,32 +331,66 @@ export const VisualStage: React.FC<{
   const isLight = themeConfig.isLightBg;
   const springCfg = themeConfig.springConfig;
 
-  const borderStyle = isLight
-    ? "4px solid #18181B"
-    : "4px solid #FFFFFF";
+  const borderStyle = isLight ? "4px solid #18181B" : "4px solid #FFFFFF";
   const shadowStyle = isLight
     ? "10px 10px 0px #18181B"
     : "0 22px 48px rgba(3, 8, 22, 0.65)";
-  const iconTintBg = isLight
-    ? accentColor
-    : `${accentColor}38`;
+  const iconTintBg = isLight ? accentColor : `${accentColor}38`;
 
-  // 1. RELATION DIAGRAM
+  const renderInlineMedia = (height = 290) => {
+    if (!mediaFile) return null;
+    const pop = spring({ frame, fps, config: springCfg });
+    return (
+      <div
+        style={{
+          width: "100%",
+          height,
+          borderRadius: 26,
+          overflow: "hidden",
+          border: borderStyle,
+          boxShadow: shadowStyle,
+          marginBottom: 16,
+          transform: `scale(${interpolate(pop, [0, 1], [0.94, 1])})`,
+          opacity: pop,
+        }}
+      >
+        {/\.(mp4|webm|mov)$/i.test(mediaFile) ? (
+          <Video
+            src={staticFile(mediaFile)}
+            muted
+            loop
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        ) : (
+          <Img
+            src={staticFile(mediaFile)}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        )}
+      </div>
+    );
+  };
+
+  // 1. RELATION DIAGRAM (Dinamis & universal untuk segala topik)
   if (layoutType === "relation-diagram" && visualData) {
     const nodePop = spring({ frame, fps, config: springCfg });
-    const midFrame = Math.floor(sceneDurationInFrames * 0.48);
-    const isNafyPhase = frame >= midFrame;
+    const hasSecondPhase = Boolean(visualData.relationNegative);
+    const midFrame = Math.floor(sceneDurationInFrames * 0.5);
+    const isPhaseTwo = hasSecondPhase && frame >= midFrame;
+
     const badgePop = spring({
-      frame: isNafyPhase ? Math.max(0, frame - midFrame) : Math.max(0, frame - 8),
+      frame: isPhaseTwo ? Math.max(0, frame - midFrame) : Math.max(0, frame - 8),
       fps,
       config: springCfg,
     });
 
-    const activeColor = isNafyPhase ? "#38BDF8" : "#34D399";
-    const activeSymbol = isNafyPhase ? "NAFY (-)" : "ITSBAT (+)";
-    const activeDesc = isNafyPhase
-      ? visualData.relationNegative || "Meniadakan sifat dari perkara"
-      : visualData.relationPositive || "Menetapkan sifat bagi perkara";
+    const activeColor = isPhaseTwo ? "#38BDF8" : "#34D399";
+    const activeSymbol = isPhaseTwo
+      ? visualData.relationBadgeB || "TAHAP 2"
+      : visualData.relationBadgeA || "TRANSMISI ↓";
+    const activeDesc = isPhaseTwo
+      ? visualData.relationNegative
+      : visualData.relationPositive || "Hubungan langsung antar-elemen";
 
     return (
       <div
@@ -355,17 +399,17 @@ export const VisualStage: React.FC<{
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          gap: 24,
+          gap: 22,
         }}
       >
         <div
           style={{
-            width: "86%",
+            width: "90%",
             background: "#FFFFFF",
             border: borderStyle,
             boxShadow: shadowStyle,
             borderRadius: 28,
-            padding: "30px 32px",
+            padding: "28px 32px",
             textAlign: "center",
             transform: `scale(${nodePop})`,
             opacity: nodePop,
@@ -373,23 +417,23 @@ export const VisualStage: React.FC<{
         >
           <div
             style={{
-              fontSize: 24,
+              fontSize: 22,
               fontWeight: 800,
               color: "#64748B",
               letterSpacing: 1.5,
             }}
           >
-            PERKARA PERTAMA (SUBJEK)
+            {visualData.nodeALabel || "SUMBER / TITIK AWAL"}
           </div>
           <div
             style={{
-              fontSize: 48,
+              fontSize: 44,
               fontWeight: 900,
               color: "#0F172A",
               marginTop: 6,
             }}
           >
-            {visualData.nodeA || "SUBJEK / BENDA"}
+            {visualData.nodeA || "ELEMEN A"}
           </div>
         </div>
 
@@ -403,7 +447,7 @@ export const VisualStage: React.FC<{
           <div
             style={{
               width: 6,
-              height: 44,
+              height: 38,
               background: activeColor,
               borderRadius: 4,
             }}
@@ -415,10 +459,10 @@ export const VisualStage: React.FC<{
               border: borderStyle,
               boxShadow: shadowStyle,
               borderRadius: 999,
-              padding: "18px 44px",
-              fontSize: 44,
+              padding: "16px 40px",
+              fontSize: 38,
               fontWeight: 900,
-              transform: `scale(${interpolate(badgePop, [0, 1], [0.7, 1])})`,
+              transform: `scale(${interpolate(badgePop, [0, 1], [0.75, 1])})`,
             }}
           >
             {activeSymbol}
@@ -426,7 +470,7 @@ export const VisualStage: React.FC<{
           <div
             style={{
               width: 6,
-              height: 44,
+              height: 38,
               background: activeColor,
               borderRadius: 4,
             }}
@@ -435,12 +479,12 @@ export const VisualStage: React.FC<{
 
         <div
           style={{
-            width: "86%",
+            width: "90%",
             background: "#FFFFFF",
             border: `5px solid ${activeColor}`,
             boxShadow: shadowStyle,
             borderRadius: 28,
-            padding: "30px 32px",
+            padding: "28px 32px",
             textAlign: "center",
             transform: `scale(${nodePop})`,
             opacity: nodePop,
@@ -448,23 +492,23 @@ export const VisualStage: React.FC<{
         >
           <div
             style={{
-              fontSize: 24,
+              fontSize: 22,
               fontWeight: 800,
               color: "#64748B",
               letterSpacing: 1.5,
             }}
           >
-            PERKARA KEDUA (SIFAT / HUKUM)
+            {visualData.nodeBLabel || "PENERUS / DAMPAK LANJUTAN"}
           </div>
           <div
             style={{
-              fontSize: 44,
+              fontSize: 42,
               fontWeight: 900,
               color: "#0F172A",
               marginTop: 6,
             }}
           >
-            {visualData.nodeB || "SIFAT / PREDIKAT"}
+            {visualData.nodeB || "ELEMEN B"}
           </div>
           <div
             style={{
@@ -630,18 +674,19 @@ export const VisualStage: React.FC<{
           style={{
             background: accentColor,
             color: "#0F172A",
-            fontSize: 44,
+            fontSize: 42,
             fontWeight: 900,
-            padding: "22px 48px",
+            padding: "22px 44px",
             borderRadius: 24,
             border: borderStyle,
             boxShadow: shadowStyle,
+            textAlign: "center",
             transform: `scale(${rootEnter})`,
             opacity: rootEnter,
             zIndex: 3,
           }}
         >
-          {visualData.rootLabel || "SUMBER PENILAIAN"}
+          {visualData.rootLabel || "AKAR KONSEP"}
         </div>
 
         <svg
@@ -695,9 +740,9 @@ export const VisualStage: React.FC<{
                   transform: `scale(${interpolate(
                     pop,
                     [0, 1],
-                    [0.9, isFocused ? 1.03 : 0.97]
+                    [0.9, isFocused ? 1.03 : 0.98]
                   )})`,
-                  opacity: pop * (isFocused ? 1 : 0.72),
+                  opacity: pop * (isFocused ? 1 : 0.78),
                 }}
               >
                 <div
@@ -718,7 +763,7 @@ export const VisualStage: React.FC<{
                 <div style={{ flex: 1 }}>
                   <div
                     style={{
-                      fontSize: 42,
+                      fontSize: 40,
                       fontWeight: 900,
                       color: "#0F172A",
                       lineHeight: 1.15,
@@ -757,9 +802,10 @@ export const VisualStage: React.FC<{
           width: "100%",
           display: "flex",
           flexDirection: "column",
-          gap: 28,
+          gap: 24,
         }}
       >
+        {renderInlineMedia(260)}
         {visualData.bigStat && (
           <div
             style={{
@@ -768,13 +814,13 @@ export const VisualStage: React.FC<{
               border: borderStyle,
               boxShadow: shadowStyle,
               borderRadius: 32,
-              padding: "46px 32px",
+              padding: "42px 32px",
               textAlign: "center",
               transform: `scale(${statPop})`,
               opacity: statPop,
             }}
           >
-            <div style={{ fontSize: 88, fontWeight: 900, lineHeight: 1.05 }}>
+            <div style={{ fontSize: 84, fontWeight: 900, lineHeight: 1.05 }}>
               {visualData.bigStat}
             </div>
             {visualData.bigStatSub && (
@@ -806,7 +852,7 @@ export const VisualStage: React.FC<{
                 border: borderStyle,
                 boxShadow: shadowStyle,
                 borderRadius: 26,
-                padding: "30px 32px",
+                padding: "28px 32px",
                 display: "flex",
                 alignItems: "center",
                 gap: 24,
@@ -865,7 +911,7 @@ export const VisualStage: React.FC<{
           width: "100%",
           display: "flex",
           flexDirection: "column",
-          gap: 26,
+          gap: 24,
         }}
       >
         {presenterSrc && (
@@ -883,31 +929,7 @@ export const VisualStage: React.FC<{
           </div>
         )}
 
-        {mediaFile && (
-          <div
-            style={{
-              width: "100%",
-              height: 360,
-              borderRadius: 26,
-              overflow: "hidden",
-              border: borderStyle,
-            }}
-          >
-            {/\.(mp4|webm|mov)$/i.test(mediaFile) ? (
-              <Video
-                src={staticFile(mediaFile)}
-                muted
-                loop
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-              />
-            ) : (
-              <Img
-                src={staticFile(mediaFile)}
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-              />
-            )}
-          </div>
-        )}
+        {renderInlineMedia(360)}
 
         {(visualData?.arabicText || visualData?.quoteBox) && (
           <div
@@ -916,7 +938,7 @@ export const VisualStage: React.FC<{
               border: `5px solid ${isLight ? "#18181B" : accentColor}`,
               boxShadow: shadowStyle,
               borderRadius: 32,
-              padding: "54px 38px",
+              padding: "48px 36px",
               transform: `scale(${interpolate(quoteEnter, [0, 1], [0.92, 1])})`,
               opacity: quoteEnter,
             }}
@@ -985,7 +1007,7 @@ export const VisualStage: React.FC<{
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: 900, fontSize: 42 }}>
+                    <div style={{ fontWeight: 900, fontSize: 40 }}>
                       {step.title}
                     </div>
                     {step.detail && (
@@ -1056,8 +1078,8 @@ export const VisualStage: React.FC<{
                 leftPop,
                 [0, 1],
                 [-50, 0]
-              )}px) scale(${isRightActive ? 0.96 : 1.02})`,
-              opacity: leftPop * (isRightActive ? 0.65 : 1),
+              )}px) scale(${isRightActive ? 0.97 : 1.02})`,
+              opacity: leftPop * (isRightActive ? 0.75 : 1),
             }}
           >
             <div
@@ -1194,9 +1216,10 @@ export const VisualStage: React.FC<{
         width: "100%",
         display: "flex",
         flexDirection: "column",
-        gap: 24,
+        gap: 22,
       }}
     >
+      {renderInlineMedia(250)}
       {steps.map((step, index) => {
         const stepStart = index * Math.floor(stepSlot * 0.85);
         const pop = spring({
@@ -1224,7 +1247,7 @@ export const VisualStage: React.FC<{
                 : borderStyle,
               boxShadow: shadowStyle,
               borderRadius: 28,
-              padding: "32px 30px",
+              padding: "30px 30px",
               display: "flex",
               alignItems: "center",
               gap: 24,
@@ -1236,9 +1259,9 @@ export const VisualStage: React.FC<{
               )}px) scale(${interpolate(
                 pop,
                 [0, 1],
-                [0.94, isFocused ? 1.03 : 0.97]
+                [0.94, isFocused ? 1.03 : 0.98]
               )})`,
-              opacity: pop * (isFocused ? 1 : 0.72),
+              opacity: pop * (isFocused ? 1 : 0.78),
             }}
           >
             <div
@@ -1259,7 +1282,7 @@ export const VisualStage: React.FC<{
             <div style={{ flex: 1 }}>
               <div
                 style={{
-                  fontSize: 42,
+                  fontSize: 40,
                   fontWeight: 900,
                   color: "#0F172A",
                   lineHeight: 1.2,
@@ -1288,7 +1311,7 @@ export const VisualStage: React.FC<{
               {step.detail && (
                 <div
                   style={{
-                    fontSize: 31,
+                    fontSize: 30,
                     fontWeight: 700,
                     color: "#334155",
                     marginTop: 8,
