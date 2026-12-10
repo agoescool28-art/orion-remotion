@@ -156,9 +156,9 @@ function getAudioDurationSeconds(filePath) {
 function resolvePublicAsset(filename) {
   if (!filename) return undefined;
   const publicDir = path.resolve('public');
-  const clean = filename.replace(/^\/+/, '');
+  const clean = filename.replace(/^\/+/, '').replace(/^public\//i, '');
   if (fs.existsSync(path.join(publicDir, clean))) return clean;
-
+  ...
   const altUnderscore = clean.replace(/\s+/g, '_');
   if (fs.existsSync(path.join(publicDir, altUnderscore))) return altUnderscore;
 
