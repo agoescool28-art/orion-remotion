@@ -201,6 +201,113 @@ async function callGeminiWithFallback(promptText) {
   }
   throw lastError || new Error('Semua model Gemini gagal merespons.');
 }
+
+// Sanitizer: Mencegah kartu kosong pada kinetic-morph, split-comparison, atau stat-focus
+function sanitizeSceneVisuals(scene) {
+  const vd = { ...(scene.visualData || {}) };
+  let layout = scene.layoutType || 'process-flow';
+  const narration = String(scene.narration || scene.title || '').trim();
+
+  if (layout === 'kinetic-morph') {
+    const rawMorph = Array.isArray(vd.morphWords) ? vd.morphWords : [];
+    const normalized = rawMorph
+      .map((item) => {
+        if (typeof item === 'string') return { word: item.trim() };
+        if (item && typeof item === 'object') {
+          const w = String(item.word || item.text || item.title || item.label || '').trim();
+          const sub = String(item.sub || item.detail || item.description || '').trim();
+          return w ? { word: w, sub: sub || undefined, color: item.color } : null;
+        }
+        return null;
+      })
+      .filter(Boolean);
+
+    if (normalized.length >= 2) {
+      vd.morphWords = normalized;
+    } else if (Array.isArray(vd.steps) && vd.steps.length >= 2) {
+      vd.morphWords = vd.steps.map((st) => ({
+        word: String(st.title || '').toUpperCase(),
+        sub: st.detail,
+      }));
+    } else {
+      layout = 'editorial-typographic';
+      const chunks = narration
+        .split(/[,.;]/)
+        .map((c) => c.trim())
+        .filter((c) => c.length > 3)
+        .slice(0, 3);
+      vd.headlineLines =
+        chunks.length > 0
+          ? chunks.map((text, idx) => ({
+              text: text.split(/\s+/).slice(0, 4).join(' ').toUpperCase(),
+              highlight: idx === 1,
+            }))
+          : [{ text: String(scene.title || 'POIN UTAMA').toUpperCase(), highlight: true }];
+    }
+  }
+
+  if (layout === 'split-comparison') {
+    const extractPoints = (side) => {
+      if (!side) return [];
+      const raw = side.points || side.items || side.bullets || side.list || side.detail;
+      if (Array.isArray(raw)) return raw.map((x) => String(x || '').trim()).filter(Boolean);
+      if (typeof raw === 'string' && raw.trim()) return [raw.trim()];
+      return [];
+    };
+
+    const leftPts = extractPoints(vd.leftSide);
+    const rightPts = extractPoints(vd.rightSide);
+
+    if (leftPts.length === 0 || rightPts.length === 0) {
+      layout = 'process-flow';
+      if (!Array.isArray(vd.steps) || vd.steps.length === 0) {
+        const parts = narration
+          .split(/[.!?]/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .slice(0, 2);
+        vd.steps = parts.map((p, idx) => ({
+          title: idx === 0 ? vd.leftSide?.label || 'Aspek Pertama' : vd.rightSide?.label || 'Aspek Kedua',
+          detail: p,
+          icon: idx === 0 ? 'book' : 'spark',
+        }));
+      }
+    } else {
+      vd.leftSide = {
+        label: vd.leftSide?.label || 'SISI PERTAMA',
+        isPositive: vd.leftSide?.isPositive ?? false,
+        points: leftPts,
+      };
+      vd.rightSide = {
+        label: vd.rightSide?.label || 'SISI KEDUA',
+        isPositive: vd.rightSide?.isPositive ?? true,
+        points: rightPts,
+      };
+    }
+  }
+
+  if (layout === 'stat-focus') {
+    if (!Array.isArray(vd.steps) || vd.steps.length === 0) {
+      const sentence = narration.split(/[.!?]/).map((s) => s.trim()).filter(Boolean)[0] || '';
+      if (sentence) {
+        vd.steps = [
+          {
+            title: vd.bigStatSub || scene.title || 'Penjelasan Utama',
+            detail: sentence,
+            icon: 'star',
+          },
+        ];
+      }
+    }
+  }
+
+  return {
+    ...scene,
+    layoutType: layout,
+    visualData: vd,
+  };
+}
+
 async function sendVideoToTelegram(videoPath, caption) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
@@ -259,40 +366,24 @@ Kamu adalah Creative Motion Graphic Director kelas dunia (gaya visual Anthropic 
 Tugas utamamu: ubah input menjadi video motion graphic yang AGRESIF, DINAMIS, ANTI-BOSAN, dan SANGAT KOMUNIKATIF.
 
 ATURAN DESAIN & PACING WAJIB:
-1. PACING CEPAT: Setiap scene idealnya berdurasi 4 sampai 8 detik (jangan lebih dari 10 detik per scene!). Jika audio berdurasi panjang (misal 2-3 menit), pecah menjadi 15 sampai 26 scene agar layar selalu berubah dan penonton betah sampai akhir.
-2. SINKRONISASI TIMESTAMP: Jika diberikan DATA TIMESTAMP AUDIO (start, end, text), kelompokkan 1–2 segmen berdekatan menjadi satu scene tanpa celah waktu. Hitung "durationInSeconds" tiap scene agar PERSIS sama dengan selisih (end terakhir dikurangi start awal).
-3. ANTI-SLIDESHOW: DILARANG menggunakan layout yang sama dua kali berturut-turut! Wajib selang-seling secara agresif di antara 9 tipe layout resmi berikut:
-   - "editorial-typographic": Tipografi raksasa bertumpuk langsung di atas layar tanpa kotak putih, dengan stabilo warna menyala (wajib isi visualData.headlineLines: [{text, highlight}]). Sangat cocok untuk hook cepat & penekanan kalimat tajam!
-   - "network-constellation": Peta jaringan simpul interaktif dengan kamera bergerak mengejar simpul (wajib isi visualData.centerNode & visualData.orbitNodes: [{label, sub}] maksimal 4 simpul).
-   - "timeline-ribbon": Rel garis waktu vertikal bercahaya dengan tonggak peristiwa/tahapan (wajib isi visualData.steps dengan tag, title, detail).
-   - "kinetic-morph": Kata-kata kunci raksasa yang meledak bergantian (wajib isi visualData.morphWords).
-   - "tree-diagram": Diagram pohon bercabang SVG dari 1 akar ke 2-3 cabang (wajib isi visualData.rootLabel & visualData.steps).
-   - "relation-diagram": Hubungan dua elemen dengan lencana koneksi dinamis (wajib isi visualData.nodeALabel, nodeA, nodeBLabel, nodeB, relationBadgeA, relationPositive).
-   - "stat-focus": Sorotan angka/fakta/istilah besar di atas + poin pendukung (wajib isi visualData.bigStat & bigStatSub).
-   - "split-comparison": Perbandingan dua sisi kontras (wajib isi visualData.leftSide & rightSide).
-   - "process-flow": Daftar langkah berikon tajam (wajib isi visualData.steps dengan icon: key, fire, shield, book, brain, scale, bolt, alert, chart, gear, star, spark, check).
+1. PACING CEPAT: Setiap scene idealnya berdurasi 4 sampai 8 detik (jangan lebih dari 10 detik per scene!). Pecah audio panjang menjadi 16 sampai 26 scene.
+2. KOREKSI EJAAN NARASI: Data Whisper sering salah eja nama tokoh/istilah (contoh: "Banasan" seharusnya "bin Ahsan", "link kungan" seharusnya "lingkungan", "ke ilmu wan" seharusnya "keilmuan", "materan type" seharusnya "mata rantai"). Tulis field "narration" dengan EJAAN BAHASA INDONESIA & NAMA TOKOH YANG 100% BENAR DAN BAKU sesuai konteks!
+3. ANTI-SLIDESHOW: DILARANG menggunakan layout yang sama dua kali berturut-turut! Gunakan struktur field yang PERSIS sesuai spesifikasi berikut:
+   - "editorial-typographic": wajib isi visualData.headlineLines: [{"text": "BARIS 1", "highlight": false}, {"text": "KATA KUNCI", "highlight": true}] dan quoteBox.
+   - "network-constellation": wajib isi visualData.centerNode (string) dan visualData.orbitNodes: [{"label": "NAMA", "sub": "Peran"}] (3 sampai 4 item).
+   - "timeline-ribbon": wajib isi visualData.steps: [{"tag": "TAHAP", "title": "Judul", "detail": "Penjelasan"}].
+   - "kinetic-morph": wajib isi visualData.morphWords: [{"word": "KATA1", "sub": "Keterangan singkat"}, {"word": "KATA2", "sub": "Keterangan singkat"}] (wajib properti "word", minimal 3 item!).
+   - "tree-diagram": wajib isi visualData.rootLabel dan visualData.steps: [{"title": "Cabang", "detail": "Penjelasan", "icon": "book"}].
+   - "relation-diagram": wajib isi visualData.nodeALabel, nodeA, nodeBLabel, nodeB, relationBadgeA, relationPositive.
+   - "stat-focus": wajib isi visualData.bigStat, visualData.bigStatSub, DAN minimal 2 item di visualData.steps: [{"title": "...", "detail": "...", "icon": "star"}] agar layar penuh terisi.
+   - "split-comparison": wajib isi visualData.leftSide: {"label": "Judul Kiri", "isPositive": false, "points": ["Poin 1", "Poin 2"]} dan visualData.rightSide: {"label": "Judul Kanan", "isPositive": true, "points": ["Poin 1", "Poin 2"]}.
+   - "process-flow": wajib isi visualData.steps: [{"title": "...", "detail": "...", "icon": "key|fire|shield|book|brain|scale|bolt|alert|chart|gear|star|spark|check"}].
 
 WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
 {
   "title": "Judul Utama Video",
   "theme": "auto",
-  "scenes": [
-    {
-      "badge": "01 • HOOK",
-      "title": "JUDUL SINGKAT (2-5 KATA)",
-      "narration": "Teks narasi bahasa Indonesia pada segmen waktu ini.",
-      "durationInSeconds": 5.5,
-      "layoutType": "editorial-typographic",
-      "visualData": {
-        "headlineLines": [
-          { "text": "BARIS PERTAMA", "highlight": false },
-          { "text": "KATA KUNCI UTAMA", "highlight": true },
-          { "text": "BARIS PENUTUP", "highlight": false }
-        ],
-        "quoteBox": "Keterangan singkat 1 kalimat"
-      }
-    }
-  ]
+  "scenes": [ ... ]
 }
 `;
 
@@ -316,10 +407,12 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
     scenario = await callGeminiWithFallback(`${systemPrompt}\n\n${userPayload}`);
   }
 
-  const scenes = Array.isArray(scenario.scenes) ? scenario.scenes : [];
-  if (scenes.length === 0) {
+  const rawScenes = Array.isArray(scenario.scenes) ? scenario.scenes : [];
+  if (rawScenes.length === 0) {
     throw new Error('JSON tidak memiliki array scenes yang valid.');
   }
+
+  const scenes = rawScenes.map(sanitizeSceneVisuals);
 
   let customAudioFilename = resolvePublicAsset(
     CUSTOM_AUDIO_INPUT || scenario.audioFile || scenario.audioUrl || (whisperData && whisperData.audioFile)
@@ -335,21 +428,6 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
     console.log(`Menggunakan file VO kustom: "${customAudioFilename}"`);
   } else {
     console.log('Menggunakan Google TTS otomatis per scene.');
-  }
-
-  const allWhisperWords = [];
-  if (whisperData && Array.isArray(whisperData.segments)) {
-    for (const seg of whisperData.segments) {
-      if (Array.isArray(seg.words)) {
-        for (const w of seg.words) {
-          allWhisperWords.push({
-            word: (w.word || '').trim(),
-            start: Number(w.start || 0),
-            end: Number(w.end || 0),
-          });
-        }
-      }
-    }
   }
 
   const FPS = 30;
@@ -426,17 +504,12 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
     }
   }
 
+  // Gunakan teks narration yang sudah bersih & baku untuk karaoke subtitle agar bebas typo Whisper
   let cumulativeFrames = 0;
   for (const item of enrichedScenes) {
     const startSec = cumulativeFrames / FPS;
-    const endSec = (cumulativeFrames + item.durationInFrames) / FPS;
     item.startTimeInSeconds = Number(startSec.toFixed(3));
-
-    if (allWhisperWords.length > 0) {
-      item.wordTimings = allWhisperWords.filter(
-        (w) => w.start >= startSec - 0.1 && w.start < endSec
-      );
-    }
+    delete item.wordTimings;
     cumulativeFrames += item.durationInFrames;
   }
 
