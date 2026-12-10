@@ -1,7 +1,6 @@
 import React from "react";
 import {
   AbsoluteFill,
-  Composition,
   Sequence,
   interpolate,
   spring,
