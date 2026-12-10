@@ -45,7 +45,6 @@ export interface VisualData {
 }
 
 export interface SceneItem {
-  export interface SceneItem {
   id: number;
   badge: string;
   title: string;
@@ -54,29 +53,6 @@ export interface SceneItem {
   mediaFile?: string;
   presenterFile?: string;
   audioFile?: string;
-  durationInSeconds: number;
-  accentColor?: string;
-  bgOverride?: string;
-  visualData?: VisualData;
-}
-
-export interface VideoProps {
-  title: string;
-  audioFile?: string;
-  bgmFile?: string;
-  sfxWhooshFile?: string;
-  presenterFile?: string;
-  theme?: ThemePreset;
-  accentColor?: string;
-  scenes: SceneItem[];
-}
-  id: number;
-  badge: string;
-  title: string;
-  narration: string;
-  layoutType: string;
-  mediaFile?: string;
-  presenterFile?: string;
   durationInSeconds: number;
   accentColor?: string;
   bgOverride?: string;
@@ -94,6 +70,8 @@ export type ThemePreset =
 export interface VideoProps {
   title: string;
   audioFile?: string;
+  bgmFile?: string;
+  sfxWhooshFile?: string;
   presenterFile?: string;
   theme?: ThemePreset;
   accentColor?: string;
@@ -111,7 +89,6 @@ interface ResolvedThemeConfig {
   springConfig: { damping: number; stiffness: number };
 }
 
-// Deteksi otomatis tema berdasarkan kata kunci judul & konten video
 function resolveThemeConfig(
   requestedTheme: ThemePreset | undefined,
   title: string,
@@ -1427,7 +1404,6 @@ const SceneView: React.FC<{
     scene.layoutType === "hero-hook" &&
     (!scene.visualData?.steps || scene.visualData.steps.length === 0);
 
-  // Pola tekstur latar berbeda sesuai tema
   const patternStyle: React.CSSProperties =
     themeConfig.patternType === "islamic-geo"
       ? {
