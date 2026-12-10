@@ -1,0 +1,30 @@
+name: ORION V9.1 Hybrid Adaptive Prototype
+
+on:
+  push:
+    branches:
+      - feature/orion-v9.1-hybrid-adaptive-engine
+  workflow_dispatch:
+
+jobs:
+  validate-and-render:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: orion-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: orion-app/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - name: Render V9.1 prototype
+        run: npx remotion render src/index.ts ORION-V91-ADAPTIVE-PROTOTYPE out/orion-v91-prototype.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orion-v91-adaptive-prototype
+          path: orion-app/out/orion-v91-prototype.mp4
+          if-no-files-found: error
