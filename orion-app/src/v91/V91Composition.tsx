@@ -48,11 +48,11 @@ const Scene: React.FC<{beat: NarrativeBeat}> = ({beat}) => {
         </g>)}
         <path d="M170 610 L680 610" stroke={palette.ink} strokeWidth="8" strokeDasharray="18 16"/>
         <circle cx={interpolate(frame,[0,179],[170,680],{extrapolateRight:"clamp"})} cy="610" r="24" fill={palette.orange}/>
-      </svg>}
+      </svg></AnimatedObject>}
       {beat.visualMode==="kinetic" && <div style={{position:"absolute",inset:0,display:"grid",placeItems:"center"}}>
         <AnimatedObject id="result-tiles" event={resultTilesEvent}><div style={{display:"flex",gap:24,alignItems:"center",transform:`scale(${0.7+enter*0.3}) rotate(${(1-enter)*-8}deg)`}}>
           {[0,1,2].map((n)=><div key={n} style={{width:170,height:240,borderRadius:28,background:n===1?palette.orange:palette.green,transform:`translateY(${Math.sin(frame/12+n)*24}px)`,boxShadow:"0 24px 50px #17231f22"}}/>)}
-        </div>
+        </div></AnimatedObject>
         <div style={{position:"absolute",bottom:100,fontSize:64,fontWeight:900,letterSpacing:4,opacity:enter}}>MENJADI SATU</div>
       </div>}
     </div>
