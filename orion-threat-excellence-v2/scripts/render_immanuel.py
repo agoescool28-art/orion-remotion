@@ -10,7 +10,7 @@ import urllib.request
 from playwright.async_api import async_playwright
 
 AUDIO_FILE = os.environ.get("AUDIO_FILE", "public/sirah_bab1.mp3")
-SCRIPT_FILE = os.environ.get("SCRIPT_FILE", "public/Naskah_Motion_Graphic_Sirah_Nabawiyah_Bab_1.md")
+SCRIPT_FILE = os.environ.get("SCRIPT_FILE", "public/Sirah_bab1.md")
 BGM_FILE = os.environ.get("BGM_FILE", "public/bgm.mp3")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 PIXABAY_API_KEY = os.environ.get("PIXABAY_API_KEY", "")
@@ -47,74 +47,165 @@ def fetch_pixabay_image(query, idx):
         print(f"Lewati foto latar adegan {idx}: {e}")
     return ""
 
+def clean_markdown_script(raw_text):
+    """Membuang bagian produksi/dokumen (A. Arah Kreatif, C. Naskah Utuh, D, E, F, QC)."""
+    text = raw_text
+    # Jika ada bagian B. STORYBOARD, mulai ambil dari situ saja
+    m_start = re.search(r"(?m)^##\s*B\.\s*STORYBOARD.*$", text)
+    if m_start:
+        text = text[m_start.end():]
+    # Potong semua bagian setelah storyboard (C. NASKAH, D. DAFTAR ASET, E. PANDUAN, F. RUJUKAN)
+    m_end = re.search(r"(?m)^##\s*[C-Z]\.\s+.*$", text)
+    if m_end:
+        text = text[:m_end.start()]
+    return text.strip()
+
+def pick_smart_layout(title_and_vo, idx):
+    """Memilih diorama SVG yang paling sesuai dengan isi adegan."""
+    txt = title_and_vo.lower()
+    if any(k in txt for k in ("lima wilayah", "hijaz", "tihamah", "geografi", "peta")):
+        return "arabia_map", "arabian desert map sand"
+    if any(k in txt for k in ("tiga kelompok", "ba'idah", "aribah", "musta'ribah", "silsilah", "keturunan")):
+        return "genealogy_tree", "ancient desert caravan"
+    if any(k in txt for k in ("zamzam", "lembah", "hajar", "isma'il", "tandus", "air")):
+        return "desert_diorama", "desert oasis water spring"
+    if any(k in txt for k in ("ka'bah", "ka’bah", "haji", "baitul", "quraisy", "qushay")):
+        return "kaaba_build", "mecca kaaba architecture"
+    if any(k in txt for k in ("mengapa islam", "kunci", "risalah", "tujuan", "diutus")):
+        return "lock_key", "islamic geometric architecture"
+    if any(k in txt for k in ("kitab", "dalil", "definisi", "hukum")):
+        return "kitab", "old arabic manuscript book"
+    if any(k in txt for k in ("politik", "sosial", "keagamaan", "penyimpangan", "timpang", "perbandingan")):
+        return "split_cards", "ancient stone ruins desert"
+    return ("hero_pills" if idx == 0 else "split_cards"), "arabian desert dunes sunset"
+
 def fallback_parse_script(script_text, duration):
-    """Parser cerdas tanpa API: mendeteksi tema & memecah naskah menjadi adegan dinamis."""
+    """Parser bersih: hanya mengambil Judul Adegan, Kinetic Typography, dan Teks Voice-Over."""
     lower_txt = script_text.lower()
     palette = "sirah_desert" if any(k in lower_txt for k in ("arab", "makkah", "sirah", "quraisy", "gurun")) else (
         "industrial_tech" if any(k in lower_txt for k in ("mesin", "otomotif", "tps", "produksi", "listrik")) else "islamic_emerald"
     )
-    clean_text = re.sub(r"\*+", "", script_text)
-    scene_blocks = re.split(r"(?m)^###?\s+", clean_text)
+
+    body_only = clean_markdown_script(script_text)
+    scene_blocks = re.split(r"(?m)^###?\s+(?:ADEGAN|SCENE)\s*\d+\s*[-—:]+\s*", body_only, flags=re.IGNORECASE)
+
     parsed = []
     for blk in scene_blocks[1:]:
-        lines = [ln.strip() for ln in blk.splitlines() if ln.strip()]
-        if not lines or lines[0].lower().startswith(("naskah voice", "daftar aset", "panduan", "rujukan", "a. arah")):
+        lines = [ln.strip() for ln in blk.splitlines() if ln.strip() and not ln.strip().startswith("---")]
+        if not lines:
             continue
-        header = re.sub(r"\(.*?\)", "", lines[0]).strip()
-        header = re.sub(r"^(SCENE|ADEGAN)\s*\d+\s*[-—:]+\s*", "", header, flags=re.IGNORECASE).strip()
-        bullets = [
-            re.sub(r"^[#*\->\d.\s]+", "", ln).strip()
-            for ln in lines[1:]
-            if not any(k in ln.lower() for k in ("durasi:", "visual", "kinetic", "audio", "voice-over")) and len(ln.strip()) > 6
-        ]
-        words = header.upper().split()
-        t1 = " ".join(words[:3])[:22] or "POIN UTAMA"
-        t2 = " ".join(words[3:6])[:24] or "PENJELASAN"
-        parsed.append((t1, t2, bullets[:4] or [header]))
+
+        # 1. Judul adegan bersih
+        raw_title = re.sub(r"\*+", "", lines[0]).strip()
+        raw_title = re.sub(r"^(PEMBUKA|PENUTUP)\s*:\s*", "", raw_title, flags=re.IGNORECASE).strip()
+
+        # 2. Ekstrak bagian Voice-over & Kinetic typography saja (abaikan Visual/aksi & Audio/transisi)
+        vo_lines = []
+        kt_items = []
+        mode = None
+        for ln in lines[1:]:
+            low = ln.lower()
+            if low.startswith("**voice-over") or low.startswith("voice-over") or low.startswith("**narasi"):
+                mode = "vo"
+                inline = re.sub(r"^\*+[^*]+\*+:?\s*>?\s*", "", ln).strip()
+                if inline:
+                    vo_lines.append(inline)
+                continue
+            elif low.startswith("**kinetic typography") or low.startswith("kinetic typography") or low.startswith("**teks layar"):
+                mode = "kt"
+                continue
+            elif low.startswith(("**visual", "**audio", "**durasi", "**catatan", "visual", "audio", "durasi")):
+                mode = None
+                continue
+
+            clean_ln = re.sub(r"^[>\-*•\d.\s]+", "", ln)
+            clean_ln = re.sub(r"\*+", "", clean_ln).replace("`", "").strip()
+            if not clean_ln:
+                continue
+
+            if mode == "vo":
+                vo_lines.append(clean_ln)
+            elif mode == "kt":
+                # Ambil istilah sebelum keterangan tanda pisah (--- atau —)
+                term = re.split(r"\s+(?:---|—)\s+", clean_ln)[0].strip()
+                if term and len(term) <= 48:
+                    kt_items.append(term)
+
+        vo_text = " ".join(vo_lines).strip()
+        if not vo_text:
+            continue
+
+        words = raw_title.upper().split()
+        t1 = " ".join(words[:3])[:22]
+        t2 = " ".join(words[3:6])[:24]
+        parsed.append((t1, t2, kt_items, vo_text))
 
     if not parsed:
-        parsed = [("RINGKASAN MATERI", "POIN PENTING", ["Simak penjelasan lengkap dalam video ini."])]
+        parsed = [("RINGKASAN MATERI", "POIN UTAMA", ["POIN PENTING"], "Simak penjelasan lengkap dalam video ini.")]
 
-    step = duration / len(parsed)
-    layouts = ["hero_pills", "arabia_map", "genealogy_tree", "desert_diorama", "kaaba_build", "accordion", "split_cards"]
+    # Hitung waktu tiap adegan proporsional dengan jumlah kata Voice-Over
+    total_words = sum(max(1, len(p[3].split())) for p in parsed)
+    cur_t = 0.0
     scenes = []
-    for i, (t1, t2, items) in enumerate(parsed):
+
+    for i, (t1, t2, kts, vo_text) in enumerate(parsed):
+        w_count = max(1, len(vo_text.split()))
+        sc_dur = (w_count / total_words) * duration
+        layout, img_q = pick_smart_layout(f"{t1} {t2} {vo_text}", i)
+
+        # Susun items dari Kinetic Typography bersih (bukan instruksi kamera)
+        clean_kts = kts[:4] if kts else [t1, t2 or "INTI PEMBAHASAN"]
+        items = [
+            {
+                "tag": f"0{j+1}",
+                "title": kt.upper()[:34],
+                "body": kt if len(kt) > 18 else vo_text[:72],
+                "color": ["primary", "accent", "gold"][j % 3]
+            }
+            for j, kt in enumerate(clean_kts)
+        ]
+
+        # Pecah kalimat Voice-Over menjadi takarir pendek per 10-12 kata
+        vo_words = vo_text.split()
+        chunk_size = 11
+        chunks = [" ".join(vo_words[k:k+chunk_size]) for k in range(0, len(vo_words), chunk_size)]
+        cap_step = sc_dur / max(1, len(chunks))
+        captions = []
+        for c_idx, ch in enumerate(chunks):
+            hl_word = clean_kts[c_idx % len(clean_kts)] if clean_kts else ""
+            captions.append({
+                "at": round(cur_t + c_idx * cap_step, 2),
+                "text": ch,
+                "highlight": hl_word
+            })
+
         scenes.append({
-            "start": round(i * step, 2),
+            "start": round(cur_t, 2),
             "badge": f"{i+1:02d} • BAGIAN {i+1}",
             "bg_mode": "dark" if i % 2 == 1 else "light",
-            "layout": layouts[i % len(layouts)],
-            "image_query": "arabian desert dunes" if palette == "sirah_desert" else "abstract geometric architecture",
+            "layout": layout,
+            "image_query": img_q,
             "title_1": t1,
             "title_2": t2,
-            "items": [{"tag": f"0{j+1}", "title": it[:34], "body": it, "color": ["primary", "accent", "gold"][j % 3]} for j, it in enumerate(items)],
-            "captions": [{"at": round(i * step, 2), "text": items[0][:90], "highlight": t1.split()[0]}]
+            "items": items,
+            "captions": captions
         })
+        cur_t += sc_dur
+
     return {"palette": palette, "scenes": scenes}
 
 def generate_config_with_gemini(script_text, duration):
+    clean_script = clean_markdown_script(script_text)
     if not GEMINI_API_KEY:
         return fallback_parse_script(script_text, duration)
 
-    prompt = f"""Anda adalah Sutradara Motion Graphic Generatif. Ubah naskah berdurasi {duration:.2f} detik berikut menjadi JSON visual yang 100% adaptif dengan tema ceritanya (jangan memakai ilustrasi yang tidak nyambung dengan cerita).
-Keluarkan HANYA JSON valid tanpa markdown.
-
-Aturan Desain:
-1. "palette": pilih "sirah_desert" (sejarah/gurun/Arab), "islamic_emerald" (tauhid/fikih/Al-Qur'an), "industrial_tech" (otomotif/mesin/industri), atau "modern_editorial" (umum/sains).
-2. Buat 10-12 adegan sesuai alur naskah, "start" dari 0.0 hingga sebelum {duration - 4:.1f}.
-3. "layout": pilih yang paling menggambarkan adegan:
-   - "hero_pills": 3-4 poin pembuka/penutup
-   - "arabia_map": peta 5 wilayah (Hijaz, Tihamah, Yaman, Nejed, 'Arudh)
-   - "genealogy_tree": 3 cabang silsilah/kelompok (Ba'idah, 'Aribah, Musta'ribah)
-   - "desert_diorama": lembah Makkah, tenda, bukit pasir, & pancaran air Zamzam
-   - "kaaba_build": struktur Ka'bah & pelayanan (Siqayah, Rifadah, An-Nadwah)
-   - "accordion": kartu bertumpuk 3 poin dengan baris detail ("rows": [{{"k":"LABEL","v":"ISI"}}])
-   - "split_cards": 2 kartu perbandingan dengan sub-kartu mini
-   - "node_diagram": koneksi Titik A ke Titik B
-   - "lock_key": simbol pembuka / misi utama
-   - "kitab": kitab / dokumen rujukan
-4. "image_query": kata kunci bahasa Inggris 2-3 kata untuk foto latar Pixabay (misal: "arabian desert sand dunes", "ancient stone city", "water oasis spring", "gears engine").
-5. "captions": pecah narasi menjadi potongan pendek setiap 3-4 detik dengan "highlight" kata kunci dipisah tanda |.
+    prompt = f"""Anda adalah Sutradara Motion Graphic Generatif. Ubah naskah berikut (durasi {duration:.2f} detik) menjadi JSON visual yang bersih.
+ATURAN KETAT:
+1. HANYA gunakan isi narasi Voice-Over dan istilah Kinetic Typography. DILARANG KERAS memasukkan catatan produksi, arahan kamera, daftar aset, atau rujukan ke dalam teks layar maupun captions!
+2. Keluarkan HANYA objek JSON valid tanpa markdown.
+3. "palette": pilih "sirah_desert", "islamic_emerald", "industrial_tech", atau "modern_editorial".
+4. "layout": pilih "hero_pills", "arabia_map", "genealogy_tree", "desert_diorama", "kaaba_build", "accordion", "split_cards", "node_diagram", "lock_key", atau "kitab".
+5. "captions": pecah kalimat Voice-Over menjadi frasa pendek setiap 3-4 detik.
 
 Format JSON:
 {{
@@ -126,21 +217,21 @@ Format JSON:
       "bg_mode": "light",
       "layout": "hero_pills",
       "image_query": "arabian desert dunes sunset",
-      "title_1": "JUDUL UTAMA",
+      "title_1": "JUDUL SINGKAT",
       "title_2": "SUBJUDUL",
-      "items": [{{"tag": "01", "title": "POIN", "body": "Keterangan singkat", "color": "primary"}}],
-      "captions": [{{"at": 0.0, "text": "Teks narasi pendek", "highlight": "narasi"}}]
+      "items": [{{"tag": "01", "title": "ISTILAH UTAMA", "body": "Penjelasan ringkas", "color": "primary"}}],
+      "captions": [{{"at": 0.0, "text": "Potongan kalimat voice over", "highlight": "kata kunci"}}]
     }}
   ]
 }}
 
 NASKAH:
-{script_text}
+{clean_script}
 """
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
     payload = json.dumps({
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.35}
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3}
     }).encode("utf-8")
     try:
         req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
@@ -148,7 +239,7 @@ NASKAH:
             data = json.loads(resp.read().decode("utf-8"))
             cfg = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
             if "scenes" in cfg and len(cfg["scenes"]) >= 2:
-                print(f"Gemini menyusun {len(cfg['scenes'])} adegan adaptif (tema: {cfg.get('palette')}).")
+                print(f"Gemini menyusun {len(cfg['scenes'])} adegan bersih (tema: {cfg.get('palette')}).")
                 return cfg
     except Exception as e:
         print(f"Fallback parser aktif ({e})")
@@ -164,10 +255,10 @@ def build_html(cfg):
         '.pattern{position:absolute;inset:0;pointer-events:none;opacity:.18}',
         '.stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:84px 56px 330px;z-index:5}',
         '.top-pill{padding:14px 38px;border-radius:999px;font-size:28px;font-weight:900;letter-spacing:1.5px;margin-bottom:26px;background:var(--primary);color:#FFF;border:3px solid var(--gold);box-shadow:0 10px 24px rgba(0,0,0,.18)}',
-        '.t1{font-size:78px;font-weight:900;text-align:center;line-height:1.06;letter-spacing:-1px}',
-        '.t2{font-size:46px;font-weight:900;text-align:center;line-height:1.15;color:var(--accent);margin-top:8px;margin-bottom:26px}',
+        '.t1{font-size:76px;font-weight:900;text-align:center;line-height:1.06;letter-spacing:-1px}',
+        '.t2{font-size:44px;font-weight:900;text-align:center;line-height:1.15;color:var(--accent);margin-top:8px;margin-bottom:26px}',
         '.canvas{width:100%;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;position:relative}',
-        '.k-pill{width:780px;padding:24px 34px;border-radius:26px;font-size:40px;font-weight:900;text-align:center;box-shadow:0 14px 30px rgba(0,0,0,.20);letter-spacing:.8px}',
+        '.k-pill{width:780px;padding:24px 34px;border-radius:26px;font-size:38px;font-weight:900;text-align:center;box-shadow:0 14px 30px rgba(0,0,0,.20);letter-spacing:.8px}',
         '.c-primary{background:var(--primary);color:#FFF;border:4px solid var(--gold)}',
         '.c-accent{background:var(--accent);color:#FFF;border:4px solid #FDE68A}',
         '.c-gold{background:var(--gold);color:#1E1B18;border:4px solid var(--primary)}',
@@ -178,7 +269,6 @@ def build_html(cfg):
         '.acc-body{width:100%;flex:1;border-radius:28px;padding:30px 34px;display:flex;flex-direction:column;justify-content:flex-start;gap:18px;box-shadow:0 18px 38px rgba(0,0,0,.22);position:relative}',
         '.tag-chip{display:inline-block;background:var(--gold);color:#1E1B18;font-size:23px;font-weight:900;padding:6px 18px;border-radius:10px;letter-spacing:1px;margin-bottom:6px}',
         '.item-text{font-size:33px;font-weight:700;line-height:1.35}',
-        '.stamp{position:absolute;right:32px;bottom:26px;border:6px solid #EF4444;color:#EF4444;background:rgba(255,255,255,.94);padding:8px 24px;border-radius:16px;font-size:38px;font-weight:900;letter-spacing:2px}',
         '.caption-dock{position:absolute;left:52px;right:52px;bottom:68px;background:var(--dock);border:4px solid var(--gold);border-radius:28px;padding:24px 32px;box-shadow:0 20px 45px rgba(0,0,0,.38);min-height:158px;display:flex;align-items:center;justify-content:center;text-align:center;z-index:10}',
         '.cap-text{font-size:38px;font-weight:800;line-height:1.34;color:#FAF6EC}',
         '.hl-gold{color:#FACC15}',
@@ -324,7 +414,7 @@ def build_html(cfg):
         '      if (st < delay) return;',
         '      const p = spring((st - delay) / 0.35);',
         '      const bg = (it.color === "accent" || it.color === "coral") ? "c-accent" : (it.color === "gold" ? "c-gold" : (it.color === "red" ? "c-red" : "c-primary"));',
-        '      html += \'<div class="card-box \' + bg + \'" style="transform:translateX(\' + ((1 - p) * (i % 2 === 0 ? -110 : 110)) + \'px) scale(\' + (0.85 + 0.15 * p) + \')"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="font-size:40px;font-weight:900">\' + (it.title || "") + \'</span><span style="font-size:46px;font-weight:900">\' + (it.tag || "") + \'</span></div><div class="item-text">\' + (it.body || "") + \'</div></div>\';',
+        '      html += \'<div class="card-box \' + bg + \'" style="transform:translateX(\' + ((1 - p) * (i % 2 === 0 ? -110 : 110)) + \'px) scale(\' + (0.85 + 0.15 * p) + \')"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="font-size:38px;font-weight:900">\' + (it.title || "") + \'</span><span style="font-size:44px;font-weight:900">\' + (it.tag || "") + \'</span></div><div class="item-text">\' + (it.body || "") + \'</div></div>\';',
         '    });',
         '  } else if (layout === "accordion") {',
         '    const count = Math.max(1, items.length);',
@@ -347,10 +437,6 @@ def build_html(cfg):
         '            html += \'<div style="transform:translateX(\' + ((1 - rp) * 36) + \'px);opacity:\' + Math.min(1, rp) + \'"><div class="tag-chip">\' + r.k + \'</div><div class="item-text">\' + r.v + \'</div></div>\';',
         '          }',
         '        });',
-        '        if (it.stamp && localT >= perCard * 0.65) {',
-        '          const sp = spring((localT - perCard * 0.65) / 0.25);',
-        '          html += \'<div class="stamp" style="transform:rotate(-11deg) scale(\' + (1.4 - 0.4 * sp) + \')">\' + it.stamp + \'</div>\';',
-        '        }',
         '        html += \'</div>\';',
         '      }',
         '    });',
