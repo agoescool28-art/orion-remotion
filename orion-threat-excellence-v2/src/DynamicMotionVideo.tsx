@@ -45,6 +45,31 @@ export interface VisualData {
 }
 
 export interface SceneItem {
+  export interface SceneItem {
+  id: number;
+  badge: string;
+  title: string;
+  narration: string;
+  layoutType: string;
+  mediaFile?: string;
+  presenterFile?: string;
+  audioFile?: string;
+  durationInSeconds: number;
+  accentColor?: string;
+  bgOverride?: string;
+  visualData?: VisualData;
+}
+
+export interface VideoProps {
+  title: string;
+  audioFile?: string;
+  bgmFile?: string;
+  sfxWhooshFile?: string;
+  presenterFile?: string;
+  theme?: ThemePreset;
+  accentColor?: string;
+  scenes: SceneItem[];
+}
   id: number;
   badge: string;
   title: string;
@@ -1738,6 +1763,8 @@ const SceneView: React.FC<{
 export const DynamicMotionVideo: React.FC<VideoProps> = ({
   title = "",
   audioFile,
+  bgmFile,
+  sfxWhooshFile,
   presenterFile,
   theme = "auto",
   accentColor,
@@ -1751,7 +1778,8 @@ export const DynamicMotionVideo: React.FC<VideoProps> = ({
 
   return (
     <AbsoluteFill>
-      {audioFile && <Audio src={staticFile(audioFile)} />}
+      {audioFile && <Audio src={staticFile(audioFile)} volume={1} />}
+      {bgmFile && <Audio src={staticFile(bgmFile)} volume={0.14} loop />}
 
       {scenes.map((scene, idx) => {
         const durationInFrames = Math.max(
@@ -1767,6 +1795,14 @@ export const DynamicMotionVideo: React.FC<VideoProps> = ({
             from={from}
             durationInFrames={durationInFrames}
           >
+            {!audioFile && scene.audioFile && (
+              <Audio src={staticFile(scene.audioFile)} volume={1} />
+            )}
+
+            {sfxWhooshFile && idx > 0 && (
+              <Audio src={staticFile(sfxWhooshFile)} volume={0.28} />
+            )}
+
             <SceneView
               scene={scene}
               index={idx}
