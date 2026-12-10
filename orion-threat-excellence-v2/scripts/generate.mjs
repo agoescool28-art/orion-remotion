@@ -465,7 +465,7 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
 
   console.log(`Mulai merender DynamicMotionVideo (${totalFrames} frames / ${totalDurationSec.toFixed(1)}s)...`);
   execSync(
-    `npx remotion render DynamicMotionVideo "${outputVideoPath}" --props="${propsPath}" --crf=23`,
+    `npx remotion render DynamicMotionVideo "${outputVideoPath}" --props="${propsPath}" --crf=23 --concurrency=2 --timeout=120000`,
     { stdio: 'inherit' }
   );
 
