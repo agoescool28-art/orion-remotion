@@ -128,7 +128,7 @@ const Transformation: React.FC = () => {
 
 export const V911Composition: React.FC = () => (
   <AbsoluteFill>
-    <Sequence from={0} durationInFrames={180}><CauseEffect/></Sequence>
+    <Sequence durationInFrames={180}><CauseEffect/></Sequence>
     <Sequence from={180} durationInFrames={180}><ProcessInteraction/></Sequence>
     <Sequence from={360} durationInFrames={180}><Transformation/></Sequence>
   </AbsoluteFill>
