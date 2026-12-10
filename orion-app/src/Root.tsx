@@ -22,6 +22,14 @@ export const RemotionRoot: React.FC = () => {
         height={project.height}
       />
       <Composition
+        id={V911_CONFIG.id}
+        component={V911Composition}
+        durationInFrames={V911_CONFIG.durationInFrames}
+        fps={V911_CONFIG.fps}
+        width={V911_CONFIG.width}
+        height={V911_CONFIG.height}
+      />
+      <Composition
         id={V91_CONFIG.id}
         component={V91Composition}
         durationInFrames={V91_CONFIG.durationInFrames}
