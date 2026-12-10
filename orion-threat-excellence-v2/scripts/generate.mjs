@@ -127,16 +127,40 @@ function resolvePublicAsset(filename) {
   return undefined;
 }
 
+async function getAvailableGeminiModels() {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${GEMINI_API_KEY}`
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    const models = (data.models || [])
+      .filter(
+        (m) =>
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes('generateContent') &&
+          /gemini-(2\.5|3)/i.test(m.name) &&
+          !/embedding|imagen|veo|tts|audio/i.test(m.name)
+      )
+      .map((m) => m.name.replace(/^models\//, ''));
+    return models;
+  } catch {
+    return [];
+  }
+}
+
 async function callGeminiWithFallback(promptText) {
-  const models = [
+  const discovered = await getAvailableGeminiModels();
+  const preferred = [
     'gemini-2.5-flash',
+    'gemini-2.5-pro',
     'gemini-2.5-flash-lite',
-    'gemini-2.0-flash',
   ];
+  const models = [...new Set([...preferred, ...discovered])];
   let lastError = null;
 
   for (const model of models) {
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
       try {
         console.log(`Memanggil Gemini (${model}, percobaan ${attempt})...`);
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
@@ -154,6 +178,10 @@ async function callGeminiWithFallback(promptText) {
 
         if (!response.ok) {
           const errText = await response.text();
+          if (response.status === 404) {
+            console.warn(`Model ${model} tidak tersedia (404), lanjut ke model berikutnya...`);
+            break;
+          }
           throw new Error(`HTTP ${response.status}: ${errText}`);
         }
 
@@ -167,13 +195,12 @@ async function callGeminiWithFallback(promptText) {
       } catch (err) {
         lastError = err;
         console.warn(`Gagal dengan ${model} (percobaan ${attempt}):`, err.message);
-        await new Promise((r) => setTimeout(r, 4000 * attempt));
+        await new Promise((r) => setTimeout(r, 3000 * attempt));
       }
     }
   }
   throw lastError || new Error('Semua model Gemini gagal merespons.');
 }
-
 async function sendVideoToTelegram(videoPath, caption) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
