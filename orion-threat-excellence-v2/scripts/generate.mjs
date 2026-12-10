@@ -6,13 +6,12 @@ import { execSync } from 'child_process';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const PIXABAY_API_KEY = process.env.PIXABAY_API_KEY || '';
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
-const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID || '';
+const CUSTOM_AUDIO_INPUT = (process.env.CUSTOM_AUDIO || '').trim();
 const RAW_INPUT =
   process.env.IDE_KONTEN ||
   process.env.TOPIC ||
   process.argv.slice(2).join(' ') ||
-  'Perbandingan Takt Time vs Cycle Time';
+  '';
 
 if (!GEMINI_API_KEY) {
   console.error('ERROR: GEMINI_API_KEY belum diset di Secrets GitHub.');
@@ -57,12 +56,10 @@ function generateSoundDesignAssets(totalDurationSec) {
   };
 }
 
-// Ambil gambar atau footage video vertikal dari Pixabay
 async function fetchPixabayMedia(keyword) {
   if (!PIXABAY_API_KEY || !keyword) return { imageUrl: '', videoUrl: '' };
   const query = encodeURIComponent(keyword);
 
-  // 1. Coba cari video footage vertikal terlebih dahulu untuk gerakan visual dinamis
   try {
     const vidUrl = `https://pixabay.com/api/videos/?key=${PIXABAY_API_KEY}&q=${query}&per_page=3`;
     const vidRes = await fetch(vidUrl);
@@ -81,7 +78,6 @@ async function fetchPixabayMedia(keyword) {
     console.warn(`Lewati video Pixabay untuk "${keyword}":`, err.message);
   }
 
-  // 2. Fallback ke foto resolusi tinggi vertikal
   try {
     const imgUrl = `https://pixabay.com/api/?key=${PIXABAY_API_KEY}&q=${query}&image_type=photo&orientation=vertical&per_page=3`;
     const res = await fetch(imgUrl);
@@ -157,7 +153,6 @@ function getAudioDurationSeconds(filePath) {
   }
 }
 
-// Cari file lokal di public/ baik nama persis maupun versi spasi/underscore
 function resolvePublicAsset(filename) {
   if (!filename) return undefined;
   const publicDir = path.resolve('public');
@@ -175,9 +170,9 @@ function resolvePublicAsset(filename) {
 
 async function callGeminiWithFallback(promptText) {
   const models = [
-    'gemini-3.8-flash',
-    'gemini-3.5-flash-lite',
-    'gemini-3.5-flash',
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash',
   ];
   let lastError = null;
 
@@ -192,7 +187,7 @@ async function callGeminiWithFallback(promptText) {
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: promptText }] }],
             generationConfig: {
-              temperature: 0.7,
+              temperature: 0.6,
               responseMimeType: 'application/json',
             },
           }),
@@ -233,7 +228,6 @@ async function sendVideoToTelegram(videoPath, caption) {
   const fileSizeMB = stats.size / (1024 * 1024);
   console.log(`Ukuran video: ${fileSizeMB.toFixed(2)} MB`);
 
-  // Telegram Bot API maksimal 50 MB -> kompres otomatis jika > 48 MB
   if (fileSizeMB > 48) {
     console.log("Ukuran melebihi 48 MB, mengompres video untuk Telegram...");
     const compressedPath = videoPath.replace(/\.mp4$/, "_tg.mp4");
@@ -242,8 +236,6 @@ async function sendVideoToTelegram(videoPath, caption) {
       { stdio: "inherit" }
     );
     fileToSend = compressedPath;
-    const newSizeMB = fs.statSync(fileToSend).size / (1024 * 1024);
-    console.log(`Ukuran setelah kompresi: ${newSizeMB.toFixed(2)} MB`);
   }
 
   const form = new FormData();
@@ -259,21 +251,36 @@ async function sendVideoToTelegram(videoPath, caption) {
   const data = await res.json();
 
   if (!data.ok) {
-    // Gunakan console.warn agar Upload Video Artifact di GitHub Actions tetap jalan
-    console.warn(`Peringatan: Gagal kirim ke Telegram (${JSON.stringify(data)}). Video tetap disimpan sebagai Artifact.`);
+    console.warn(`Peringatan: Gagal kirim ke Telegram (${JSON.stringify(data)}).`);
   } else {
     console.log("Video berhasil terkirim ke Telegram!");
   }
 }
+
 async function main() {
-  console.log('Memproses topik/input:', RAW_INPUT);
+  const publicDir = path.resolve('public');
+  fs.mkdirSync(publicDir, { recursive: true });
+
+  // Cek apakah Faster-Whisper sudah mengekstrak timestamp audio
+  const timestampJsonPath = path.join(publicDir, 'audio_timestamps.json');
+  let whisperData = null;
+  if (fs.existsSync(timestampJsonPath)) {
+    whisperData = JSON.parse(fs.readFileSync(timestampJsonPath, 'utf-8'));
+    console.log(`Ditemukan data timestamp Whisper untuk: ${whisperData.audioFile} (${whisperData.segments.length} segmen)`);
+  }
 
   const systemPrompt = `
-Kamu adalah Information Designer & Motion Graphic Director untuk video vertikal edukasi 9:16 (1080x1920, 30fps).
-Tugas utamamu: ubah topik atau naskah menjadi 4 sampai 6 scene motion graphic dengan dominasi visual (gambar/footage/diagram tajam) dan teks ringkas.
+Kamu adalah Information Designer & Motion Graphic Director kelas studio untuk video vertikal 9:16 (1080x1920, 30fps).
+Tugas utamamu: ubah input menjadi skenario motion graphic yang sangat visual, bersih, dan padat animasi.
 
-WAJIB keluarkan HANYA valid JSON tanpa markdown fence atau teks tambahan apa pun.
-Gunakan struktur berikut:
+ATURAN WAJIB:
+1. Jika diberikan DATA TIMESTAMP AUDIO (start, end, text), kamu WAJIB membagi atau mengelompokkan segmen-segmen tersebut menjadi 4 sampai 8 scene yang berurutan tanpa celah waktu.
+2. Hitung "durationInSeconds" tiap scene agar PERSIS sama dengan selisih waktu segmen yang digabung (end terakhir dikurangi start awal), sehingga pergantian visual 100% sinkron dengan suara!
+3. Jangan pernah menulis teks metadata/instruksi ke dalam title, subtitle, atau badge. Teks di layar harus singkat, tajam, dan mudah dibaca (maksimal 5 kata untuk title).
+4. Variasikan "layoutType" antar scene agar tidak monoton: pilih antara "hero-stat", "split-comparison", "process-steps", "metric-bars", atau "quote-highlight".
+5. Variasikan "textAnimation": pilih antara "spring-pop", "mask-reveal", "highlighter-wipe", atau "text-morph".
+
+WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
 {
   "title": "Judul Utama Video",
   "bgColor": "#0A0F1C",
@@ -281,35 +288,36 @@ Gunakan struktur berikut:
   "visualFocus": "media-dominant",
   "scenes": [
     {
-      "badge": "01 • KONSEP INTI",
-      "title": "JUDUL SINGKAT SCENE (2-5 KATA)",
+      "badge": "01 • TOPIK",
+      "title": "JUDUL SINGKAT (2-5 KATA)",
       "secondaryTitle": "TEKS PENGGANTI (hanya jika textAnimation = text-morph)",
-      "subtitle": "Ringkasan 1 kalimat singkat.",
-      "narration": "Kalimat voiceover bahasa Indonesia yang natural, padat, dan jelas (15-25 kata per scene).",
-      "textAnimation": "mask-reveal",
+      "subtitle": "Poin pendukung 1 kalimat pendek.",
+      "narration": "Teks narasi pada segmen waktu ini.",
+      "durationInSeconds": 4.5,
+      "textAnimation": "spring-pop",
       "layoutType": "split-comparison",
       "visualData": {
         "leftSide": {
-          "label": "CARA LAMA",
-          "points": ["Poin masalah 1", "Poin masalah 2"],
+          "label": "KONDISI AWAL",
+          "points": ["Poin A", "Poin B"],
           "isPositive": false
         },
         "rightSide": {
-          "label": "CARA BARU",
-          "points": ["Poin solusi 1", "Poin solusi 2"],
+          "label": "SOLUSI OPTIMAL",
+          "points": ["Poin C", "Poin D"],
           "isPositive": true
         },
         "steps": [
-          { "title": "Nama Poin 1", "detail": "Penjelasan 3-5 kata", "icon": "bolt" },
-          { "title": "Nama Poin 2", "detail": "Penjelasan 3-5 kata", "icon": "gear" }
+          { "title": "Langkah 1", "detail": "Keterangan 3-4 kata", "icon": "bolt" },
+          { "title": "Langkah 2", "detail": "Keterangan 3-4 kata", "icon": "gear" }
         ],
         "metrics": [
-          { "label": "Metrik A", "value": 40, "unit": "%" },
-          { "label": "Metrik B", "value": 85, "unit": "%" }
+          { "label": "Sebelum", "value": 45, "unit": "%" },
+          { "label": "Sesudah", "value": 92, "unit": "%" }
         ],
-        "highlightStat": "EFISIENSI +45%"
+        "highlightStat": "HEMAT 40%"
       },
-      "imageKeyword": "2-4 kata kunci bahasa Inggris untuk foto/footage utama"
+      "imageKeyword": "2-3 kata kunci bahasa Inggris untuk latar visual"
     }
   ]
 }
@@ -317,11 +325,22 @@ Gunakan struktur berikut:
 
   let scenario;
   const trimmed = RAW_INPUT.trim();
+
   if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
-    console.log('Input terdeteksi sebagai JSON langsung, melewati pemanggilan Gemini...');
+    console.log('Input terdeteksi sebagai JSON langsung...');
     scenario = JSON.parse(trimmed);
   } else {
-    scenario = await callGeminiWithFallback(`${systemPrompt}\n\nINPUT USER:\n${RAW_INPUT}`);
+    let userPayload = '';
+    if (whisperData && whisperData.segments.length > 0) {
+      userPayload += `DATA TIMESTAMP AUDIO (${whisperData.audioFile}):\n${JSON.stringify(whisperData.segments, null, 2)}\n\n`;
+    }
+    if (trimmed) {
+      userPayload += `CATATAN / KONTEKS TAMBAHAN USER:\n${trimmed}`;
+    } else if (!whisperData) {
+      userPayload += `TOPIK:\nPerbandingan Takt Time vs Cycle Time di Lini Produksi`;
+    }
+
+    scenario = await callGeminiWithFallback(`${systemPrompt}\n\n${userPayload}`);
   }
 
   const scenes = Array.isArray(scenario.scenes) ? scenario.scenes : [];
@@ -329,29 +348,10 @@ Gunakan struktur berikut:
     throw new Error('JSON tidak memiliki array scenes yang valid.');
   }
 
-  const publicDir = path.resolve('public');
-  fs.mkdirSync(publicDir, { recursive: true });
-
-  // 1. Cek file VO kustom dari JSON atau auto-detect MP3/WAV terbaru di folder public/
-  let customAudioFilename = resolvePublicAsset(scenario.audioFile || scenario.audioUrl);
-
-  if (!customAudioFilename) {
-    const ignored = new Set(['bgm_ambient.mp3', 'sfx_whoosh.mp3']);
-    const uploadedAudio = fs
-      .readdirSync(publicDir)
-      .filter(
-        (f) =>
-          /\.(mp3|wav|m4a)$/i.test(f) &&
-          !ignored.has(f.toLowerCase()) &&
-          !/^scene_\d+\.(mp3|wav)$/i.test(f)
-      )
-      .map((f) => ({ name: f, time: fs.statSync(path.join(publicDir, f)).mtimeMs }))
-      .sort((a, b) => b.time - a.time)[0];
-
-    if (uploadedAudio) {
-      customAudioFilename = uploadedAudio.name;
-    }
-  }
+  // Tentukan audio kustom (prioritas: input workflow -> JSON -> Whisper -> file terbaru di public/)
+  let customAudioFilename = resolvePublicAsset(
+    CUSTOM_AUDIO_INPUT || scenario.audioFile || scenario.audioUrl || (whisperData && whisperData.audioFile)
+  );
 
   const customAudioFullPath = customAudioFilename
     ? path.join(publicDir, customAudioFilename)
@@ -360,9 +360,9 @@ Gunakan struktur berikut:
     Boolean(customAudioFilename) && fs.existsSync(customAudioFullPath);
 
   if (useCustomGlobalAudio) {
-    console.log(`Menggunakan file VO kustom: "${customAudioFilename}" (melewati Google TTS).`);
+    console.log(`Menggunakan file VO kustom: "${customAudioFilename}"`);
   } else {
-    console.log('Tidak ada file VO kustom di public/. Menggunakan Google TTS per scene.');
+    console.log('Menggunakan Google TTS otomatis per scene.');
   }
 
   const FPS = 30;
@@ -373,7 +373,6 @@ Gunakan struktur berikut:
     const s = scenes[i];
     const keyword = s.imageKeyword || s.visualQuery;
 
-    // Cek apakah user melampirkan media lokal di public/ via mediaFile
     let localMediaFile = resolvePublicAsset(s.mediaFile);
     let resolvedImageUrl = s.imageUrl || '';
     let resolvedVideoUrl = s.videoUrl || '';
@@ -411,22 +410,20 @@ Gunakan struktur berikut:
     }
 
     let sec;
-    if (s.durationInSeconds) {
-      sec = s.durationInSeconds;
+    if (s.durationInSeconds && s.durationInSeconds > 0) {
+      sec = Number(s.durationInSeconds);
     } else if (audioDurSec > 0) {
-      sec = audioDurSec + 0.45;
+      sec = audioDurSec + 0.4;
     } else {
       const words = Math.max(3, narrationText.split(/\s+/).length);
-      sec = Math.max(3, words * 0.45);
+      sec = Math.max(3, words * 0.42);
     }
 
     const durationInFrames = Math.round(sec * FPS);
     totalFrames += durationInFrames;
 
     console.log(
-      `Scene ${i + 1} [${s.layoutType || 'auto'}]: media=${
-        s.localVideoFile || s.localImageFile || resolvedVideoUrl || resolvedImageUrl ? 'OK' : 'NONE'
-      } | durasi=${sec.toFixed(2)}s (${durationInFrames} frames)`
+      `Scene ${i + 1} [${s.layoutType || 'auto'}]: durasi=${sec.toFixed(2)}s (${durationInFrames} frames)`
     );
 
     enrichedScenes.push({
@@ -440,17 +437,17 @@ Gunakan struktur berikut:
     });
   }
 
-  // Sinkronkan total durasi video dengan panjang file VO kustom
+  // Penyesuaian halus total durasi agar sama persis dengan panjang audio kustom
   if (useCustomGlobalAudio) {
     const customSec = getAudioDurationSeconds(customAudioFullPath);
     if (customSec > 0) {
       const customTotalFrames = Math.ceil(customSec * FPS);
-      if (customTotalFrames > totalFrames) {
-        const diff = customTotalFrames - totalFrames;
+      const diff = customTotalFrames - totalFrames;
+      if (Math.abs(diff) > 0 && enrichedScenes.length > 0) {
         const last = enrichedScenes[enrichedScenes.length - 1];
-        last.durationInFrames += diff;
+        last.durationInFrames = Math.max(30, last.durationInFrames + diff);
         last.durationInSeconds = Number((last.durationInFrames / FPS).toFixed(2));
-        totalFrames = customTotalFrames;
+        totalFrames = enrichedScenes.reduce((acc, item) => acc + item.durationInFrames, 0);
       }
     }
   }
@@ -481,7 +478,7 @@ Gunakan struktur berikut:
 
   console.log(`Mulai merender DynamicMotionVideo (${totalFrames} frames / ${totalDurationSec.toFixed(1)}s)...`);
   execSync(
-    `npx remotion render DynamicMotionVideo "${outputVideoPath}" --props="${propsPath}" --crf=24`,
+    `npx remotion render DynamicMotionVideo "${outputVideoPath}" --props="${propsPath}" --crf=23`,
     { stdio: 'inherit' }
   );
 
