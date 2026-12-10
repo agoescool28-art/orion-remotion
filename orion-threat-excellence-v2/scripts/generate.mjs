@@ -140,7 +140,7 @@ async function getAvailableGeminiModels() {
           Array.isArray(m.supportedGenerationMethods) &&
           m.supportedGenerationMethods.includes('generateContent') &&
           /gemini-(2\.5|3)/i.test(m.name) &&
-          !/embedding|imagen|veo|tts|audio/i.test(m.name)
+          !/embedding|imagen|image|veo|tts|audio/i.test(m.name)
       )
       .map((m) => m.name.replace(/^models\//, ''));
     return models;
