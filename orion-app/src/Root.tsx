@@ -3,6 +3,7 @@ import {Composition} from "remotion";
 import {project} from "./project";
 import {FullNarrative} from "./FullNarrative";
 import {V91Composition, V91_CONFIG} from "./v91/V91Composition";
+import {V911Composition, V911_CONFIG} from "./v91/V911Composition";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
