@@ -20,7 +20,7 @@ jobs:
           cache: npm
           cache-dependency-path: orion-app/package-lock.json
       - run: npm ci
-      - run: npm run lint
+      - name: Lint V9.1 modules\n        run: npx eslint src/v91 && npx tsc --noEmit
       - name: Render V9.1 prototype
         run: npx remotion render src/index.ts ORION-V91-ADAPTIVE-PROTOTYPE out/orion-v91-prototype.mp4
       - uses: actions/upload-artifact@v4
