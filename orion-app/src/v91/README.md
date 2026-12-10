@@ -7,3 +7,6 @@ Run from `orion-app`:
 npm ci
 npx remotion render src/index.ts ORION-V91-ADAPTIVE-PROTOTYPE out/orion-v91-prototype.mp4
 ```
+
+
+CI note: validation is scoped to `src/v91` so legacy lint debt does not block the isolated V9.1 prototype.
