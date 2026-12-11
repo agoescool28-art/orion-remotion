@@ -21,3 +21,8 @@ export const visualPrinciple = (mode: VisualMode): string => {
   };
   return principles[mode];
 };
+
+
+// Narrative-first visual effect planning is kept separate from visual-mode selection.
+export {planNarrativeEffects} from "./effects/effectPlanner";
+export type {EffectContext, PlannedEffect} from "./effects/effectTypes";
