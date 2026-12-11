@@ -38,6 +38,14 @@ export const RemotionRoot: React.FC = () => {
         width={V91_CONFIG.width}
         height={V91_CONFIG.height}
       />
+      <Composition
+        id={V92_CONFIG.id}
+        component={V92Composition}
+        durationInFrames={V92_CONFIG.durationInFrames}
+        fps={V92_CONFIG.fps}
+        width={V92_CONFIG.width}
+        height={V92_CONFIG.height}
+      />
     </>
   );
 };
