@@ -1707,7 +1707,7 @@ const SceneView: React.FC<{
   );
 
   const bokehShift = Math.sin(frame / 24) * 38;
-  const isCleanCanvas = scene.layoutType === "editorial-typographic";
+  const isCleanCanvas = false;
 
   const patternStyle: React.CSSProperties =
     themeConfig.patternType === "islamic-geo"
