@@ -29,7 +29,7 @@ function generateSoundDesignAssets(totalDurationSec) {
 
   try {
     execSync(
-      `ffmpeg -y -f lavfi -i "anoisesrc=d=0.32:c=pink:r=44100:a=0.42" -af "bandpass=f=720:w=520,afade=t=in:st=0:d=0.06,afade=t=out:st=0.10:d=0.22" -c:a libmp3lame -q:a 4 "${whooshPath}"`,
+      `ffmpeg -y -f lavfi -i "anoisesrc=d=0.26:c=pink:r=44100:a=0.35" -af "bandpass=f=680:w=480,afade=t=in:st=0:d=0.05,afade=t=out:st=0.08:d=0.18" -c:a libmp3lame -q:a 4 "${whooshPath}"`,
       { stdio: 'ignore' }
     );
     hasWhoosh = fs.existsSync(whooshPath);
@@ -40,7 +40,7 @@ function generateSoundDesignAssets(totalDurationSec) {
   try {
     const dur = Math.max(10, Math.ceil(totalDurationSec + 2));
     execSync(
-      `ffmpeg -y -f lavfi -i "aevalsrc=0.18*sin(2*PI*130.81*t)+0.14*sin(2*PI*196.00*t)+0.12*sin(2*PI*246.94*t)+0.10*sin(2*PI*293.66*t):d=${dur}:s=44100" -af "lowpass=f=480,tremolo=f=0.25:d=0.35,afade=t=in:st=0:d=1.5,afade=t=out:st=${dur - 1.5}:d=1.5" -c:a libmp3lame -q:a 5 "${bgmPath}"`,
+      `ffmpeg -y -f lavfi -i "aevalsrc=0.16*sin(2*PI*130.81*t)+0.12*sin(2*PI*196.00*t)+0.10*sin(2*PI*246.94*t)+0.09*sin(2*PI*293.66*t):d=${dur}:s=44100" -af "lowpass=f=460,tremolo=f=0.22:d=0.30,afade=t=in:st=0:d=1.5,afade=t=out:st=${dur - 1.5}:d=1.5" -c:a libmp3lame -q:a 5 "${bgmPath}"`,
       { stdio: 'ignore' }
     );
     hasBgm = fs.existsSync(bgmPath);
@@ -165,7 +165,7 @@ async function callGeminiWithFallback(promptText) {
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: promptText }] }],
             generationConfig: {
-              temperature: 0.65,
+              temperature: 0.55,
               responseMimeType: 'application/json',
             },
           }),
@@ -195,6 +195,27 @@ async function callGeminiWithFallback(promptText) {
     }
   }
   throw lastError || new Error('Semua model Gemini gagal merespons.');
+}
+
+// Koreksi otomatis ejaan Whisper yang sering meleset namun tetap mempertahankan timing detik kata
+function fixCommonWhisperTypos(word) {
+  const clean = String(word || '').trim();
+  const rules = [
+    [/^namah$/i, 'Nama'],
+    [/^sekedar$/i, 'sekadar'],
+    [/^altarmasi$/i, 'Al-Tarmasi'],
+    [/^banasan$/i, 'bin Ahsan'],
+    [/^binhasan$/i, 'bin Hasan'],
+    [/^al-dmiati$/i, 'Al-Dimyati'],
+    [/^dimiati$/i, 'Dimyati'],
+    [/^syata$/i, 'Syatha'],
+    [/^kholwatiyah$/i, 'Khalwatiyah'],
+    [/^shihabuddin$/i, 'Syihabuddin'],
+  ];
+  for (const [pattern, replacement] of rules) {
+    if (pattern.test(clean)) return replacement;
+  }
+  return clean;
 }
 
 function buildHeadlineLinesFromText(title, narration) {
@@ -277,7 +298,6 @@ function extractStepsFromAny(vd, narration, title) {
   ];
 }
 
-// Universal Visual Normalizer: menjamin 100% scene memiliki visual kaya dan tidak pernah kosong
 function normalizeSceneVisuals(scene, index) {
   const vd = { ...(scene.visualData || {}) };
   let layout = String(scene.layoutType || '').trim();
@@ -286,6 +306,7 @@ function normalizeSceneVisuals(scene, index) {
 
   const validLayouts = [
     'editorial-typographic',
+    'illustrated-hero',
     'network-constellation',
     'timeline-ribbon',
     'tree-diagram',
@@ -300,7 +321,30 @@ function normalizeSceneVisuals(scene, index) {
     layout = validLayouts[index % 6];
   }
 
-  // 1. editorial-typographic
+  // Deteksi otomatis ilustrasi vektor tematik jika belum diisi Gemini
+  if (!vd.illustration) {
+    const sample = `${title} ${narration}`.toLowerCase();
+    if (/(mekah|makkah|haramain|perjalanan|menuju|lintas|nusantara)/.test(sample)) {
+      vd.illustration = 'map-journey';
+    } else if (/(tasawuf|tarekat|spiritual|batin|dimyati|alawiyah|khalwatiyah)/.test(sample)) {
+      vd.illustration = 'spiritual-lantern';
+    } else if (/(sanad|rantai|bersambung|generasi|estafet|warisan)/.test(sample)) {
+      vd.illustration = 'sanad-chain';
+    } else if (/(kitab|ilmu|belajar|majelis|ulama|guru|murid|pendidikan)/.test(sample)) {
+      vd.illustration = 'open-kitab';
+    } else if (/(mesin|pabrik|produksi|tps|kaizen|kanban|oee)/.test(sample)) {
+      vd.illustration = 'industrial-gears';
+    } else {
+      vd.illustration = 'sanad-chain';
+    }
+  }
+
+  if (layout === 'illustrated-hero') {
+    vd.quoteBox = String(vd.quoteBox || narration).trim();
+    const steps = extractStepsFromAny(vd, narration, title).slice(0, 2);
+    vd.steps = steps;
+  }
+
   if (layout === 'editorial-typographic') {
     const rawLines = Array.isArray(vd.headlineLines)
       ? vd.headlineLines
@@ -329,7 +373,6 @@ function normalizeSceneVisuals(scene, index) {
     }
   }
 
-  // 2. network-constellation
   if (layout === 'network-constellation') {
     const rawOrbits = Array.isArray(vd.orbitNodes)
       ? vd.orbitNodes
@@ -357,13 +400,12 @@ function normalizeSceneVisuals(scene, index) {
       vd.centerNode = String(vd.centerNode || vd.rootLabel || title).toUpperCase();
       vd.orbitNodes = validOrbits;
     } else {
-      layout = 'editorial-typographic';
-      vd.headlineLines = buildHeadlineLinesFromText(title, narration);
+      layout = 'illustrated-hero';
       vd.quoteBox = narration;
+      vd.steps = extractStepsFromAny(vd, narration, title).slice(0, 2);
     }
   }
 
-  // 3. timeline-ribbon
   if (layout === 'timeline-ribbon') {
     const steps = extractStepsFromAny(vd, narration, title).slice(0, 3);
     vd.steps = steps.map((st, idx) => ({
@@ -372,14 +414,19 @@ function normalizeSceneVisuals(scene, index) {
     }));
   }
 
-  // 4. tree-diagram
+  // Jangan izinkan tree-diagram jika cabangnya cuma 1 (mencegah kartu duplikat)
   if (layout === 'tree-diagram') {
     const steps = extractStepsFromAny(vd, narration, title).slice(0, 3);
-    vd.rootLabel = String(vd.rootLabel || vd.centerNode || title).toUpperCase();
-    vd.steps = steps;
+    if (steps.length < 2) {
+      layout = 'illustrated-hero';
+      vd.quoteBox = narration;
+      vd.steps = steps;
+    } else {
+      vd.rootLabel = String(vd.rootLabel || vd.centerNode || title).toUpperCase();
+      vd.steps = steps;
+    }
   }
 
-  // 5. stat-focus
   if (layout === 'stat-focus') {
     vd.bigStat = String(vd.bigStat || vd.stat || title).toUpperCase();
     vd.bigStatSub = String(vd.bigStatSub || vd.sub || '').trim() || undefined;
@@ -387,7 +434,6 @@ function normalizeSceneVisuals(scene, index) {
     vd.steps = steps;
   }
 
-  // 6. kinetic-morph
   if (layout === 'kinetic-morph') {
     const rawMorph = Array.isArray(vd.morphWords) ? vd.morphWords : [];
     const normalized = rawMorph
@@ -411,7 +457,6 @@ function normalizeSceneVisuals(scene, index) {
     }
   }
 
-  // 7. split-comparison
   if (layout === 'split-comparison') {
     const getPts = (side) => {
       if (!side) return [];
@@ -432,21 +477,20 @@ function normalizeSceneVisuals(scene, index) {
         points: rPts,
       };
     } else {
-      layout = 'process-flow';
-      vd.steps = extractStepsFromAny(vd, narration, title).slice(0, 3);
+      layout = 'illustrated-hero';
+      vd.quoteBox = narration;
+      vd.steps = extractStepsFromAny(vd, narration, title).slice(0, 2);
     }
   }
 
-  // 8. relation-diagram
   if (layout === 'relation-diagram') {
     if (!vd.nodeA || !vd.nodeB) {
-      layout = 'tree-diagram';
-      vd.rootLabel = title.toUpperCase();
-      vd.steps = extractStepsFromAny(vd, narration, title).slice(0, 3);
+      layout = 'illustrated-hero';
+      vd.quoteBox = narration;
+      vd.steps = extractStepsFromAny(vd, narration, title).slice(0, 2);
     }
   }
 
-  // 9. process-flow
   if (layout === 'process-flow') {
     vd.steps = extractStepsFromAny(vd, narration, title).slice(0, 3);
   }
@@ -516,21 +560,30 @@ async function main() {
   const systemPrompt = `
 Kamu adalah Creative Motion Graphic Director kelas dunia (gaya visual Anthropic Claude Explainer) untuk video vertikal 9:16 (1080x1920, 30fps).
 
-ATURAN WAJIB:
-1. Pecah konten menjadi 16–24 scene berdurasi 5–9 detik per scene agar ritme cepat dan anti-bosan.
-2. Perbaiki salah eja transkripsi Whisper pada "narration" agar ejaan nama tokoh, tempat, dan istilah 100% baku.
-3. Ganti "layoutType" secara bergantian di setiap scene (JANGAN memakai layout yang sama berturut-turut!) dan isi "visualData" dengan struktur PERSIS seperti contoh di bawah:
+ATURAN SINKRONISASI AUDIO & VISUAL WAJIB (SANGAT KRUSIAL!):
+1. Jika diberikan DATA TIMESTAMP AUDIO (array segments dengan index 0 sampai N-1), kamu WAJIB memetakan seluruh segmen secara berurutan dari index 0 sampai index terakhir TANPA SATU PUN TERLEWAT DAN TANPA TUMPANG TINDIH!
+2. Pada setiap scene, wajib sertakan field "segmentStartIndex" (integer) dan "segmentEndIndex" (integer). Scene pertama mulai dari 0, scene berikutnya mulai dari (segmentEndIndex sebelumnya + 1).
+3. Isi visual pada setiap scene (judul, kartu, node, poin) HARUS 100% membahas apa yang sedang diucapkan pada segmen waktu tersebut! Jangan sampai kartu muncul lebih cepat atau terlambat dari ucapan narator.
+4. Ganti "layoutType" secara bergantian di setiap scene (JANGAN memakai layout yang sama berturut-turut!):
+   - "illustrated-hero": Ilustrasi vektor tematik animasi di atas + kutipan/poin kunci di bawah (visualData.illustration: "sanad-chain" | "open-kitab" | "map-journey" | "spiritual-lantern" | "industrial-gears", quoteBox, steps).
+   - "editorial-typographic": Tipografi raksasa bertumpuk dengan stabilo warna menyala (visualData.headlineLines: [{text, highlight}], quoteBox).
+   - "network-constellation": Peta jaringan simpul interaktif dengan kamera bergerak mengejar simpul (visualData.centerNode, orbitNodes: [{label, sub}] 3-4 item).
+   - "timeline-ribbon": Garis waktu vertikal bercahaya dengan tonggak peristiwa (visualData.steps: [{tag, title, detail}]).
+   - "tree-diagram": Diagram pohon bercabang SVG dari 1 akar ke 2-3 cabang (HANYA pakai jika benar-benar ada 2 atau 3 poin berbeda! visualData.rootLabel, steps).
+   - "stat-focus": Sorotan istilah/tokoh/angka besar di atas + poin pendukung (visualData.bigStat, bigStatSub, steps).
+   - "process-flow": Daftar langkah berikon tajam (visualData.steps).
 
-CONTOH STRUKTUR JSON WAJIB:
+WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
 {
   "title": "Judul Utama Video",
   "theme": "auto",
   "scenes": [
     {
+      "segmentStartIndex": 0,
+      "segmentEndIndex": 1,
       "badge": "01 • HOOK",
       "title": "TRADISI SANAD ILMU",
       "narration": "Dalam tradisi Islam, ilmu bukan sekadar pengetahuan yang diwariskan melalui tulisan.",
-      "durationInSeconds": 6.0,
       "layoutType": "editorial-typographic",
       "visualData": {
         "headlineLines": [
@@ -539,64 +592,6 @@ CONTOH STRUKTUR JSON WAJIB:
           { "text": "TAPI SANAD HIDUP", "highlight": false }
         ],
         "quoteBox": "Ilmu diwariskan langsung dari guru ke murid secara bersambung."
-      }
-    },
-    {
-      "badge": "02 • JARINGAN",
-      "title": "MATA RANTAI ULAMA",
-      "narration": "Ia hidup melalui guru, murid, dan mata rantai keilmuan yang terus bersambung.",
-      "durationInSeconds": 6.5,
-      "layoutType": "network-constellation",
-      "visualData": {
-        "centerNode": "SANAD KEILMUAN",
-        "orbitNodes": [
-          { "label": "GURU", "sub": "Sumber Otoritas" },
-          { "label": "MURID", "sub": "Penerus Estafet" },
-          { "label": "ADAB", "sub": "Penjaga Berkah" },
-          { "label": "GENERASI", "sub": "Bersambung Terus" }
-        ]
-      }
-    },
-    {
-      "badge": "03 • PERJALANAN",
-      "title": "JEJAK KEILMUAN BETAWI",
-      "narration": "Perjalanan keilmuan Guru Marzuki berawal dari lingkungan pendidikan Islam di Betawi.",
-      "durationInSeconds": 7.0,
-      "layoutType": "timeline-ribbon",
-      "visualData": {
-        "steps": [
-          { "tag": "FASE 1", "title": "Lingkungan Betawi", "detail": "Akar pendidikan surau dan majelis lokal" },
-          { "tag": "FASE 2", "title": "Ulama Perintis", "detail": "Menyerap dasar ilmu agama dari guru setempat" }
-        ]
-      }
-    },
-    {
-      "badge": "04 • POHON ILMU",
-      "title": "GURU-GURU DI MAKKAH",
-      "narration": "Di Makkah, Guru Marzuki belajar kepada Syaikh Ahmad Zaini Dahlan, Syaikh Mahfuz Al-Tarmasi, dan Syaikh Ahmad Khatib Al-Minangkabawi.",
-      "durationInSeconds": 8.0,
-      "layoutType": "tree-diagram",
-      "visualData": {
-        "rootLabel": "GURU DI HARAMAIN",
-        "steps": [
-          { "title": "Syaikh Ahmad Zaini Dahlan", "detail": "Mufti Syafi'iyah Makkah", "icon": "book" },
-          { "title": "Syaikh Mahfuz Al-Tarmasi", "detail": "Pakar Hadits & Sanad Nusantara", "icon": "star" },
-          { "title": "Syaikh Ahmad Khatib", "detail": "Ulama Besar Minangkabau", "icon": "spark" }
-        ]
-      }
-    },
-    {
-      "badge": "05 • SOROTAN",
-      "title": "POROS BETAWI - MAKKAH",
-      "narration": "Makkah bukan hanya tempat belajar, tetapi ruang pertemuan ulama Nusantara dan dunia.",
-      "durationInSeconds": 6.5,
-      "layoutType": "stat-focus",
-      "visualData": {
-        "bigStat": "HARAMAIN",
-        "bigStatSub": "Pusat Pertemuan Ulama Dunia",
-        "steps": [
-          { "title": "Jaringan Nusantara", "detail": "Menghubungkan ulama Betawi dengan dunia Islam", "icon": "shield" }
-        ]
       }
     }
   ]
@@ -612,7 +607,13 @@ CONTOH STRUKTUR JSON WAJIB:
   } else {
     let userPayload = '';
     if (whisperData && whisperData.segments.length > 0) {
-      userPayload += `DATA TIMESTAMP AUDIO (${whisperData.audioFile}):\n${JSON.stringify(whisperData.segments, null, 2)}\n\n`;
+      const indexedSegments = whisperData.segments.map((seg, idx) => ({
+        index: idx,
+        start: seg.start,
+        end: seg.end,
+        text: seg.text,
+      }));
+      userPayload += `DATA TIMESTAMP AUDIO (${whisperData.audioFile}, total ${indexedSegments.length} segmen dari index 0 sampai ${indexedSegments.length - 1}):\n${JSON.stringify(indexedSegments, null, 2)}\n\n`;
     }
     if (trimmed) {
       userPayload += `CATATAN / NASKAH REFERENSI USER:\n${trimmed}`;
@@ -646,86 +647,147 @@ CONTOH STRUKTUR JSON WAJIB:
     console.log('Menggunakan Google TTS otomatis per scene.');
   }
 
+  // Kumpulkan seluruh word-level timings dari Whisper + bersihkan typo ringan
+  const allWhisperWords = [];
+  const whisperSegments = Array.isArray(whisperData?.segments) ? whisperData.segments : [];
+  for (const seg of whisperSegments) {
+    if (Array.isArray(seg.words)) {
+      for (const w of seg.words) {
+        const cleanedWord = fixCommonWhisperTypos(w.word);
+        if (cleanedWord) {
+          allWhisperWords.push({
+            word: cleanedWord,
+            start: Number(w.start || 0),
+            end: Number(w.end || 0),
+          });
+        }
+      }
+    }
+  }
+
   const FPS = 30;
-  let totalFrames = 0;
+  const customAudioTotalSec = useCustomGlobalAudio
+    ? getAudioDurationSeconds(customAudioFullPath)
+    : 0;
+  const hasWhisperSegments = useCustomGlobalAudio && whisperSegments.length > 0;
+
   const enrichedScenes = [];
 
-  for (let i = 0; i < scenes.length; i++) {
-    const s = scenes[i];
-    const localMediaFile = resolvePublicAsset(s.mediaFile);
-    const narrationText = (s.narration || s.subtitle || s.title || '').trim();
-    let sceneAudioFilename = undefined;
-    let audioDurSec = 0;
+  if (hasWhisperSegments) {
+    console.log('Mengunci waktu setiap scene langsung pada timestamp asli Whisper (Hard Lock)...');
+    let cursorSegIdx = 0;
 
-    if (!useCustomGlobalAudio && !s.audioFile) {
-      const generatedName = `scene_${i + 1}.mp3`;
-      const generatedFullPath = path.join(publicDir, generatedName);
-      const ok = await generateTTSForScene(narrationText, generatedFullPath);
-      if (ok) {
-        sceneAudioFilename = generatedName;
-        audioDurSec = getAudioDurationSeconds(generatedFullPath);
+    for (let i = 0; i < scenes.length; i++) {
+      if (cursorSegIdx >= whisperSegments.length) break;
+
+      const s = scenes[i];
+      const localMediaFile = resolvePublicAsset(s.mediaFile);
+
+      const startIdx = cursorSegIdx;
+      let endIdx =
+        typeof s.segmentEndIndex === 'number' && s.segmentEndIndex >= startIdx
+          ? Math.min(whisperSegments.length - 1, Math.floor(s.segmentEndIndex))
+          : startIdx;
+
+      if (i === scenes.length - 1) {
+        endIdx = whisperSegments.length - 1;
       }
-    } else if (s.audioFile) {
-      const resolvedSceneAudio = resolvePublicAsset(s.audioFile);
-      if (resolvedSceneAudio) {
-        sceneAudioFilename = resolvedSceneAudio;
-        audioDurSec = getAudioDurationSeconds(path.join(publicDir, resolvedSceneAudio));
-      }
+
+      const sceneStartSec = i === 0 ? 0 : Number(whisperSegments[startIdx].start || 0);
+      const nextSegStartSec =
+        endIdx + 1 < whisperSegments.length
+          ? Number(whisperSegments[endIdx + 1].start || whisperSegments[endIdx].end)
+          : customAudioTotalSec > 0
+          ? customAudioTotalSec
+          : Number(whisperSegments[endIdx].end || sceneStartSec + 4);
+
+      const sec = Math.max(1.5, nextSegStartSec - sceneStartSec);
+      const exactSegmentText = whisperSegments
+        .slice(startIdx, endIdx + 1)
+        .map((seg) => seg.text.trim())
+        .join(' ');
+
+      enrichedScenes.push({
+        ...s,
+        id: i + 1,
+        narration: s.narration || exactSegmentText,
+        mediaFile: localMediaFile || s.mediaFile,
+        startTimeInSeconds: Number(sceneStartSec.toFixed(3)),
+        durationInSeconds: Number(sec.toFixed(3)),
+      });
+
+      cursorSegIdx = endIdx + 1;
     }
+  } else {
+    for (let i = 0; i < scenes.length; i++) {
+      const s = scenes[i];
+      const localMediaFile = resolvePublicAsset(s.mediaFile);
+      const narrationText = (s.narration || s.subtitle || s.title || '').trim();
+      let sceneAudioFilename = undefined;
+      let audioDurSec = 0;
 
-    let sec;
-    if (s.durationInSeconds && s.durationInSeconds > 0) {
-      sec = Number(s.durationInSeconds);
-    } else if (audioDurSec > 0) {
-      sec = audioDurSec + 0.35;
-    } else {
-      const words = Math.max(3, narrationText.split(/\s+/).length);
-      sec = Math.max(3, words * 0.42);
-    }
-
-    const durationInFrames = Math.round(sec * FPS);
-    totalFrames += durationInFrames;
-
-    enrichedScenes.push({
-      ...s,
-      id: i + 1,
-      mediaFile: localMediaFile || s.mediaFile,
-      audioFile: sceneAudioFilename,
-      durationInSeconds: Number(sec.toFixed(2)),
-      durationInFrames,
-    });
-  }
-
-  if (useCustomGlobalAudio) {
-    const customSec = getAudioDurationSeconds(customAudioFullPath);
-    if (customSec > 0 && totalFrames > 0) {
-      const customTotalFrames = Math.ceil(customSec * FPS);
-      const scaleRatio = customTotalFrames / totalFrames;
-      console.log(
-        `Menyelaraskan durasi scene secara proporsional (rasio ${scaleRatio.toFixed(3)}x ke ${customSec.toFixed(2)}s)...`
-      );
-
-      let runningFrames = 0;
-      for (let i = 0; i < enrichedScenes.length; i++) {
-        const item = enrichedScenes[i];
-        if (i === enrichedScenes.length - 1) {
-          item.durationInFrames = Math.max(30, customTotalFrames - runningFrames);
-        } else {
-          item.durationInFrames = Math.max(30, Math.round(item.durationInFrames * scaleRatio));
-          runningFrames += item.durationInFrames;
+      if (!useCustomGlobalAudio && !s.audioFile) {
+        const generatedName = `scene_${i + 1}.mp3`;
+        const generatedFullPath = path.join(publicDir, generatedName);
+        const ok = await generateTTSForScene(narrationText, generatedFullPath);
+        if (ok) {
+          sceneAudioFilename = generatedName;
+          audioDurSec = getAudioDurationSeconds(generatedFullPath);
         }
-        item.durationInSeconds = Number((item.durationInFrames / FPS).toFixed(2));
+      } else if (s.audioFile) {
+        const resolvedSceneAudio = resolvePublicAsset(s.audioFile);
+        if (resolvedSceneAudio) {
+          sceneAudioFilename = resolvedSceneAudio;
+          audioDurSec = getAudioDurationSeconds(path.join(publicDir, resolvedSceneAudio));
+        }
       }
-      totalFrames = enrichedScenes.reduce((acc, item) => acc + item.durationInFrames, 0);
+
+      let sec;
+      if (s.durationInSeconds && s.durationInSeconds > 0) {
+        sec = Number(s.durationInSeconds);
+      } else if (audioDurSec > 0) {
+        sec = audioDurSec + 0.35;
+      } else {
+        const words = Math.max(3, narrationText.split(/\s+/).length);
+        sec = Math.max(3, words * 0.42);
+      }
+
+      enrichedScenes.push({
+        ...s,
+        id: i + 1,
+        mediaFile: localMediaFile || s.mediaFile,
+        audioFile: sceneAudioFilename,
+        durationInSeconds: Number(sec.toFixed(3)),
+      });
     }
   }
 
-  let cumulativeFrames = 0;
-  for (const item of enrichedScenes) {
-    const startSec = cumulativeFrames / FPS;
+  // Konversi ke frame tanpa kumulatif drift dan petakan wordTimings presisi
+  let totalFrames = 0;
+  for (let i = 0; i < enrichedScenes.length; i++) {
+    const item = enrichedScenes[i];
+    const startSec = totalFrames / FPS;
     item.startTimeInSeconds = Number(startSec.toFixed(3));
-    delete item.wordTimings;
-    cumulativeFrames += item.durationInFrames;
+
+    let frames = Math.max(30, Math.round(item.durationInSeconds * FPS));
+    if (i === enrichedScenes.length - 1 && customAudioTotalSec > 0) {
+      const targetTotalFrames = Math.ceil(customAudioTotalSec * FPS);
+      if (targetTotalFrames > totalFrames + 30) {
+        frames = targetTotalFrames - totalFrames;
+      }
+    }
+
+    item.durationInFrames = frames;
+    item.durationInSeconds = Number((frames / FPS).toFixed(3));
+    const endSec = (totalFrames + frames) / FPS;
+
+    if (allWhisperWords.length > 0) {
+      item.wordTimings = allWhisperWords.filter(
+        (w) => w.start >= startSec - 0.08 && w.start < endSec
+      );
+    }
+
+    totalFrames += frames;
   }
 
   const totalDurationSec = totalFrames / FPS;
