@@ -3,13 +3,10 @@ import {AbsoluteFill, Sequence, interpolate, spring, useCurrentFrame, useVideoCo
 
 const C={navy:"#101D3A",blue:"#244B82",blue2:"#386BA8",yellow:"#FFC928",gold:"#E7A91D",red:"#E84D4D",white:"#FFFDF7",ink:"#18243B",green:"#43A878",paper:"#F5F1E8"};
 const clamp={extrapolateLeft:"clamp" as const,extrapolateRight:"clamp" as const};
-const pop=(f:number,start=0)=>spring({frame:f-start,fps:30,config:{damping:12,stiffness:150,mass:.7}});
 const rise=(f:number,a:number,b:number)=>interpolate(f,[a,b],[0,1],clamp);
 const Txt:React.FC<{children:React.ReactNode;size?:number;color?:string;weight?:number;align?:"left"|"center"|"right"}>=({children,size=42,color=C.white,weight=900,align="center"})=><div style={{fontFamily:"Arial, sans-serif",fontSize:size,color,fontWeight:weight,lineHeight:1.04,letterSpacing:-1.2,textAlign:align,textShadow:"0 5px 0 #00000018"}}>{children}</div>;
 const Top:React.FC<{n:string;label:string}>=({n,label})=><div style={{position:"absolute",top:58,left:58,right:58,display:"flex",justifyContent:"space-between",alignItems:"center",fontFamily:"Arial",fontSize:17,fontWeight:900,letterSpacing:3,color:C.white,opacity:.82}}><span>ORION / PENSIUN</span><span>{n} · {label}</span></div>;
 const Pill:React.FC<{children:React.ReactNode;bg?:string;color?:string}>=({children,bg=C.yellow,color=C.navy})=><div style={{display:"inline-flex",padding:"13px 22px",borderRadius:100,background:bg,color,fontSize:22,fontWeight:900,letterSpacing:1,boxShadow:"0 8px 0 #00000018"}}>{children}</div>;
-const Ground:React.FC<{dark?:boolean}>=({dark=false})=><div style={{position:"absolute",left:0,right:0,bottom:0,height:250,background:dark?"#0B152B":"#E7E1D5",clipPath:"polygon(0 22%,100% 0,100% 100%,0 100%)"}}/>;
-
 const Hook:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConfig();const cal=spring({frame:f-8,fps,config:{damping:11,stiffness:125}});const bag=spring({frame:f-64,fps,config:{damping:8,stiffness:180}});const shake=f>104&&f<111?Math.sin(f*3)*8:0;
 return <AbsoluteFill style={{background:C.navy,overflow:"hidden"}}><div style={{position:"absolute",inset:0,background:"radial-gradient(circle at 70% 65%,#315b91 0,#101d3a 58%)"}}/><Top n="01" label="HOOK"/>
 <div style={{position:"absolute",top:205,left:55,right:55,zIndex:4,transform:`translateX(${shake}px)`}}><Txt size={72}>PENSIUN <span style={{color:C.yellow}}>≠</span></Txt><Txt size={72} color={C.yellow}>TANPA HAK</Txt><div style={{marginTop:22}}><Txt size={30}>HAK PEKERJA SAAT PENSIUN</Txt></div></div>
