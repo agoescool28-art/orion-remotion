@@ -229,10 +229,10 @@ const SceneIllustration: React.FC<{
       <div
         style={{
           width: "100%",
-          height: 360,
+          height: 380,
           borderRadius: 32,
           background: "rgba(255,255,255,0.06)",
-          border: `2px solid ${accentColor}66`,
+          border: `3px solid ${accentColor}88`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -240,31 +240,27 @@ const SceneIllustration: React.FC<{
           opacity: pop,
         }}
       >
-        <svg width="860" height="320" viewBox="0 0 860 320">
-          {/* Garis lintang & bujur */}
-          <line x1="60" y1="80" x2="800" y2="80" stroke="rgba(255,255,255,0.12)" strokeWidth="2" />
-          <line x1="60" y1="160" x2="800" y2="160" stroke="rgba(255,255,255,0.12)" strokeWidth="2" />
-          <line x1="60" y1="240" x2="800" y2="240" stroke="rgba(255,255,255,0.12)" strokeWidth="2" />
-          {/* Kurva rute perjalanan Betawi -> Mekkah */}
+        <svg width="920" height="350" viewBox="0 0 860 320">
+          <line x1="60" y1="80" x2="800" y2="80" stroke="rgba(255,255,255,0.14)" strokeWidth="2.5" />
+          <line x1="60" y1="160" x2="800" y2="160" stroke="rgba(255,255,255,0.14)" strokeWidth="2.5" />
+          <line x1="60" y1="240" x2="800" y2="240" stroke="rgba(255,255,255,0.14)" strokeWidth="2.5" />
           <path
             d="M 170 220 Q 430 40 690 120"
             fill="none"
             stroke={accentColor}
-            strokeWidth="8"
+            strokeWidth="10"
             strokeLinecap="round"
             strokeDasharray="650"
             strokeDashoffset={650 * drawProg}
           />
-          {/* Titik Asal */}
-          <circle cx="170" cy="220" r="18" fill={secondaryGlow} />
-          <circle cx="170" cy="220" r="30" fill="none" stroke={secondaryGlow} strokeWidth="3" opacity="0.6" />
-          <text x="170" y="275" textAnchor="middle" fill="#FFFFFF" fontSize="26" fontWeight="900">
+          <circle cx="170" cy="220" r="20" fill={secondaryGlow} />
+          <circle cx="170" cy="220" r="34" fill="none" stroke={secondaryGlow} strokeWidth="4" opacity="0.65" />
+          <text x="170" y="280" textAnchor="middle" fill="#FFFFFF" fontSize="28" fontWeight="900">
             BETAWI
           </text>
-          {/* Titik Tujuan */}
-          <circle cx="690" cy="120" r="22" fill={accentColor} />
-          <circle cx="690" cy="120" r="38" fill="none" stroke={accentColor} strokeWidth="4" opacity="0.7" />
-          <text x="690" y="185" textAnchor="middle" fill={accentColor} fontSize="28" fontWeight="900">
+          <circle cx="690" cy="120" r="24" fill={accentColor} />
+          <circle cx="690" cy="120" r="42" fill="none" stroke={accentColor} strokeWidth="4.5" opacity="0.75" />
+          <text x="690" y="190" textAnchor="middle" fill={accentColor} fontSize="30" fontWeight="900">
             HARAMAIN / MEKKAH
           </text>
         </svg>
@@ -277,10 +273,10 @@ const SceneIllustration: React.FC<{
       <div
         style={{
           width: "100%",
-          height: 340,
+          height: 360,
           borderRadius: 32,
           background: "rgba(255,255,255,0.06)",
-          border: `2px solid ${accentColor}66`,
+          border: `3px solid ${accentColor}88`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -288,25 +284,25 @@ const SceneIllustration: React.FC<{
           opacity: pop,
         }}
       >
-        <svg width="420" height="270" viewBox="0 0 420 270">
+        <svg width="490" height="315" viewBox="0 0 420 270">
           <path
             d="M 210 65 C 165 45, 95 45, 50 65 L 50 220 C 95 200, 165 200, 210 220 Z"
-            fill="rgba(255,255,255,0.12)"
+            fill="rgba(255,255,255,0.14)"
             stroke={accentColor}
-            strokeWidth="6"
+            strokeWidth="8"
           />
           <path
             d="M 210 65 C 255 45, 325 45, 370 65 L 370 220 C 325 200, 255 200, 210 220 Z"
-            fill="rgba(255,255,255,0.18)"
+            fill="rgba(255,255,255,0.20)"
             stroke={accentColor}
-            strokeWidth="6"
+            strokeWidth="8"
           />
-          <line x1="85" y1="105" x2="180" y2="105" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" />
-          <line x1="85" y1="135" x2="180" y2="135" stroke={secondaryGlow} strokeWidth="5" strokeLinecap="round" />
-          <line x1="85" y1="165" x2="165" y2="165" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" />
-          <line x1="240" y1="105" x2="335" y2="105" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" />
-          <line x1="240" y1="135" x2="335" y2="135" stroke={accentColor} strokeWidth="5" strokeLinecap="round" />
-          <line x1="240" y1="165" x2="320" y2="165" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" />
+          <line x1="85" y1="105" x2="180" y2="105" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" />
+          <line x1="85" y1="135" x2="180" y2="135" stroke={secondaryGlow} strokeWidth="7" strokeLinecap="round" />
+          <line x1="85" y1="165" x2="165" y2="165" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" />
+          <line x1="240" y1="105" x2="335" y2="105" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" />
+          <line x1="240" y1="135" x2="335" y2="135" stroke={accentColor} strokeWidth="7" strokeLinecap="round" />
+          <line x1="240" y1="165" x2="320" y2="165" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" />
         </svg>
       </div>
     );
@@ -317,10 +313,10 @@ const SceneIllustration: React.FC<{
       <div
         style={{
           width: "100%",
-          height: 340,
+          height: 360,
           borderRadius: 32,
           background: "rgba(255,255,255,0.06)",
-          border: `2px solid ${accentColor}66`,
+          border: `3px solid ${accentColor}88`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -328,17 +324,17 @@ const SceneIllustration: React.FC<{
           opacity: pop,
         }}
       >
-        <svg width="360" height="290" viewBox="0 0 360 290">
-          <circle cx="180" cy="155" r="95" fill={accentColor} opacity="0.16" />
-          <line x1="180" y1="15" x2="180" y2="65" stroke={accentColor} strokeWidth="6" />
+        <svg width="420" height="335" viewBox="0 0 360 290">
+          <circle cx="180" cy="155" r="102" fill={accentColor} opacity="0.2" />
+          <line x1="180" y1="15" x2="180" y2="65" stroke={accentColor} strokeWidth="8" />
           <polygon
             points="180,65 235,105 220,215 140,215 125,105"
-            fill="rgba(255,255,255,0.14)"
+            fill="rgba(255,255,255,0.16)"
             stroke={accentColor}
-            strokeWidth="6"
+            strokeWidth="8"
           />
-          <circle cx="180" cy="150" r="24" fill={accentColor} />
-          <line x1="120" y1="245" x2="240" y2="245" stroke={secondaryGlow} strokeWidth="6" strokeLinecap="round" />
+          <circle cx="180" cy="150" r="28" fill={accentColor} />
+          <line x1="120" y1="245" x2="240" y2="245" stroke={secondaryGlow} strokeWidth="8" strokeLinecap="round" />
         </svg>
       </div>
     );
@@ -350,10 +346,10 @@ const SceneIllustration: React.FC<{
       <div
         style={{
           width: "100%",
-          height: 340,
+          height: 360,
           borderRadius: 32,
           background: "rgba(255,255,255,0.06)",
-          border: `2px solid ${accentColor}66`,
+          border: `3px solid ${accentColor}88`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -361,29 +357,29 @@ const SceneIllustration: React.FC<{
           opacity: pop,
         }}
       >
-        <svg width="420" height="270" viewBox="0 0 420 270">
+        <svg width="485" height="310" viewBox="0 0 420 270">
           <g transform={`translate(155, 135) rotate(${rot})`}>
-            <circle r="54" fill="none" stroke={accentColor} strokeWidth="14" strokeDasharray="24 14" />
-            <circle r="24" fill={accentColor} />
+            <circle r="56" fill="none" stroke={accentColor} strokeWidth="16" strokeDasharray="24 14" />
+            <circle r="26" fill={accentColor} />
           </g>
           <g transform={`translate(268, 135) rotate(${-rot})`}>
-            <circle r="44" fill="none" stroke={secondaryGlow} strokeWidth="12" strokeDasharray="20 12" />
-            <circle r="18" fill={secondaryGlow} />
+            <circle r="46" fill="none" stroke={secondaryGlow} strokeWidth="14" strokeDasharray="20 12" />
+            <circle r="20" fill={secondaryGlow} />
           </g>
         </svg>
       </div>
     );
   }
 
-  // Default: sanad-chain (3 mata rantai saling mengunci)
+  // Default: sanad-chain
   return (
     <div
       style={{
         width: "100%",
-        height: 340,
+        height: 360,
         borderRadius: 32,
         background: "rgba(255,255,255,0.06)",
-        border: `2px solid ${accentColor}66`,
+        border: `3px solid ${accentColor}88`,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -391,7 +387,7 @@ const SceneIllustration: React.FC<{
         opacity: pop,
       }}
     >
-      <svg width="680" height="250" viewBox="0 0 680 250">
+      <svg width="780" height="290" viewBox="0 0 680 250">
         <rect
           x="95"
           y="75"
@@ -400,7 +396,7 @@ const SceneIllustration: React.FC<{
           rx="50"
           fill="none"
           stroke={secondaryGlow}
-          strokeWidth="14"
+          strokeWidth="16"
         />
         <rect
           x="245"
@@ -410,7 +406,7 @@ const SceneIllustration: React.FC<{
           rx="50"
           fill="none"
           stroke={accentColor}
-          strokeWidth="16"
+          strokeWidth="18"
         />
         <rect
           x="395"
@@ -420,13 +416,12 @@ const SceneIllustration: React.FC<{
           rx="50"
           fill="none"
           stroke="#FFFFFF"
-          strokeWidth="14"
+          strokeWidth="16"
         />
       </svg>
     </div>
   );
 };
-
 const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = ({
   name = "check",
   color = "#0F172A",
