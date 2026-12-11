@@ -5,6 +5,7 @@ import {FullNarrative} from "./FullNarrative";
 import {V91Composition, V91_CONFIG} from "./v91/V91Composition";
 import {V911Composition, V911_CONFIG} from "./v91/V911Composition";
 import {V92Composition, V92_CONFIG} from "./v91/V92Composition";
+import {RetirementRights70, RETIREMENT_RIGHTS_CONFIG} from "./RetirementRights70";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -37,6 +38,14 @@ export const RemotionRoot: React.FC = () => {
         fps={V91_CONFIG.fps}
         width={V91_CONFIG.width}
         height={V91_CONFIG.height}
+      />
+      <Composition
+        id={RETIREMENT_RIGHTS_CONFIG.id}
+        component={RetirementRights70}
+        durationInFrames={RETIREMENT_RIGHTS_CONFIG.durationInFrames}
+        fps={RETIREMENT_RIGHTS_CONFIG.fps}
+        width={RETIREMENT_RIGHTS_CONFIG.width}
+        height={RETIREMENT_RIGHTS_CONFIG.height}
       />
       <Composition
         id={V92_CONFIG.id}
