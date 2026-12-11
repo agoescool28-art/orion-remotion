@@ -30,6 +30,6 @@ jobs:
         with:
           name: orion-v91-and-v911-prototypes
           path: |
-            out/orion-v91-prototype.mp4
-            out/orion-v911-object-interaction.mp4
+            orion-app/out/orion-v91-prototype.mp4
+            orion-app/out/orion-v911-object-interaction.mp4
           if-no-files-found: error
