@@ -27,6 +27,13 @@ export interface WordTiming {
 }
 
 export interface VisualData {
+  illustration?:
+    | "map-journey"
+    | "open-kitab"
+    | "sanad-chain"
+    | "spiritual-lantern"
+    | "industrial-gears"
+    | string;
   arabicText?: string;
   quoteBox?: string;
   bottomNote?: string;
@@ -101,7 +108,6 @@ interface ResolvedThemeConfig {
   secondaryGlow: string;
   isLightBg: boolean;
   patternType: "islamic-geo" | "carbon-mesh" | "paper-dots" | "blueprint-grid";
-  transitionType: "curtain" | "shutter" | "slide" | "diagonal";
   springConfig: { damping: number; stiffness: number; mass?: number };
 }
 
@@ -164,8 +170,7 @@ function resolveThemeConfig(
         secondaryGlow: "#34D399",
         isLightBg: false,
         patternType: "islamic-geo",
-        transitionType: "curtain",
-        springConfig: { damping: 14, stiffness: 140, mass: 0.9 },
+        springConfig: { damping: 14, stiffness: 150, mass: 0.85 },
       };
 
     case "industrial-carbon":
@@ -176,7 +181,6 @@ function resolveThemeConfig(
         secondaryGlow: "#38BDF8",
         isLightBg: false,
         patternType: "carbon-mesh",
-        transitionType: "shutter",
         springConfig: { damping: 11, stiffness: 190, mass: 0.8 },
       };
 
@@ -188,7 +192,6 @@ function resolveThemeConfig(
         secondaryGlow: "#3B82F6",
         isLightBg: true,
         patternType: "paper-dots",
-        transitionType: "slide",
         springConfig: { damping: 13, stiffness: 155, mass: 0.85 },
       };
 
@@ -201,11 +204,228 @@ function resolveThemeConfig(
         secondaryGlow: "#38BDF8",
         isLightBg: false,
         patternType: "blueprint-grid",
-        transitionType: "diagonal",
         springConfig: { damping: 12, stiffness: 165, mass: 0.85 },
       };
   }
 }
+
+// Ilustrasi Vektor Animasi Multi-Lapis agar layar kaya visual & tidak monoton kartu teks
+const SceneIllustration: React.FC<{
+  type?: string;
+  accentColor: string;
+  secondaryGlow: string;
+}> = ({ type = "sanad-chain", accentColor, secondaryGlow }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pop = spring({ frame, fps, config: { damping: 14, stiffness: 130 } });
+  const floatY = Math.sin(frame / 16) * 8;
+  const drawProg = interpolate(frame, [4, 34], [1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  if (type === "map-journey") {
+    return (
+      <div
+        style={{
+          width: "100%",
+          height: 360,
+          borderRadius: 32,
+          background: "rgba(255,255,255,0.06)",
+          border: `2px solid ${accentColor}66`,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          transform: `scale(${pop})`,
+          opacity: pop,
+        }}
+      >
+        <svg width="860" height="320" viewBox="0 0 860 320">
+          {/* Garis lintang & bujur */}
+          <line x1="60" y1="80" x2="800" y2="80" stroke="rgba(255,255,255,0.12)" strokeWidth="2" />
+          <line x1="60" y1="160" x2="800" y2="160" stroke="rgba(255,255,255,0.12)" strokeWidth="2" />
+          <line x1="60" y1="240" x2="800" y2="240" stroke="rgba(255,255,255,0.12)" strokeWidth="2" />
+          {/* Kurva rute perjalanan Betawi -> Mekkah */}
+          <path
+            d="M 170 220 Q 430 40 690 120"
+            fill="none"
+            stroke={accentColor}
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeDasharray="650"
+            strokeDashoffset={650 * drawProg}
+          />
+          {/* Titik Asal */}
+          <circle cx="170" cy="220" r="18" fill={secondaryGlow} />
+          <circle cx="170" cy="220" r="30" fill="none" stroke={secondaryGlow} strokeWidth="3" opacity="0.6" />
+          <text x="170" y="275" textAnchor="middle" fill="#FFFFFF" fontSize="26" fontWeight="900">
+            BETAWI
+          </text>
+          {/* Titik Tujuan */}
+          <circle cx="690" cy="120" r="22" fill={accentColor} />
+          <circle cx="690" cy="120" r="38" fill="none" stroke={accentColor} strokeWidth="4" opacity="0.7" />
+          <text x="690" y="185" textAnchor="middle" fill={accentColor} fontSize="28" fontWeight="900">
+            HARAMAIN / MEKKAH
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (type === "open-kitab") {
+    return (
+      <div
+        style={{
+          width: "100%",
+          height: 340,
+          borderRadius: 32,
+          background: "rgba(255,255,255,0.06)",
+          border: `2px solid ${accentColor}66`,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          transform: `translateY(${floatY}px) scale(${pop})`,
+          opacity: pop,
+        }}
+      >
+        <svg width="420" height="270" viewBox="0 0 420 270">
+          <path
+            d="M 210 65 C 165 45, 95 45, 50 65 L 50 220 C 95 200, 165 200, 210 220 Z"
+            fill="rgba(255,255,255,0.12)"
+            stroke={accentColor}
+            strokeWidth="6"
+          />
+          <path
+            d="M 210 65 C 255 45, 325 45, 370 65 L 370 220 C 325 200, 255 200, 210 220 Z"
+            fill="rgba(255,255,255,0.18)"
+            stroke={accentColor}
+            strokeWidth="6"
+          />
+          <line x1="85" y1="105" x2="180" y2="105" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" />
+          <line x1="85" y1="135" x2="180" y2="135" stroke={secondaryGlow} strokeWidth="5" strokeLinecap="round" />
+          <line x1="85" y1="165" x2="165" y2="165" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" />
+          <line x1="240" y1="105" x2="335" y2="105" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" />
+          <line x1="240" y1="135" x2="335" y2="135" stroke={accentColor} strokeWidth="5" strokeLinecap="round" />
+          <line x1="240" y1="165" x2="320" y2="165" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (type === "spiritual-lantern") {
+    return (
+      <div
+        style={{
+          width: "100%",
+          height: 340,
+          borderRadius: 32,
+          background: "rgba(255,255,255,0.06)",
+          border: `2px solid ${accentColor}66`,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          transform: `translateY(${floatY}px) scale(${pop})`,
+          opacity: pop,
+        }}
+      >
+        <svg width="360" height="290" viewBox="0 0 360 290">
+          <circle cx="180" cy="155" r="95" fill={accentColor} opacity="0.16" />
+          <line x1="180" y1="15" x2="180" y2="65" stroke={accentColor} strokeWidth="6" />
+          <polygon
+            points="180,65 235,105 220,215 140,215 125,105"
+            fill="rgba(255,255,255,0.14)"
+            stroke={accentColor}
+            strokeWidth="6"
+          />
+          <circle cx="180" cy="150" r="24" fill={accentColor} />
+          <line x1="120" y1="245" x2="240" y2="245" stroke={secondaryGlow} strokeWidth="6" strokeLinecap="round" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (type === "industrial-gears") {
+    const rot = frame * 1.4;
+    return (
+      <div
+        style={{
+          width: "100%",
+          height: 340,
+          borderRadius: 32,
+          background: "rgba(255,255,255,0.06)",
+          border: `2px solid ${accentColor}66`,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          transform: `scale(${pop})`,
+          opacity: pop,
+        }}
+      >
+        <svg width="420" height="270" viewBox="0 0 420 270">
+          <g transform={`translate(155, 135) rotate(${rot})`}>
+            <circle r="54" fill="none" stroke={accentColor} strokeWidth="14" strokeDasharray="24 14" />
+            <circle r="24" fill={accentColor} />
+          </g>
+          <g transform={`translate(268, 135) rotate(${-rot})`}>
+            <circle r="44" fill="none" stroke={secondaryGlow} strokeWidth="12" strokeDasharray="20 12" />
+            <circle r="18" fill={secondaryGlow} />
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  // Default: sanad-chain (3 mata rantai saling mengunci)
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: 340,
+        borderRadius: 32,
+        background: "rgba(255,255,255,0.06)",
+        border: `2px solid ${accentColor}66`,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        transform: `translateY(${floatY}px) scale(${pop})`,
+        opacity: pop,
+      }}
+    >
+      <svg width="680" height="250" viewBox="0 0 680 250">
+        <rect
+          x="95"
+          y="75"
+          width="190"
+          height="100"
+          rx="50"
+          fill="none"
+          stroke={secondaryGlow}
+          strokeWidth="14"
+        />
+        <rect
+          x="245"
+          y="75"
+          width="190"
+          height="100"
+          rx="50"
+          fill="none"
+          stroke={accentColor}
+          strokeWidth="16"
+        />
+        <rect
+          x="395"
+          y="75"
+          width="190"
+          height="100"
+          rx="50"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth="14"
+        />
+      </svg>
+    </div>
+  );
+};
 
 const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = ({
   name = "check",
@@ -350,7 +570,7 @@ export const VisualStage: React.FC<{
 
   const safeSteps = Array.isArray(visualData?.steps) ? visualData!.steps! : [];
 
-  const renderInlineMedia = (height = 290) => {
+  const renderInlineMedia = (height = 310) => {
     if (!mediaFile) return null;
     const pop = spring({ frame, fps, config: springCfg });
     return (
@@ -384,6 +604,44 @@ export const VisualStage: React.FC<{
     );
   };
 
+  // 0. ILLUSTRATED HERO (Ilustrasi Vektor Animasi Multi-Lapis + Kutipan/Poin)
+  if (layoutType === "illustrated-hero") {
+    const quoteEnter = spring({ frame: Math.max(0, frame - 6), fps, config: springCfg });
+    return (
+      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 24 }}>
+        {mediaFile ? (
+          renderInlineMedia(350)
+        ) : (
+          <SceneIllustration
+            type={visualData?.illustration}
+            accentColor={accentColor}
+            secondaryGlow={themeConfig.secondaryGlow}
+          />
+        )}
+
+        {visualData?.quoteBox && (
+          <div
+            style={{
+              background: "rgba(255,255,255,0.96)",
+              border: `4px solid ${isLight ? "#18181B" : accentColor}`,
+              boxShadow: shadowStyle,
+              borderRadius: 28,
+              padding: "32px 34px",
+              fontSize: 38,
+              fontWeight: 800,
+              lineHeight: 1.4,
+              color: "#0F172A",
+              transform: `translateY(${interpolate(quoteEnter, [0, 1], [24, 0])}px)`,
+              opacity: quoteEnter,
+            }}
+          >
+            {visualData.quoteBox}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   // A. EDITORIAL TYPOGRAPHIC
   if (layoutType === "editorial-typographic") {
     const rawLines = Array.isArray(visualData?.headlineLines)
@@ -399,7 +657,7 @@ export const VisualStage: React.FC<{
 
     const slot = Math.max(
       1,
-      Math.floor((sceneDurationInFrames * 0.68) / Math.max(lines.length, 1))
+      Math.floor((sceneDurationInFrames * 0.65) / Math.max(lines.length, 1))
     );
 
     return (
@@ -409,20 +667,20 @@ export const VisualStage: React.FC<{
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
-          gap: 26,
-          padding: "12px 6px",
+          gap: 24,
+          padding: "8px 6px",
         }}
       >
         {lines.map((line, idx) => {
-          const appear = idx * Math.floor(slot * 0.8);
+          const appear = idx * Math.floor(slot * 0.75);
           const pop = spring({
             frame: Math.max(0, frame - appear),
             fps,
             config: springCfg,
           });
           const wipeWidth = interpolate(
-            frame - (appear + 8),
-            [0, 14],
+            frame - (appear + 6),
+            [0, 12],
             [0, 100],
             { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
           );
@@ -434,7 +692,7 @@ export const VisualStage: React.FC<{
                 position: "relative",
                 display: "inline-block",
                 alignSelf: "flex-start",
-                transform: `translateX(${interpolate(pop, [0, 1], [-45, 0])}px)`,
+                transform: `translateX(${interpolate(pop, [0, 1], [-40, 0])}px)`,
                 opacity: pop,
               }}
             >
@@ -444,8 +702,8 @@ export const VisualStage: React.FC<{
                     position: "absolute",
                     left: -14,
                     right: -14,
-                    top: "12%",
-                    bottom: "8%",
+                    top: "10%",
+                    bottom: "6%",
                     width: `calc(${wipeWidth}% + 28px)`,
                     backgroundColor: accentColor,
                     borderRadius: 14,
@@ -457,7 +715,7 @@ export const VisualStage: React.FC<{
                 style={{
                   position: "relative",
                   zIndex: 1,
-                  fontSize: 78,
+                  fontSize: 74,
                   fontWeight: 900,
                   lineHeight: 1.12,
                   letterSpacing: -1,
@@ -474,14 +732,14 @@ export const VisualStage: React.FC<{
         {visualData?.quoteBox && (
           <div
             style={{
-              marginTop: 18,
+              marginTop: 14,
               borderLeft: `8px solid ${accentColor}`,
-              paddingLeft: 26,
-              fontSize: 36,
+              paddingLeft: 24,
+              fontSize: 34,
               fontWeight: 700,
               lineHeight: 1.4,
               color: isLight ? "#3F3F46" : "#E2E8F0",
-              opacity: interpolate(frame, [16, 28], [0, 1], {
+              opacity: interpolate(frame, [12, 24], [0, 1], {
                 extrapolateLeft: "clamp",
                 extrapolateRight: "clamp",
               }),
@@ -529,13 +787,13 @@ export const VisualStage: React.FC<{
     const camPanX = interpolate(
       frame % slot,
       [0, 12],
-      [0, (480 - targetCoord.x) * 0.07],
+      [0, (480 - targetCoord.x) * 0.06],
       { extrapolateRight: "clamp" }
     );
     const camPanY = interpolate(
       frame % slot,
       [0, 12],
-      [0, (470 - targetCoord.y) * 0.07],
+      [0, (470 - targetCoord.y) * 0.06],
       { extrapolateRight: "clamp" }
     );
 
@@ -545,21 +803,21 @@ export const VisualStage: React.FC<{
           width: 960,
           height: 940,
           position: "relative",
-          transform: `translate(${camPanX}px, ${camPanY}px) scale(1.03)`,
+          transform: `translate(${camPanX}px, ${camPanY}px) scale(1.02)`,
         }}
       >
         <svg
           width="960"
           height="940"
           viewBox="0 0 960 940"
-          style={{ position: "absolute", inset: 0 }}
+          style={{ position: "absolute", inset: 0, zIndex: 1 }}
         >
           {nodes.slice(0, 4).map((_, idx) => {
             const c = coords[idx];
             const isHighlighted = idx === activeNodeIdx;
             const lineProgress = interpolate(
-              frame - idx * 10,
-              [0, 18],
+              frame - idx * 8,
+              [0, 16],
               [1, 0],
               { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
             );
@@ -608,10 +866,10 @@ export const VisualStage: React.FC<{
           }}
         >
           <div style={{ fontSize: 22, fontWeight: 900, opacity: 0.8 }}>
-            TITIK SENTRAL
+            POROS UTAMA
           </div>
           <div style={{ fontSize: 38, fontWeight: 900, lineHeight: 1.15, marginTop: 6 }}>
-            {visualData.centerNode || visualData.rootLabel || "POROS UTAMA"}
+            {visualData.centerNode || visualData.rootLabel || "TITIK SENTRAL"}
           </div>
         </div>
 
@@ -619,7 +877,7 @@ export const VisualStage: React.FC<{
           const c = coords[idx];
           const isHighlighted = idx === activeNodeIdx;
           const pop = spring({
-            frame: Math.max(0, frame - (8 + idx * 12)),
+            frame: Math.max(0, frame - (6 + idx * 10)),
             fps,
             config: springCfg,
           });
@@ -650,7 +908,7 @@ export const VisualStage: React.FC<{
                   [0.7, isHighlighted ? 1.08 : 0.94]
                 )})`,
                 opacity: pop * (isHighlighted ? 1 : 0.72),
-                zIndex: isHighlighted ? 5 : 2,
+                zIndex: isHighlighted ? 8 : 3,
               }}
             >
               <div style={{ fontSize: 32, fontWeight: 900, color: "#0F172A", lineHeight: 1.15 }}>
@@ -976,7 +1234,7 @@ export const VisualStage: React.FC<{
 
           <div
             style={{
-              fontSize: 102,
+              fontSize: 96,
               fontWeight: 900,
               lineHeight: 1.05,
               color: "#0F172A",
@@ -1008,7 +1266,7 @@ export const VisualStage: React.FC<{
   // 3. TREE DIAGRAM
   if (layoutType === "tree-diagram" && safeSteps.length > 0) {
     const rootEnter = spring({ frame, fps, config: springCfg });
-    const lineDraw = interpolate(frame, [8, 28], [1, 0], {
+    const lineDraw = interpolate(frame, [6, 22], [1, 0], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     });
@@ -1051,7 +1309,7 @@ export const VisualStage: React.FC<{
 
         <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 20 }}>
           {safeSteps.map((step, idx) => {
-            const appearFrame = 14 + idx * Math.floor(slot * 0.85);
+            const appearFrame = 10 + idx * Math.floor(slot * 0.85);
             const pop = spring({
               frame: Math.max(0, frame - appearFrame),
               fps,
@@ -1142,7 +1400,7 @@ export const VisualStage: React.FC<{
               opacity: statPop,
             }}
           >
-            <div style={{ fontSize: 84, fontWeight: 900, lineHeight: 1.05 }}>
+            <div style={{ fontSize: 80, fontWeight: 900, lineHeight: 1.05 }}>
               {visualData.bigStat}
             </div>
             {visualData.bigStatSub && (
@@ -1155,7 +1413,7 @@ export const VisualStage: React.FC<{
 
         {safeSteps.map((step, idx) => {
           const pop = spring({
-            frame: Math.max(0, frame - (14 + idx * 20)),
+            frame: Math.max(0, frame - (10 + idx * 18)),
             fps,
             config: springCfg,
           });
@@ -1272,54 +1530,11 @@ export const VisualStage: React.FC<{
             )}
           </div>
         )}
-
-        {safeSteps.length > 0 && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-            {safeSteps.map((step, idx) => {
-              const startFrame = Math.floor(
-                (idx / safeSteps.length) * (sceneDurationInFrames * 0.52)
-              );
-              const pop = spring({
-                frame: Math.max(0, frame - startFrame),
-                fps,
-                config: springCfg,
-              });
-              return (
-                <div
-                  key={idx}
-                  style={{
-                    background: idx === 0 ? accentColor : "#FFFFFF",
-                    color: "#0F172A",
-                    border: borderStyle,
-                    boxShadow: shadowStyle,
-                    borderRadius: 26,
-                    padding: "28px 32px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    transform: `translateY(${interpolate(pop, [0, 1], [24, 0])}px)`,
-                    opacity: pop,
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 900, fontSize: 40 }}>{step.title}</div>
-                    {step.detail && (
-                      <div style={{ fontSize: 30, fontWeight: 700, marginTop: 6, opacity: 0.85 }}>
-                        {step.detail}
-                      </div>
-                    )}
-                  </div>
-                  <VectorIcon name={step.icon || "spark"} color="#0F172A" size={48} />
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
     );
   }
 
-  // 6. SPLIT COMPARISON (Aman meskipun points kosong atau string tunggal)
+  // 6. SPLIT COMPARISON
   if (layoutType === "split-comparison" && visualData) {
     const left = visualData.leftSide;
     const right = visualData.rightSide;
@@ -1470,7 +1685,7 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 7. BULLET CARDS / PROCESS FLOW (Default fallback aman untuk segala layoutType)
+  // 7. BULLET CARDS / PROCESS FLOW
   const stepSlot = Math.max(
     1,
     Math.floor((sceneDurationInFrames * 0.72) / Math.max(safeSteps.length, 1))
@@ -1635,9 +1850,13 @@ const SceneView: React.FC<{
   const presenterSrc = scene.presenterFile || globalPresenter;
 
   const enter = spring({ frame, fps, config: themeConfig.springConfig });
+  const enterOpacity = interpolate(frame, [0, 6], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
   const exitOpacity = interpolate(
     frame,
-    [durationInFrames - 7, durationInFrames],
+    [durationInFrames - 6, durationInFrames],
     [1, 0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
@@ -1648,11 +1867,6 @@ const SceneView: React.FC<{
     [1.0, 1.045],
     { extrapolateRight: "clamp" }
   );
-
-  const wipeProgress = interpolate(frame, [0, 12], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
 
   const titleWords = String(scene.title || "").split(" ");
   const splitIdx = Math.max(1, Math.ceil(titleWords.length * 0.55));
@@ -1666,7 +1880,7 @@ const SceneView: React.FC<{
   const wordObjects: { word: string; isHighlighted: boolean }[] = hasWordTimings
     ? scene.wordTimings!.map((wt, i, arr) => {
         const nextStart = arr[i + 1]?.start ?? wt.end + 0.5;
-        const active = currentAbsSec >= wt.start - 0.08 && currentAbsSec < nextStart;
+        const active = currentAbsSec >= wt.start - 0.06 && currentAbsSec < nextStart;
         return { word: wt.word, isHighlighted: active };
       })
     : String(scene.narration || "")
@@ -1707,7 +1921,6 @@ const SceneView: React.FC<{
   );
 
   const bokehShift = Math.sin(frame / 24) * 38;
-  const isCleanCanvas = false;
 
   const patternStyle: React.CSSProperties =
     themeConfig.patternType === "islamic-geo"
@@ -1738,7 +1951,7 @@ const SceneView: React.FC<{
     <AbsoluteFill
       style={{
         backgroundColor: bgColor,
-        opacity: exitOpacity,
+        opacity: enterOpacity * exitOpacity,
         padding: "70px 52px 175px 52px",
         display: "flex",
         flexDirection: "column",
@@ -1808,7 +2021,7 @@ const SceneView: React.FC<{
       {/* Header */}
       <div
         style={{
-          transform: `translateY(${interpolate(enter, [0, 1], [-24, 0])}px)`,
+          transform: `translateY(${interpolate(enter, [0, 1], [-20, 0])}px)`,
           opacity: enter,
           zIndex: 3,
         }}
@@ -1830,25 +2043,23 @@ const SceneView: React.FC<{
           {scene.badge || "POIN"} • {index + 1}/{totalScenes}
         </div>
 
-        {!isCleanCanvas && (
-          <div
-            style={{
-              fontSize: 72,
-              fontWeight: 900,
-              lineHeight: 1.12,
-              color: primaryText,
-              letterSpacing: -0.5,
-              textWrap: "balance",
-            }}
-          >
-            <span>{titleFirstPart} </span>
-            {titleAccentPart && (
-              <span style={{ color: isLight ? "#D97706" : accent }}>
-                {titleAccentPart}
-              </span>
-            )}
-          </div>
-        )}
+        <div
+          style={{
+            fontSize: 70,
+            fontWeight: 900,
+            lineHeight: 1.12,
+            color: primaryText,
+            letterSpacing: -0.5,
+            textWrap: "balance",
+          }}
+        >
+          <span>{titleFirstPart} </span>
+          {titleAccentPart && (
+            <span style={{ color: isLight ? "#D97706" : accent }}>
+              {titleAccentPart}
+            </span>
+          )}
+        </div>
       </div>
 
       <div
@@ -1939,81 +2150,6 @@ const SceneView: React.FC<{
           }}
         />
       </div>
-
-      {/* Transisi Otomatis Sesuai Tema */}
-      {wipeProgress < 1 && themeConfig.transitionType === "curtain" && (
-        <>
-          <div
-            style={{
-              position: "absolute",
-              top: 0,
-              bottom: 0,
-              left: 0,
-              width: "52%",
-              backgroundColor: accent,
-              transform: `translateX(${interpolate(wipeProgress, [0, 1], [0, -600])}px)`,
-              zIndex: 20,
-              pointerEvents: "none",
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              top: 0,
-              bottom: 0,
-              right: 0,
-              width: "52%",
-              backgroundColor: accent,
-              transform: `translateX(${interpolate(wipeProgress, [0, 1], [0, 600])}px)`,
-              zIndex: 20,
-              pointerEvents: "none",
-            }}
-          />
-        </>
-      )}
-
-      {wipeProgress < 1 && themeConfig.transitionType === "shutter" && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundColor: accent,
-            transform: `translateY(${interpolate(wipeProgress, [0, 1], [0, -1950])}px)`,
-            zIndex: 20,
-            pointerEvents: "none",
-          }}
-        />
-      )}
-
-      {wipeProgress < 1 && themeConfig.transitionType === "slide" && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundColor: "#18181B",
-            transform: `translateX(${interpolate(wipeProgress, [0, 1], [0, 1120])}px)`,
-            zIndex: 20,
-            pointerEvents: "none",
-          }}
-        />
-      )}
-
-      {wipeProgress < 1 && themeConfig.transitionType === "diagonal" && (
-        <div
-          style={{
-            position: "absolute",
-            inset: -200,
-            backgroundColor: accent,
-            transform: `translateX(${interpolate(
-              wipeProgress,
-              [0, 1],
-              [0, 1400]
-            )}px) rotate(-14deg)`,
-            zIndex: 20,
-            pointerEvents: "none",
-          }}
-        />
-      )}
     </AbsoluteFill>
   );
 };
@@ -2059,7 +2195,7 @@ export const DynamicMotionVideo: React.FC<VideoProps> = ({
             )}
 
             {sfxWhooshFile && idx > 0 && (
-              <Audio src={staticFile(sfxWhooshFile)} volume={0.28} />
+              <Audio src={staticFile(sfxWhooshFile)} volume={0.24} />
             )}
 
             <SceneView
