@@ -529,13 +529,13 @@ export const VisualStage: React.FC<{
     const camPanX = interpolate(
       frame % slot,
       [0, 12],
-      [0, (480 - targetCoord.x) * 0.14],
+      [0, (480 - targetCoord.x) * 0.07],
       { extrapolateRight: "clamp" }
     );
     const camPanY = interpolate(
       frame % slot,
       [0, 12],
-      [0, (470 - targetCoord.y) * 0.14],
+      [0, (470 - targetCoord.y) * 0.07],
       { extrapolateRight: "clamp" }
     );
 
