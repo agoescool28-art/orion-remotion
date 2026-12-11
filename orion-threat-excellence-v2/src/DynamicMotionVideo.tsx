@@ -907,7 +907,7 @@ export const VisualStage: React.FC<{
                   [0, 1],
                   [0.7, isHighlighted ? 1.08 : 0.94]
                 )})`,
-                opacity: pop * (isHighlighted ? 1 : 0.72),
+                opacity: pop * (isHighlighted ? 1 : 0.92),
                 zIndex: isHighlighted ? 8 : 3,
               }}
             >
