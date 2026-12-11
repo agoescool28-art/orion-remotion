@@ -1,0 +1,28 @@
+import type {OrionEffectPreset} from "./effectTypes";
+
+/**
+ * ORION-native effect catalogue.
+ * These are original Remotion production recipes, not copied source implementations.
+ * Select effects for narrative function, never as decoration.
+ */
+export const ORION_EFFECTS: OrionEffectPreset[] = [
+  {id:"subject-lock",family:"camera",purpose:"Keep a presenter visually anchored while the frame subtly follows the delivery.",bestFor:["presenter","important statement"],intensity:"subtle",durationSeconds:{min:2,max:5},requires:["presenter"],avoidWith:["rapid camera move"],motionPrinciple:"micro push and restrained tracking"},
+  {id:"emphasis-punch",family:"camera",purpose:"A brief motivated camera accent on a key spoken phrase.",bestFor:["hook","revelation","key phrase"],intensity:"bold",durationSeconds:{min:0.6,max:1.8},requires:[],avoidWith:["continuous zoom"],motionPrinciple:"fast ease-in followed by a controlled settle"},
+  {id:"depth-parallax",family:"spatial",purpose:"Separate foreground, subject, and background into readable depth planes.",bestFor:["context","environment","scale"],intensity:"balanced",durationSeconds:{min:2,max:6},requires:[],avoidWith:["already busy composition"],motionPrinciple:"layered drift at different speeds"},
+  {id:"orbiting-artifacts",family:"spatial",purpose:"Move meaningful visual artifacts around a focal subject or object.",bestFor:["ecosystem","collection","relationship"],intensity:"balanced",durationSeconds:{min:2,max:4},requires:["objects"],avoidWith:["dense labels"],motionPrinciple:"elliptical movement with foreground-background separation"},
+  {id:"editorial-word-wall",family:"typography",purpose:"Use oversized editorial type as a physical background element.",bestFor:["thesis","contrast","chapter title"],intensity:"bold",durationSeconds:{min:1.5,max:3.5},requires:[],avoidWith:["long sentence"],motionPrinciple:"scale, depth, and masked entrance"},
+  {id:"type-impact",family:"typography",purpose:"Make one decisive word land with weight and a precise exit.",bestFor:["impact","warning","decision"],intensity:"bold",durationSeconds:{min:0.5,max:1.5},requires:[],avoidWith:["every sentence"],motionPrinciple:"anticipation, impact, overshoot, settle"},
+  {id:"phrase-highlight",family:"typography",purpose:"Reveal the spoken phrase in sync with narration emphasis.",bestFor:["explanation","definition","important phrase"],intensity:"balanced",durationSeconds:{min:1,max:3},requires:[],avoidWith:["full paragraph"],motionPrinciple:"directional mask reveal and active-word emphasis"},
+  {id:"glass-information-panel",family:"interface",purpose:"Present a small amount of supporting information in a dimensional glass panel.",bestFor:["supporting facts","labels","short explanation"],intensity:"subtle",durationSeconds:{min:2,max:4},requires:[],avoidWith:["multiple competing panels"],motionPrinciple:"soft depth, controlled blur, crisp edge light"},
+  {id:"message-cascade",family:"interface",purpose:"Stack short message or feedback elements to show a conversation or response chain.",bestFor:["feedback","communication","sequence"],intensity:"balanced",durationSeconds:{min:2,max:4},requires:[],avoidWith:["long dialogue"],motionPrinciple:"staggered arrival with spatial stacking"},
+  {id:"metric-build",family:"data",purpose:"Build a real metric from baseline to result with a clear visual cause.",bestFor:["measurement","comparison","result"],intensity:"balanced",durationSeconds:{min:2,max:4},requires:["data"],avoidWith:["unsupported numbers"],motionPrinciple:"count-up paired with progressive chart construction"},
+  {id:"signal-sweep",family:"data",purpose:"Scan a process, diagram, or system to reveal a meaningful change.",bestFor:["inspection","analysis","quality"],intensity:"subtle",durationSeconds:{min:1.5,max:3},requires:["objects"],avoidWith:["pure emotional beat"],motionPrinciple:"directional scan with localized highlight"},
+  {id:"timeline-unfold",family:"data",purpose:"Unfold stages or chronology along a readable animated timeline.",bestFor:["history","roadmap","process"],intensity:"balanced",durationSeconds:{min:2,max:5},requires:[],avoidWith:["too many milestones"],motionPrinciple:"progressive path draw and milestone activation"},
+  {id:"match-transition",family:"transition",purpose:"Connect two scenes through a shared shape, movement, or visual direction.",bestFor:["scene change","continuity","analogy"],intensity:"balanced",durationSeconds:{min:0.5,max:1.4},requires:[],avoidWith:["unrelated compositions"],motionPrinciple:"match geometry and motion across the cut"},
+  {id:"portal-pullback",family:"transition",purpose:"Move from a detail into a wider context to reveal the larger system.",bestFor:["context reveal","scale shift","system"],intensity:"bold",durationSeconds:{min:1.2,max:2.5},requires:[],avoidWith:["tight text layout"],motionPrinciple:"motivated push-through and spatial expansion"},
+  {id:"atmosphere-shift",family:"atmosphere",purpose:"Shift lighting, contrast, and color temperature to signal a change in tone.",bestFor:["tension","reflection","resolution"],intensity:"subtle",durationSeconds:{min:2,max:5},requires:[],avoidWith:["rapid palette changes"],motionPrinciple:"gradual motivated light and grade transition"},
+  {id:"object-transformation",family:"object",purpose:"Turn one meaningful object into another to explain a change or consequence.",bestFor:["cause-effect","transformation","solution"],intensity:"bold",durationSeconds:{min:1.5,max:4},requires:["objects"],avoidWith:["literal process that needs fidelity"],motionPrinciple:"shape morph supported by continuous momentum"}
+];
+
+export const getEffectPreset = (id: string): OrionEffectPreset | undefined =>
+  ORION_EFFECTS.find((effect) => effect.id === id);
