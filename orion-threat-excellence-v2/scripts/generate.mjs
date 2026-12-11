@@ -134,7 +134,7 @@ async function getAvailableGeminiModels() {
     );
     if (!res.ok) return [];
     const data = await res.json();
-    const models = (data.models || [])
+    return (data.models || [])
       .filter(
         (m) =>
           Array.isArray(m.supportedGenerationMethods) &&
@@ -143,7 +143,6 @@ async function getAvailableGeminiModels() {
           !/embedding|imagen|image|veo|tts|audio/i.test(m.name)
       )
       .map((m) => m.name.replace(/^models\//, ''));
-    return models;
   } catch {
     return [];
   }
@@ -151,11 +150,7 @@ async function getAvailableGeminiModels() {
 
 async function callGeminiWithFallback(promptText) {
   const discovered = await getAvailableGeminiModels();
-  const preferred = [
-    'gemini-2.5-flash',
-    'gemini-2.5-pro',
-    'gemini-2.5-flash-lite',
-  ];
+  const preferred = ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.5-flash-lite'];
   const models = [...new Set([...preferred, ...discovered])];
   let lastError = null;
 
@@ -179,7 +174,7 @@ async function callGeminiWithFallback(promptText) {
         if (!response.ok) {
           const errText = await response.text();
           if (response.status === 404) {
-            console.warn(`Model ${model} tidak tersedia (404), lanjut ke model berikutnya...`);
+            console.warn(`Model ${model} tidak tersedia (404), lanjut...`);
             break;
           }
           throw new Error(`HTTP ${response.status}: ${errText}`);
@@ -202,21 +197,206 @@ async function callGeminiWithFallback(promptText) {
   throw lastError || new Error('Semua model Gemini gagal merespons.');
 }
 
-// Sanitizer: Mencegah kartu kosong pada kinetic-morph, split-comparison, atau stat-focus
-function sanitizeSceneVisuals(scene) {
-  const vd = { ...(scene.visualData || {}) };
-  let layout = scene.layoutType || 'process-flow';
-  const narration = String(scene.narration || scene.title || '').trim();
+function buildHeadlineLinesFromText(title, narration) {
+  const cleanNarration = String(narration || '').replace(/["""'']/g, '').trim();
+  const clauses = cleanNarration
+    .split(/[,.;:!?]/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 4);
 
+  if (clauses.length >= 2) {
+    return clauses.slice(0, 3).map((clause, idx) => {
+      const words = clause.split(/\s+/).slice(0, 4).join(' ').toUpperCase();
+      return { text: words, highlight: idx === 1 };
+    });
+  }
+
+  const titleWords = String(title || 'POIN UTAMA').trim().split(/\s+/);
+  if (titleWords.length >= 2) {
+    const mid = Math.ceil(titleWords.length / 2);
+    return [
+      { text: titleWords.slice(0, mid).join(' ').toUpperCase(), highlight: false },
+      { text: titleWords.slice(mid).join(' ').toUpperCase(), highlight: true },
+    ];
+  }
+
+  return [{ text: String(title || 'POIN UTAMA').toUpperCase(), highlight: true }];
+}
+
+function extractStepsFromAny(vd, narration, title) {
+  const candidates =
+    vd.steps || vd.items || vd.points || vd.branches || vd.nodes || vd.milestones || [];
+  if (Array.isArray(candidates) && candidates.length > 0) {
+    const mapped = candidates
+      .map((item, idx) => {
+        if (typeof item === 'string') {
+          return { title: item.trim(), icon: idx === 0 ? 'book' : 'spark' };
+        }
+        if (item && typeof item === 'object') {
+          const t = String(item.title || item.label || item.name || item.word || item.text || '').trim();
+          const d = String(item.detail || item.sub || item.description || item.desc || '').trim();
+          const tag = String(item.tag || item.era || item.step || '').trim();
+          if (t) {
+            return {
+              title: t,
+              detail: d || undefined,
+              tag: tag || undefined,
+              icon: item.icon || ['book', 'star', 'spark', 'bolt'][idx % 4],
+              strike: Boolean(item.strike),
+            };
+          }
+        }
+        return null;
+      })
+      .filter(Boolean);
+    if (mapped.length > 0) return mapped;
+  }
+
+  const sentences = String(narration || '')
+    .split(/[.!?]/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 5);
+
+  if (sentences.length >= 2) {
+    return sentences.slice(0, 3).map((s, idx) => {
+      const words = s.split(/\s+/);
+      return {
+        title: words.slice(0, 3).join(' '),
+        detail: s,
+        icon: ['book', 'star', 'spark'][idx % 3],
+      };
+    });
+  }
+
+  return [
+    {
+      title: String(title || 'Poin Utama'),
+      detail: String(narration || ''),
+      icon: 'spark',
+    },
+  ];
+}
+
+// Universal Visual Normalizer: menjamin 100% scene memiliki visual kaya dan tidak pernah kosong
+function normalizeSceneVisuals(scene, index) {
+  const vd = { ...(scene.visualData || {}) };
+  let layout = String(scene.layoutType || '').trim();
+  const title = String(scene.title || `Poin ${index + 1}`).trim();
+  const narration = String(scene.narration || title).trim();
+
+  const validLayouts = [
+    'editorial-typographic',
+    'network-constellation',
+    'timeline-ribbon',
+    'tree-diagram',
+    'stat-focus',
+    'kinetic-morph',
+    'relation-diagram',
+    'split-comparison',
+    'process-flow',
+  ];
+
+  if (!validLayouts.includes(layout)) {
+    layout = validLayouts[index % 6];
+  }
+
+  // 1. editorial-typographic
+  if (layout === 'editorial-typographic') {
+    const rawLines = Array.isArray(vd.headlineLines)
+      ? vd.headlineLines
+      : Array.isArray(vd.lines)
+      ? vd.lines
+      : [];
+    const normalizedLines = rawLines
+      .map((l, idx) => {
+        if (typeof l === 'string' && l.trim()) {
+          return { text: l.trim().toUpperCase(), highlight: idx === 1 };
+        }
+        if (l && typeof l === 'object') {
+          const t = String(l.text || l.title || l.label || '').trim();
+          return t ? { text: t.toUpperCase(), highlight: Boolean(l.highlight ?? idx === 1) } : null;
+        }
+        return null;
+      })
+      .filter(Boolean);
+
+    vd.headlineLines =
+      normalizedLines.length > 0
+        ? normalizedLines
+        : buildHeadlineLinesFromText(title, narration);
+    if (!vd.quoteBox) {
+      vd.quoteBox = narration;
+    }
+  }
+
+  // 2. network-constellation
+  if (layout === 'network-constellation') {
+    const rawOrbits = Array.isArray(vd.orbitNodes)
+      ? vd.orbitNodes
+      : Array.isArray(vd.nodes)
+      ? vd.nodes
+      : extractStepsFromAny(vd, narration, title).map((s) => ({
+          label: s.title,
+          sub: s.detail,
+        }));
+
+    const validOrbits = rawOrbits
+      .map((n) => {
+        if (typeof n === 'string' && n.trim()) return { label: n.trim() };
+        if (n && typeof n === 'object') {
+          const lbl = String(n.label || n.title || n.name || '').trim();
+          const sub = String(n.sub || n.detail || n.role || '').trim();
+          return lbl ? { label: lbl, sub: sub || undefined } : null;
+        }
+        return null;
+      })
+      .filter(Boolean)
+      .slice(0, 4);
+
+    if (validOrbits.length >= 2) {
+      vd.centerNode = String(vd.centerNode || vd.rootLabel || title).toUpperCase();
+      vd.orbitNodes = validOrbits;
+    } else {
+      layout = 'editorial-typographic';
+      vd.headlineLines = buildHeadlineLinesFromText(title, narration);
+      vd.quoteBox = narration;
+    }
+  }
+
+  // 3. timeline-ribbon
+  if (layout === 'timeline-ribbon') {
+    const steps = extractStepsFromAny(vd, narration, title).slice(0, 3);
+    vd.steps = steps.map((st, idx) => ({
+      ...st,
+      tag: st.tag || `TAHAP 0${idx + 1}`,
+    }));
+  }
+
+  // 4. tree-diagram
+  if (layout === 'tree-diagram') {
+    const steps = extractStepsFromAny(vd, narration, title).slice(0, 3);
+    vd.rootLabel = String(vd.rootLabel || vd.centerNode || title).toUpperCase();
+    vd.steps = steps;
+  }
+
+  // 5. stat-focus
+  if (layout === 'stat-focus') {
+    vd.bigStat = String(vd.bigStat || vd.stat || title).toUpperCase();
+    vd.bigStatSub = String(vd.bigStatSub || vd.sub || '').trim() || undefined;
+    const steps = extractStepsFromAny(vd, narration, title).slice(0, 2);
+    vd.steps = steps;
+  }
+
+  // 6. kinetic-morph
   if (layout === 'kinetic-morph') {
     const rawMorph = Array.isArray(vd.morphWords) ? vd.morphWords : [];
     const normalized = rawMorph
-      .map((item) => {
-        if (typeof item === 'string') return { word: item.trim() };
-        if (item && typeof item === 'object') {
-          const w = String(item.word || item.text || item.title || item.label || '').trim();
-          const sub = String(item.sub || item.detail || item.description || '').trim();
-          return w ? { word: w, sub: sub || undefined, color: item.color } : null;
+      .map((m) => {
+        if (typeof m === 'string' && m.trim()) return { word: m.trim().toUpperCase() };
+        if (m && typeof m === 'object') {
+          const w = String(m.word || m.text || m.title || m.label || '').trim();
+          const sub = String(m.sub || m.detail || '').trim();
+          return w ? { word: w.toUpperCase(), sub: sub || undefined, color: m.color } : null;
         }
         return null;
       })
@@ -224,85 +404,57 @@ function sanitizeSceneVisuals(scene) {
 
     if (normalized.length >= 2) {
       vd.morphWords = normalized;
-    } else if (Array.isArray(vd.steps) && vd.steps.length >= 2) {
-      vd.morphWords = vd.steps.map((st) => ({
-        word: String(st.title || '').toUpperCase(),
-        sub: st.detail,
-      }));
     } else {
       layout = 'editorial-typographic';
-      const chunks = narration
-        .split(/[,.;]/)
-        .map((c) => c.trim())
-        .filter((c) => c.length > 3)
-        .slice(0, 3);
-      vd.headlineLines =
-        chunks.length > 0
-          ? chunks.map((text, idx) => ({
-              text: text.split(/\s+/).slice(0, 4).join(' ').toUpperCase(),
-              highlight: idx === 1,
-            }))
-          : [{ text: String(scene.title || 'POIN UTAMA').toUpperCase(), highlight: true }];
+      vd.headlineLines = buildHeadlineLinesFromText(title, narration);
+      vd.quoteBox = narration;
     }
   }
 
+  // 7. split-comparison
   if (layout === 'split-comparison') {
-    const extractPoints = (side) => {
+    const getPts = (side) => {
       if (!side) return [];
-      const raw = side.points || side.items || side.bullets || side.list || side.detail;
-      if (Array.isArray(raw)) return raw.map((x) => String(x || '').trim()).filter(Boolean);
-      if (typeof raw === 'string' && raw.trim()) return [raw.trim()];
-      return [];
+      const arr = side.points || side.items || side.bullets || [];
+      return Array.isArray(arr) ? arr.map((x) => String(x || '').trim()).filter(Boolean) : [];
     };
-
-    const leftPts = extractPoints(vd.leftSide);
-    const rightPts = extractPoints(vd.rightSide);
-
-    if (leftPts.length === 0 || rightPts.length === 0) {
-      layout = 'process-flow';
-      if (!Array.isArray(vd.steps) || vd.steps.length === 0) {
-        const parts = narration
-          .split(/[.!?]/)
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .slice(0, 2);
-        vd.steps = parts.map((p, idx) => ({
-          title: idx === 0 ? vd.leftSide?.label || 'Aspek Pertama' : vd.rightSide?.label || 'Aspek Kedua',
-          detail: p,
-          icon: idx === 0 ? 'book' : 'spark',
-        }));
-      }
-    } else {
+    const lPts = getPts(vd.leftSide);
+    const rPts = getPts(vd.rightSide);
+    if (lPts.length > 0 && rPts.length > 0) {
       vd.leftSide = {
-        label: vd.leftSide?.label || 'SISI PERTAMA',
+        label: vd.leftSide?.label || 'ASPEK A',
         isPositive: vd.leftSide?.isPositive ?? false,
-        points: leftPts,
+        points: lPts,
       };
       vd.rightSide = {
-        label: vd.rightSide?.label || 'SISI KEDUA',
+        label: vd.rightSide?.label || 'ASPEK B',
         isPositive: vd.rightSide?.isPositive ?? true,
-        points: rightPts,
+        points: rPts,
       };
+    } else {
+      layout = 'process-flow';
+      vd.steps = extractStepsFromAny(vd, narration, title).slice(0, 3);
     }
   }
 
-  if (layout === 'stat-focus') {
-    if (!Array.isArray(vd.steps) || vd.steps.length === 0) {
-      const sentence = narration.split(/[.!?]/).map((s) => s.trim()).filter(Boolean)[0] || '';
-      if (sentence) {
-        vd.steps = [
-          {
-            title: vd.bigStatSub || scene.title || 'Penjelasan Utama',
-            detail: sentence,
-            icon: 'star',
-          },
-        ];
-      }
+  // 8. relation-diagram
+  if (layout === 'relation-diagram') {
+    if (!vd.nodeA || !vd.nodeB) {
+      layout = 'tree-diagram';
+      vd.rootLabel = title.toUpperCase();
+      vd.steps = extractStepsFromAny(vd, narration, title).slice(0, 3);
     }
+  }
+
+  // 9. process-flow
+  if (layout === 'process-flow') {
+    vd.steps = extractStepsFromAny(vd, narration, title).slice(0, 3);
   }
 
   return {
     ...scene,
+    title,
+    narration,
     layoutType: layout,
     visualData: vd,
   };
@@ -363,27 +515,91 @@ async function main() {
 
   const systemPrompt = `
 Kamu adalah Creative Motion Graphic Director kelas dunia (gaya visual Anthropic Claude Explainer) untuk video vertikal 9:16 (1080x1920, 30fps).
-Tugas utamamu: ubah input menjadi video motion graphic yang AGRESIF, DINAMIS, ANTI-BOSAN, dan SANGAT KOMUNIKATIF.
 
-ATURAN DESAIN & PACING WAJIB:
-1. PACING CEPAT: Setiap scene idealnya berdurasi 4 sampai 8 detik (jangan lebih dari 10 detik per scene!). Pecah audio panjang menjadi 16 sampai 26 scene.
-2. KOREKSI EJAAN NARASI: Data Whisper sering salah eja nama tokoh/istilah (contoh: "Banasan" seharusnya "bin Ahsan", "link kungan" seharusnya "lingkungan", "ke ilmu wan" seharusnya "keilmuan", "materan type" seharusnya "mata rantai"). Tulis field "narration" dengan EJAAN BAHASA INDONESIA & NAMA TOKOH YANG 100% BENAR DAN BAKU sesuai konteks!
-3. ANTI-SLIDESHOW: DILARANG menggunakan layout yang sama dua kali berturut-turut! Gunakan struktur field yang PERSIS sesuai spesifikasi berikut:
-   - "editorial-typographic": wajib isi visualData.headlineLines: [{"text": "BARIS 1", "highlight": false}, {"text": "KATA KUNCI", "highlight": true}] dan quoteBox.
-   - "network-constellation": wajib isi visualData.centerNode (string) dan visualData.orbitNodes: [{"label": "NAMA", "sub": "Peran"}] (3 sampai 4 item).
-   - "timeline-ribbon": wajib isi visualData.steps: [{"tag": "TAHAP", "title": "Judul", "detail": "Penjelasan"}].
-   - "kinetic-morph": wajib isi visualData.morphWords: [{"word": "KATA1", "sub": "Keterangan singkat"}, {"word": "KATA2", "sub": "Keterangan singkat"}] (wajib properti "word", minimal 3 item!).
-   - "tree-diagram": wajib isi visualData.rootLabel dan visualData.steps: [{"title": "Cabang", "detail": "Penjelasan", "icon": "book"}].
-   - "relation-diagram": wajib isi visualData.nodeALabel, nodeA, nodeBLabel, nodeB, relationBadgeA, relationPositive.
-   - "stat-focus": wajib isi visualData.bigStat, visualData.bigStatSub, DAN minimal 2 item di visualData.steps: [{"title": "...", "detail": "...", "icon": "star"}] agar layar penuh terisi.
-   - "split-comparison": wajib isi visualData.leftSide: {"label": "Judul Kiri", "isPositive": false, "points": ["Poin 1", "Poin 2"]} dan visualData.rightSide: {"label": "Judul Kanan", "isPositive": true, "points": ["Poin 1", "Poin 2"]}.
-   - "process-flow": wajib isi visualData.steps: [{"title": "...", "detail": "...", "icon": "key|fire|shield|book|brain|scale|bolt|alert|chart|gear|star|spark|check"}].
+ATURAN WAJIB:
+1. Pecah konten menjadi 16–24 scene berdurasi 5–9 detik per scene agar ritme cepat dan anti-bosan.
+2. Perbaiki salah eja transkripsi Whisper pada "narration" agar ejaan nama tokoh, tempat, dan istilah 100% baku.
+3. Ganti "layoutType" secara bergantian di setiap scene (JANGAN memakai layout yang sama berturut-turut!) dan isi "visualData" dengan struktur PERSIS seperti contoh di bawah:
 
-WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
+CONTOH STRUKTUR JSON WAJIB:
 {
   "title": "Judul Utama Video",
   "theme": "auto",
-  "scenes": [ ... ]
+  "scenes": [
+    {
+      "badge": "01 • HOOK",
+      "title": "TRADISI SANAD ILMU",
+      "narration": "Dalam tradisi Islam, ilmu bukan sekadar pengetahuan yang diwariskan melalui tulisan.",
+      "durationInSeconds": 6.0,
+      "layoutType": "editorial-typographic",
+      "visualData": {
+        "headlineLines": [
+          { "text": "BUKAN SEKADAR", "highlight": false },
+          { "text": "TULISAN DI BUKU", "highlight": true },
+          { "text": "TAPI SANAD HIDUP", "highlight": false }
+        ],
+        "quoteBox": "Ilmu diwariskan langsung dari guru ke murid secara bersambung."
+      }
+    },
+    {
+      "badge": "02 • JARINGAN",
+      "title": "MATA RANTAI ULAMA",
+      "narration": "Ia hidup melalui guru, murid, dan mata rantai keilmuan yang terus bersambung.",
+      "durationInSeconds": 6.5,
+      "layoutType": "network-constellation",
+      "visualData": {
+        "centerNode": "SANAD KEILMUAN",
+        "orbitNodes": [
+          { "label": "GURU", "sub": "Sumber Otoritas" },
+          { "label": "MURID", "sub": "Penerus Estafet" },
+          { "label": "ADAB", "sub": "Penjaga Berkah" },
+          { "label": "GENERASI", "sub": "Bersambung Terus" }
+        ]
+      }
+    },
+    {
+      "badge": "03 • PERJALANAN",
+      "title": "JEJAK KEILMUAN BETAWI",
+      "narration": "Perjalanan keilmuan Guru Marzuki berawal dari lingkungan pendidikan Islam di Betawi.",
+      "durationInSeconds": 7.0,
+      "layoutType": "timeline-ribbon",
+      "visualData": {
+        "steps": [
+          { "tag": "FASE 1", "title": "Lingkungan Betawi", "detail": "Akar pendidikan surau dan majelis lokal" },
+          { "tag": "FASE 2", "title": "Ulama Perintis", "detail": "Menyerap dasar ilmu agama dari guru setempat" }
+        ]
+      }
+    },
+    {
+      "badge": "04 • POHON ILMU",
+      "title": "GURU-GURU DI MAKKAH",
+      "narration": "Di Makkah, Guru Marzuki belajar kepada Syaikh Ahmad Zaini Dahlan, Syaikh Mahfuz Al-Tarmasi, dan Syaikh Ahmad Khatib Al-Minangkabawi.",
+      "durationInSeconds": 8.0,
+      "layoutType": "tree-diagram",
+      "visualData": {
+        "rootLabel": "GURU DI HARAMAIN",
+        "steps": [
+          { "title": "Syaikh Ahmad Zaini Dahlan", "detail": "Mufti Syafi'iyah Makkah", "icon": "book" },
+          { "title": "Syaikh Mahfuz Al-Tarmasi", "detail": "Pakar Hadits & Sanad Nusantara", "icon": "star" },
+          { "title": "Syaikh Ahmad Khatib", "detail": "Ulama Besar Minangkabau", "icon": "spark" }
+        ]
+      }
+    },
+    {
+      "badge": "05 • SOROTAN",
+      "title": "POROS BETAWI - MAKKAH",
+      "narration": "Makkah bukan hanya tempat belajar, tetapi ruang pertemuan ulama Nusantara dan dunia.",
+      "durationInSeconds": 6.5,
+      "layoutType": "stat-focus",
+      "visualData": {
+        "bigStat": "HARAMAIN",
+        "bigStatSub": "Pusat Pertemuan Ulama Dunia",
+        "steps": [
+          { "title": "Jaringan Nusantara", "detail": "Menghubungkan ulama Betawi dengan dunia Islam", "icon": "shield" }
+        ]
+      }
+    }
+  ]
 }
 `;
 
@@ -412,7 +628,7 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
     throw new Error('JSON tidak memiliki array scenes yang valid.');
   }
 
-  const scenes = rawScenes.map(sanitizeSceneVisuals);
+  const scenes = rawScenes.map((sc, idx) => normalizeSceneVisuals(sc, idx));
 
   let customAudioFilename = resolvePublicAsset(
     CUSTOM_AUDIO_INPUT || scenario.audioFile || scenario.audioUrl || (whisperData && whisperData.audioFile)
@@ -504,7 +720,6 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
     }
   }
 
-  // Gunakan teks narration yang sudah bersih & baku untuk karaoke subtitle agar bebas typo Whisper
   let cumulativeFrames = 0;
   for (const item of enrichedScenes) {
     const startSec = cumulativeFrames / FPS;
