@@ -604,7 +604,7 @@ export const VisualStage: React.FC<{
             justifyContent: "center",
             textAlign: "center",
             transform: `scale(${centerPop})`,
-            zIndex: 4,
+            zIndex: 10,
           }}
         >
           <div style={{ fontSize: 22, fontWeight: 900, opacity: 0.8 }}>
