@@ -1,0 +1,33 @@
+name: ORION Retirement Rights Actual Production
+
+on:
+  push:
+    branches:
+      - feature/orion-v9.1-hybrid-adaptive-engine
+  workflow_dispatch:
+
+jobs:
+  validate-and-render:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: orion-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: orion-app/package-lock.json
+      - run: npm ci
+      - name: Lint actual production composition
+        run: npx eslint src/RetirementRights70.tsx
+      - name: Typecheck actual production composition
+        run: npx tsc --noEmit --strict --skipLibCheck --jsx react-jsx --module preserve --moduleResolution bundler --target ES2018 src/RetirementRights70.tsx src/Root.tsx
+      - name: Render retirement rights explainer
+        run: npx remotion render src/index.ts ORION-HAK-PEKERJA-PENSIUN-70S out/orion-hak-pekerja-pensiun-70s.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orion-hak-pekerja-pensiun-70s
+          path: orion-app/out/orion-hak-pekerja-pensiun-70s.mp4
+          if-no-files-found: error
