@@ -165,7 +165,7 @@ async function callGeminiWithFallback(promptText) {
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: promptText }] }],
             generationConfig: {
-              temperature: 0.55,
+              temperature: 0.45,
               responseMimeType: 'application/json',
             },
           }),
@@ -197,12 +197,18 @@ async function callGeminiWithFallback(promptText) {
   throw lastError || new Error('Semua model Gemini gagal merespons.');
 }
 
-// Koreksi otomatis ejaan Whisper yang sering meleset namun tetap mempertahankan timing detik kata
+// Perbaikan universal + penyelarasan otomatis kata Whisper dengan naskah referensi
 function fixCommonWhisperTypos(word) {
   const clean = String(word || '').trim();
   const rules = [
-    [/^namah$/i, 'Nama'],
+    [/^masak$/i, 'masa'],
+    [/^di$/i, 'di'],
+    [/^maximal$/i, 'maksimal'],
+    [/^selesinya\.?$/i, 'selisihnya.'],
+    [/^tujangan$/i, 'tunjangan'],
+    [/^pedasar$/i, 'Dasar'],
     [/^sekedar$/i, 'sekadar'],
+    [/^namah$/i, 'Nama'],
     [/^altarmasi$/i, 'Al-Tarmasi'],
     [/^banasan$/i, 'bin Ahsan'],
     [/^binhasan$/i, 'bin Hasan'],
@@ -216,6 +222,54 @@ function fixCommonWhisperTypos(word) {
     if (pattern.test(clean)) return replacement;
   }
   return clean;
+}
+
+async function refineWhisperWordsWithGemini(wordsArray, referenceScript) {
+  if (!Array.isArray(wordsArray) || wordsArray.length === 0) return wordsArray;
+
+  try {
+    console.log(`Menyelaraskan ejaan ${wordsArray.length} kata subtitle agar bebas typo...`);
+    const indexedWords = wordsArray.map((w, i) => ({ i, w: w.word }));
+    const prompt = `
+Tugasmu adalah memperbaiki typo hasil transkripsi suara Bahasa Indonesia (ASR/Whisper) pada daftar kata berikut agar ejaannya baku, rapi, dan sesuai konteks${referenceScript ? ' serta NASKAH REFERENSI' : ''}.
+
+ATURAN KETAT:
+1. Kembalikan JSON berupa object: { "words": [ { "i": 0, "w": "kata_perbaikan" }, ... ] } dengan jumlah elemen dan urutan index "i" PERSIS SAMA (${wordsArray.length} item, dari 0 sampai ${wordsArray.length - 1}).
+2. Jangan menghapus atau menambah index baru! Jika satu kata terpecah salah (misal "onko", "10", "lang" -> "ongkos", "pulang", ""), isi dengan padanan kata per slot atau "" jika sisa pecahan tidak terpakai.
+3. Gabungkan awalan pasif yang terpisah salah kaprah seperti "di hitung" -> "dihitung", "di kali" -> "dikali" (isi slot pertama dengan kata baku gabungan, slot kedua dengan "").
+4. Pertahankan tanda baca akhir kalimat (titik, koma, tanda tanya).
+
+${referenceScript ? `NASKAH REFERENSI RESMI:\n${referenceScript}\n\n` : ''}DAFTAR KATA ASR:
+${JSON.stringify(indexedWords)}
+`;
+
+    const res = await callGeminiWithFallback(prompt);
+    const fixedList = Array.isArray(res?.words) ? res.words : [];
+
+    if (fixedList.length === wordsArray.length) {
+      const merged = [];
+      for (let idx = 0; idx < wordsArray.length; idx++) {
+        const orig = wordsArray[idx];
+        const correctedText = String(fixedList[idx]?.w ?? orig.word).trim();
+        if (correctedText) {
+          merged.push({
+            word: correctedText,
+            start: orig.start,
+            end: orig.end,
+          });
+        } else if (merged.length > 0) {
+          // Perpanjang durasi kata sebelumnya jika slot ini digabung
+          merged[merged.length - 1].end = Math.max(merged[merged.length - 1].end, orig.end);
+        }
+      }
+      console.log('Koreksi ejaan subtitle berhasil diterapkan.');
+      return merged;
+    }
+  } catch (err) {
+    console.warn('Lewati koreksi ejaan AI, memakai aturan regex dasar:', err.message);
+  }
+
+  return wordsArray;
 }
 
 function buildHeadlineLinesFromText(title, narration) {
@@ -321,21 +375,23 @@ function normalizeSceneVisuals(scene, index) {
     layout = validLayouts[index % 6];
   }
 
-  // Deteksi otomatis ilustrasi vektor tematik jika belum diisi Gemini
+  // Deteksi otomatis ilustrasi vektor tematik sesuai topik
   if (!vd.illustration) {
     const sample = `${title} ${narration}`.toLowerCase();
-    if (/(mekah|makkah|haramain|perjalanan|menuju|lintas|nusantara)/.test(sample)) {
+    if (/(mekah|makkah|haramain|perjalanan|menuju|lintas|nusantara|pulang)/.test(sample)) {
       vd.illustration = 'map-journey';
-    } else if (/(tasawuf|tarekat|spiritual|batin|dimyati|alawiyah|khalwatiyah)/.test(sample)) {
+    } else if (/(tasawuf|tarekat|spiritual|batin|dimyati|alawiyah|khalwatiyah|jaminan|perlindungan|jht)/.test(sample)) {
       vd.illustration = 'spiritual-lantern';
-    } else if (/(sanad|rantai|bersambung|generasi|estafet|warisan)/.test(sample)) {
+    } else if (/(undang|pasal|hukum|peraturan|perjanjian|pkb|hak|kontrak)/.test(sample)) {
+      vd.illustration = 'open-kitab';
+    } else if (/(sanad|rantai|bersambung|generasi|estafet|warisan|masa kerja)/.test(sample)) {
       vd.illustration = 'sanad-chain';
     } else if (/(kitab|ilmu|belajar|majelis|ulama|guru|murid|pendidikan)/.test(sample)) {
       vd.illustration = 'open-kitab';
-    } else if (/(mesin|pabrik|produksi|tps|kaizen|kanban|oee)/.test(sample)) {
+    } else if (/(mesin|pabrik|produksi|tps|kaizen|kanban|oee|hitung|rumus|upah)/.test(sample)) {
       vd.illustration = 'industrial-gears';
     } else {
-      vd.illustration = 'sanad-chain';
+      vd.illustration = 'open-kitab';
     }
   }
 
@@ -414,7 +470,6 @@ function normalizeSceneVisuals(scene, index) {
     }));
   }
 
-  // Jangan izinkan tree-diagram jika cabangnya cuma 1 (mencegah kartu duplikat)
   if (layout === 'tree-diagram') {
     const steps = extractStepsFromAny(vd, narration, title).slice(0, 3);
     if (steps.length < 2) {
@@ -563,15 +618,17 @@ Kamu adalah Creative Motion Graphic Director kelas dunia (gaya visual Anthropic 
 ATURAN SINKRONISASI AUDIO & VISUAL WAJIB (SANGAT KRUSIAL!):
 1. Jika diberikan DATA TIMESTAMP AUDIO (array segments dengan index 0 sampai N-1), kamu WAJIB memetakan seluruh segmen secara berurutan dari index 0 sampai index terakhir TANPA SATU PUN TERLEWAT DAN TANPA TUMPANG TINDIH!
 2. Pada setiap scene, wajib sertakan field "segmentStartIndex" (integer) dan "segmentEndIndex" (integer). Scene pertama mulai dari 0, scene berikutnya mulai dari (segmentEndIndex sebelumnya + 1).
-3. Isi visual pada setiap scene (judul, kartu, node, poin) HARUS 100% membahas apa yang sedang diucapkan pada segmen waktu tersebut! Jangan sampai kartu muncul lebih cepat atau terlambat dari ucapan narator.
-4. Ganti "layoutType" secara bergantian di setiap scene (JANGAN memakai layout yang sama berturut-turut!):
-   - "illustrated-hero": Ilustrasi vektor tematik animasi di atas + kutipan/poin kunci di bawah (visualData.illustration: "sanad-chain" | "open-kitab" | "map-journey" | "spiritual-lantern" | "industrial-gears", quoteBox, steps).
-   - "editorial-typographic": Tipografi raksasa bertumpuk dengan stabilo warna menyala (visualData.headlineLines: [{text, highlight}], quoteBox).
-   - "network-constellation": Peta jaringan simpul interaktif dengan kamera bergerak mengejar simpul (visualData.centerNode, orbitNodes: [{label, sub}] 3-4 item).
-   - "timeline-ribbon": Garis waktu vertikal bercahaya dengan tonggak peristiwa (visualData.steps: [{tag, title, detail}]).
-   - "tree-diagram": Diagram pohon bercabang SVG dari 1 akar ke 2-3 cabang (HANYA pakai jika benar-benar ada 2 atau 3 poin berbeda! visualData.rootLabel, steps).
-   - "stat-focus": Sorotan istilah/tokoh/angka besar di atas + poin pendukung (visualData.bigStat, bigStatSub, steps).
-   - "process-flow": Daftar langkah berikon tajam (visualData.steps).
+3. Hindari membuat scene terlalu singkat (< 4 detik); gabungkan segmen pendek yang masih satu gagasan agar setiap scene nyaman dibaca (ideal 5–10 detik per scene, total 8–11 scene).
+4. Isi visual pada setiap scene (judul, kartu, node, poin) HARUS 100% membahas apa yang sedang diucapkan pada segmen waktu tersebut dan menggunakan ejaan baku Bahasa Indonesia (jika diberikan NASKAH REFERENSI USER, jadikan ejaan naskah tersebut sebagai acuan utama).
+5. Ganti "layoutType" secara bergantian di setiap scene (JANGAN memakai layout yang sama berturut-turut!):
+  - "stat-focus": WAJIB dipakai untuk angka besar, persentase, kelipatan (misal "2X PESANGON", "MAKS 9 BULAN"), atau sorotan istilah kunci + 2 poin pendukung (visualData.bigStat, bigStatSub, steps).
+  - "editorial-typographic": Tipografi raksasa bertumpuk dengan stabilo warna menyala (visualData.headlineLines: [{text, highlight}], quoteBox).
+  - "network-constellation": Peta jaringan simpul interaktif dengan kamera bergerak mengejar simpul (visualData.centerNode, orbitNodes: [{label, sub}] 3-4 item).
+  - "timeline-ribbon": Garis waktu vertikal bercahaya dengan tonggak peristiwa/jenjang (visualData.steps: [{tag, title, detail}]).
+  - "tree-diagram": Diagram pohon bercabang SVG dari 1 akar ke 2-3 cabang (HANYA pakai jika ada 2 atau 3 poin berbeda! visualData.rootLabel, steps).
+  - "split-comparison": Perbandingan dua sisi/kondisi (visualData.leftSide: {label, isPositive, points}, rightSide: {label, isPositive, points}).
+  - "process-flow": Daftar langkah/rumus berikon tajam (visualData.steps).
+  - "illustrated-hero": Ilustrasi vektor tematik animasi di atas + kutipan/poin kunci di bawah (visualData.illustration: "open-kitab" | "map-journey" | "spiritual-lantern" | "sanad-chain" | "industrial-gears", quoteBox, steps).
 
 WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
 {
@@ -582,16 +639,16 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
       "segmentStartIndex": 0,
       "segmentEndIndex": 1,
       "badge": "01 • HOOK",
-      "title": "TRADISI SANAD ILMU",
-      "narration": "Dalam tradisi Islam, ilmu bukan sekadar pengetahuan yang diwariskan melalui tulisan.",
+      "title": "HAK PEKERJA PENSIUN",
+      "narration": "Banyak pekerja pensiun tanpa tahu haknya. Apa saja yang wajib kamu terima?",
       "layoutType": "editorial-typographic",
       "visualData": {
         "headlineLines": [
-          { "text": "BUKAN SEKADAR", "highlight": false },
-          { "text": "TULISAN DI BUKU", "highlight": true },
-          { "text": "TAPI SANAD HIDUP", "highlight": false }
+          { "text": "PENSIUN BUKAN", "highlight": false },
+          { "text": "TANPA HAK", "highlight": true },
+          { "text": "PAHAMI ATURANNYA", "highlight": false }
         ],
-        "quoteBox": "Ilmu diwariskan langsung dari guru ke murid secara bersambung."
+        "quoteBox": "Ketahui seluruh hak wajib yang dijamin undang-undang."
       }
     }
   ]
@@ -600,8 +657,9 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
 
   let scenario;
   const trimmed = RAW_INPUT.trim();
+  const isDirectJson = trimmed.startsWith('{') && trimmed.endsWith('}');
 
-  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+  if (isDirectJson) {
     console.log('Input terdeteksi sebagai JSON langsung...');
     scenario = JSON.parse(trimmed);
   } else {
@@ -647,8 +705,8 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
     console.log('Menggunakan Google TTS otomatis per scene.');
   }
 
-  // Kumpulkan seluruh word-level timings dari Whisper + bersihkan typo ringan
-  const allWhisperWords = [];
+  // Kumpulkan word-level timings dari Whisper lalu selaraskan ejaannya dengan AI/naskah
+  let allWhisperWords = [];
   const whisperSegments = Array.isArray(whisperData?.segments) ? whisperData.segments : [];
   for (const seg of whisperSegments) {
     if (Array.isArray(seg.words)) {
@@ -665,15 +723,25 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
     }
   }
 
+  if (allWhisperWords.length > 0) {
+    const referenceText = !isDirectJson && trimmed
+      ? trimmed
+      : scenes.map((s) => s.narration).join(' ');
+    allWhisperWords = await refineWhisperWordsWithGemini(allWhisperWords, referenceText);
+  }
+
   const FPS = 30;
   const customAudioTotalSec = useCustomGlobalAudio
     ? getAudioDurationSeconds(customAudioFullPath)
     : 0;
   const hasWhisperSegments = useCustomGlobalAudio && whisperSegments.length > 0;
+  const allScenesHaveSegmentIndex = scenes.every(
+    (sc) => typeof sc.segmentEndIndex === 'number'
+  );
 
   const enrichedScenes = [];
 
-  if (hasWhisperSegments) {
+  if (hasWhisperSegments && allScenesHaveSegmentIndex) {
     console.log('Mengunci waktu setiap scene langsung pada timestamp asli Whisper (Hard Lock)...');
     let cursorSegIdx = 0;
 
