@@ -21,15 +21,17 @@ jobs:
           cache-dependency-path: orion-app/package-lock.json
       - run: npm ci
       - name: Lint V9.1 modules
-        run: npx eslint src/v91 && npx tsc --noEmit --strict --skipLibCheck --jsx react-jsx --module preserve --moduleResolution bundler --target ES2018 src/v91/V91Composition.tsx src/v91/V911Composition.tsx src/v91/components/*.tsx src/v91/engine/*.ts src/v91/types.ts src/v91/adaptivePlanner.ts
+        run: npx eslint src/v91 && npx tsc --noEmit --strict --skipLibCheck --jsx react-jsx --module preserve --moduleResolution bundler --target ES2018 src/v91/V91Composition.tsx src/v91/V911Composition.tsx src/v91/V92Composition.tsx src/v91/components/*.tsx src/v91/engine/*.ts src/v91/types.ts src/v91/adaptivePlanner.ts
       - name: Render V9.1 baseline
         run: npx remotion render src/index.ts ORION-V91-ADAPTIVE-PROTOTYPE out/orion-v91-prototype.mp4
       - name: Render V9.1.1 object interaction
         run: npx remotion render src/index.ts ORION-V911-OBJECT-INTERACTION out/orion-v911-object-interaction.mp4
+      - name: Render V9.2 30-second storytelling
+        run: npx remotion render src/index.ts ORION-V92-INTELLIGENT-STORYTELLING out/orion-v92-storytelling-30s.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: orion-v91-and-v911-prototypes
+          name: orion-v91-v911-v92-prototypes
           path: |
             orion-app/out/orion-v91-prototype.mp4
-            orion-app/out/orion-v911-object-interaction.mp4
+            orion-app/out/orion-v911-object-interaction.mp4\n            orion-app/out/orion-v92-storytelling-30s.mp4
           if-no-files-found: error
