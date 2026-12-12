@@ -1968,4 +1968,901 @@ export const VisualStage: React.FC<{
     const isPhaseTwo = hasSecondPhase && frame >= midFrame;
 
     const badgePop = spring({
-      frame: isPhaseTwo ? Math
+      frame: isPhaseTwo ? Math.max(0, frame - midFrame) : Math.max(0, frame - 8),
+      fps,
+      config: springCfg,
+    });
+
+    const activeRelationText = isPhaseTwo
+      ? visualData.relationNegative
+      : visualData.relationPositive || visualData.quoteBox;
+    const activeBadgeText = isPhaseTwo
+      ? visualData.relationBadgeB || "KONDISI KEDUA"
+      : visualData.relationBadgeA || "HUBUNGAN UTAMA";
+
+    return (
+      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 26 }}>
+        {/* Node A */}
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: borderStyle,
+            boxShadow: shadowStyle,
+            borderRadius: 28,
+            padding: "28px 32px",
+            transform: `translateY(${interpolate(nodePop, [0, 1], [-24, 0])}px)`,
+            opacity: nodePop,
+          }}
+        >
+          {visualData.nodeALabel && (
+            <div style={{ fontSize: 23, fontWeight: 900, color: "#64748B", letterSpacing: 1 }}>
+              {visualData.nodeALabel}
+            </div>
+          )}
+          <div style={{ fontSize: 40, fontWeight: 900, color: "#0F172A", marginTop: 4 }}>
+            {visualData.nodeA || "ELEMEN A"}
+          </div>
+        </div>
+
+        {/* Penghubung & Badge Relasi */}
+        <div
+          style={{
+            alignSelf: "center",
+            background: isPhaseTwo ? "#EF4444" : accentColor,
+            color: isPhaseTwo ? "#FFFFFF" : "#0F172A",
+            border: "4px solid #0F172A",
+            boxShadow: shadowStyle,
+            borderRadius: 24,
+            padding: "18px 32px",
+            textAlign: "center",
+            maxWidth: "92%",
+            transform: `scale(${interpolate(badgePop, [0, 1], [0.75, 1])})`,
+            opacity: badgePop,
+          }}
+        >
+          <div style={{ fontSize: 22, fontWeight: 900, opacity: 0.9, letterSpacing: 1.2 }}>
+            {activeBadgeText}
+          </div>
+          {activeRelationText && (
+            <div style={{ fontSize: 34, fontWeight: 900, marginTop: 6, lineHeight: 1.25 }}>
+              {activeRelationText}
+            </div>
+          )}
+        </div>
+
+        {/* Node B */}
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: `5px solid ${isPhaseTwo ? "#EF4444" : accentColor}`,
+            boxShadow: shadowStyle,
+            borderRadius: 28,
+            padding: "28px 32px",
+            transform: `translateY(${interpolate(nodePop, [0, 1], [24, 0])}px)`,
+            opacity: nodePop,
+          }}
+        >
+          {visualData.nodeBLabel && (
+            <div style={{ fontSize: 23, fontWeight: 900, color: "#64748B", letterSpacing: 1 }}>
+              {visualData.nodeBLabel}
+            </div>
+          )}
+          <div style={{ fontSize: 40, fontWeight: 900, color: "#0F172A", marginTop: 4 }}>
+            {visualData.nodeB || "ELEMEN B"}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. MORPH WORDS (Kata Kunci Dinamis Bergantian)
+  if (
+    layoutType === "morph-words" &&
+    Array.isArray(visualData?.morphWords) &&
+    visualData!.morphWords!.length > 0
+  ) {
+    const items = visualData!.morphWords!;
+    const slot = Math.max(1, Math.floor(sceneDurationInFrames / items.length));
+    const currentIdx = Math.min(items.length - 1, Math.floor(frame / slot));
+    const localFrame = frame - currentIdx * slot;
+    const pop = spring({ frame: localFrame, fps, config: springCfg });
+    const current = items[currentIdx];
+
+    return (
+      <div
+        style={{
+          width: "100%",
+          minHeight: 540,
+          background: isLight ? "#FFFFFF" : "rgba(255,255,255,0.06)",
+          border: borderStyle,
+          boxShadow: shadowStyle,
+          borderRadius: 36,
+          padding: "48px 36px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          textAlign: "center",
+          gap: 24,
+        }}
+      >
+        <div
+          style={{
+            fontSize: 82,
+            fontWeight: 900,
+            lineHeight: 1.1,
+            color: current.color || accentColor,
+            transform: `scale(${interpolate(pop, [0, 1], [0.7, 1])}) translateY(${interpolate(
+              pop,
+              [0, 1],
+              [26, 0]
+            )}px)`,
+            opacity: pop,
+          }}
+        >
+          {current.word}
+        </div>
+        {current.sub && (
+          <div
+            style={{
+              fontSize: 36,
+              fontWeight: 700,
+              lineHeight: 1.38,
+              color: primaryText,
+              maxWidth: "90%",
+              opacity: pop,
+            }}
+          >
+            {current.sub}
+          </div>
+        )}
+        <div style={{ display: "flex", gap: 12, marginTop: 18 }}>
+          {items.map((_, idx) => (
+            <div
+              key={idx}
+              style={{
+                width: idx === currentIdx ? 42 : 14,
+                height: 14,
+                borderRadius: 99,
+                background: idx === currentIdx ? accentColor : "rgba(148,163,184,0.45)",
+              }}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // 3. SPLIT COMPARISON
+  if (layoutType === "split-comparison" && visualData) {
+    const leftPoints = toSafeStringArray(visualData.leftSide?.points);
+    const rightPoints = toSafeStringArray(visualData.rightSide?.points);
+    const enter = spring({ frame, fps, config: springCfg });
+
+    const renderColumn = (
+      side: { label?: string; isPositive?: boolean } | undefined,
+      points: string[],
+      fallbackLabel: string,
+      defaultPositive: boolean,
+      slideFrom: number
+    ) => {
+      const isPos = side?.isPositive ?? defaultPositive;
+      const headerBg = isPos ? "#16A34A" : "#DC2626";
+      return (
+        <div
+          style={{
+            flex: 1,
+            background: "#FFFFFF",
+            border: borderStyle,
+            boxShadow: shadowStyle,
+            borderRadius: 28,
+            overflow: "hidden",
+            display: "flex",
+            flexDirection: "column",
+            transform: `translateX(${interpolate(enter, [0, 1], [slideFrom, 0])}px)`,
+            opacity: enter,
+          }}
+        >
+          <div
+            style={{
+              background: headerBg,
+              color: "#FFFFFF",
+              padding: "20px 22px",
+              fontSize: 30,
+              fontWeight: 900,
+              textAlign: "center",
+            }}
+          >
+            {side?.label || fallbackLabel}
+          </div>
+          <div style={{ padding: "24px 22px", display: "flex", flexDirection: "column", gap: 16 }}>
+            {points.map((pt, i) => (
+              <div
+                key={i}
+                style={{
+                  fontSize: 28,
+                  fontWeight: 800,
+                  color: "#0F172A",
+                  lineHeight: 1.3,
+                  paddingBottom: 12,
+                  borderBottom: i < points.length - 1 ? "2px solid #E2E8F0" : "none",
+                }}
+              >
+                {isPos ? "✓ " : "✕ "}
+                {pt}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    };
+
+    return (
+      <div style={{ width: "100%", display: "flex", gap: 20, alignItems: "stretch" }}>
+        {renderColumn(visualData.leftSide, leftPoints, "SEBELUM / SALAH", false, -30)}
+        {renderColumn(visualData.rightSide, rightPoints, "SESUDAH / BENAR", true, 30)}
+      </div>
+    );
+  }
+
+  // 4. BIG STAT / HIGHLIGHT QUOTE
+  if (layoutType === "big-stat" && visualData) {
+    const pop = spring({ frame, fps, config: springCfg });
+    return (
+      <div
+        style={{
+          width: "100%",
+          background: isLight ? "#FFFFFF" : "rgba(255,255,255,0.07)",
+          border: `5px solid ${accentColor}`,
+          boxShadow: shadowStyle,
+          borderRadius: 36,
+          padding: "48px 36px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          textAlign: "center",
+          gap: 22,
+          transform: `scale(${interpolate(pop, [0, 1], [0.82, 1])})`,
+          opacity: pop,
+        }}
+      >
+        {visualData.arabicText && (
+          <div
+            dir="rtl"
+            style={{
+              fontSize: 52,
+              fontWeight: 800,
+              color: accentColor,
+              lineHeight: 1.6,
+              marginBottom: 8,
+            }}
+          >
+            {visualData.arabicText}
+          </div>
+        )}
+        <div
+          style={{
+            fontSize: 96,
+            fontWeight: 900,
+            color: isLight ? "#D97706" : accentColor,
+            lineHeight: 1.05,
+          }}
+        >
+          {visualData.bigStat || "100%"}
+        </div>
+        {visualData.bigStatSub && (
+          <div style={{ fontSize: 38, fontWeight: 900, color: primaryText, lineHeight: 1.25 }}>
+            {visualData.bigStatSub}
+          </div>
+        )}
+        {visualData.quoteBox && (
+          <div
+            style={{
+              background: "#FFFFFF",
+              color: "#0F172A",
+              borderRadius: 22,
+              padding: "22px 26px",
+              fontSize: 31,
+              fontWeight: 800,
+              lineHeight: 1.35,
+              marginTop: 8,
+            }}
+          >
+            {visualData.quoteBox}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 5. TREE DIAGRAM / HIERARCHY
+  if (layoutType === "tree-diagram" && safeSteps.length > 0) {
+    const rootPop = spring({ frame, fps, config: springCfg });
+    const stepTriggers = computeSequentialTriggers(
+      safeSteps.map((st) => st.triggerWord),
+      sceneStartSec,
+      sceneDurationInFrames,
+      wordTimings,
+      fps
+    );
+
+    return (
+      <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
+        <div
+          style={{
+            background: accentColor,
+            color: "#0F172A",
+            border: borderStyle,
+            boxShadow: shadowStyle,
+            borderRadius: 26,
+            padding: "24px 38px",
+            fontSize: 40,
+            fontWeight: 900,
+            textAlign: "center",
+            transform: `scale(${rootPop})`,
+            opacity: rootPop,
+          }}
+        >
+          {visualData?.rootLabel || "KONSEP UTAMA"}
+        </div>
+
+        <div style={{ width: 6, height: 26, background: accentColor, borderRadius: 99 }} />
+
+        <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 18 }}>
+          {safeSteps.map((step, idx) => {
+            const appear = stepTriggers[idx];
+            const pop = spring({
+              frame: Math.max(0, frame - appear),
+              fps,
+              config: springCfg,
+            });
+            return (
+              <div
+                key={idx}
+                style={{
+                  background: "#FFFFFF",
+                  border: borderStyle,
+                  boxShadow: shadowStyle,
+                  borderRadius: 24,
+                  padding: "24px 28px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 20,
+                  transform: `translateY(${interpolate(pop, [0, 1], [24, 0])}px)`,
+                  opacity: pop,
+                }}
+              >
+                <div
+                  style={{
+                    width: 58,
+                    height: 58,
+                    borderRadius: 16,
+                    background: iconTintBg,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 30,
+                    fontWeight: 900,
+                    color: "#0F172A",
+                    flexShrink: 0,
+                  }}
+                >
+                  {idx + 1}
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 35, fontWeight: 900, color: "#0F172A" }}>
+                    {step.title}
+                  </div>
+                  {step.detail && (
+                    <div style={{ fontSize: 27, fontWeight: 700, color: "#475569", marginTop: 4 }}>
+                      {step.detail}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 6. DEFAULT / PROCESS-FLOW / BULLET-CARDS / CYCLE-LOOP
+  const fallbackSteps: VisualStep[] =
+    safeSteps.length > 0
+      ? safeSteps
+      : visualData?.quoteBox
+      ? [{ title: visualData.quoteBox, icon: "sparkles" }]
+      : [{ title: "Poin Utama Pembahasan", icon: "sparkles" }];
+
+  const stepTriggers = computeSequentialTriggers(
+    fallbackSteps.map((st) => st.triggerWord),
+    sceneStartSec,
+    sceneDurationInFrames,
+    wordTimings,
+    fps
+  );
+
+  const isCompact = fallbackSteps.length >= 4;
+
+  return (
+    <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: isCompact ? 18 : 24 }}>
+      {renderInlineMedia(260)}
+
+      {visualData?.arabicText && (
+        <div
+          dir="rtl"
+          style={{
+            background: "rgba(255,255,255,0.08)",
+            border: `3px solid ${accentColor}`,
+            borderRadius: 24,
+            padding: "20px 28px",
+            fontSize: 46,
+            fontWeight: 800,
+            color: accentColor,
+            textAlign: "center",
+            lineHeight: 1.65,
+          }}
+        >
+          {visualData.arabicText}
+        </div>
+      )}
+
+      {fallbackSteps.map((step, idx) => {
+        const appear = stepTriggers[idx];
+        const pop = spring({
+          frame: Math.max(0, frame - appear),
+          fps,
+          config: springCfg,
+        });
+        const isCurrent =
+          frame >= appear &&
+          (idx === fallbackSteps.length - 1 || frame < stepTriggers[idx + 1]);
+
+        return (
+          <React.Fragment key={idx}>
+            <div
+              style={{
+                background: "#FFFFFF",
+                border: isCurrent
+                  ? `5px solid ${isLight ? "#18181B" : accentColor}`
+                  : borderStyle,
+                boxShadow: isCurrent ? shadowStyle : "none",
+                borderRadius: 26,
+                padding: isCompact ? "22px 26px" : "30px 32px",
+                display: "flex",
+                alignItems: "center",
+                gap: 22,
+                transform: `translateY(${interpolate(pop, [0, 1], [28, 0])}px) scale(${
+                  isCurrent ? 1.02 : 0.98
+                })`,
+                opacity: pop * (isCurrent ? 1 : 0.85),
+              }}
+            >
+              <div
+                style={{
+                  width: isCompact ? 68 : 82,
+                  height: isCompact ? 68 : 82,
+                  borderRadius: 20,
+                  background: isCurrent ? accentColor : iconTintBg,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <VectorIcon
+                  name={step.icon || (layoutType === "cycle-loop" ? "history" : "sparkles")}
+                  color="#0F172A"
+                  size={isCompact ? 38 : 44}
+                />
+              </div>
+
+              <div style={{ flex: 1 }}>
+                {step.tag && (
+                  <div
+                    style={{
+                      display: "inline-block",
+                      background: "#0F172A",
+                      color: accentColor,
+                      fontSize: 20,
+                      fontWeight: 900,
+                      padding: "3px 14px",
+                      borderRadius: 99,
+                      marginBottom: 6,
+                    }}
+                  >
+                    {step.tag}
+                  </div>
+                )}
+                <div
+                  style={{
+                    fontSize: isCompact ? 36 : 42,
+                    fontWeight: 900,
+                    color: "#0F172A",
+                    lineHeight: 1.18,
+                    textDecoration: step.strike ? "line-through" : "none",
+                  }}
+                >
+                  {step.title}
+                </div>
+                {step.detail && (
+                  <div
+                    style={{
+                      fontSize: isCompact ? 27 : 31,
+                      fontWeight: 700,
+                      color: "#334155",
+                      marginTop: 6,
+                      lineHeight: 1.32,
+                    }}
+                  >
+                    {step.detail}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {layoutType === "process-flow" && idx < fallbackSteps.length - 1 && (
+              <div
+                style={{
+                  alignSelf: "center",
+                  fontSize: 32,
+                  fontWeight: 900,
+                  color: accentColor,
+                  lineHeight: 1,
+                  opacity: pop,
+                }}
+              >
+                ↓
+              </div>
+            )}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+};
+
+// ===========================================================================
+// KOMPONEN UTAMA: DynamicMotionVideo (9:16 Vertical 1080x1920)
+// ===========================================================================
+const SceneCanvas: React.FC<{
+  scene: SceneItem;
+  sceneIndex: number;
+  totalScenes: number;
+  themeConfig: ResolvedThemeConfig;
+  globalAccent: string;
+  globalPresenter?: string;
+  sceneDurationInFrames: number;
+  sceneStartSec: number;
+}> = ({
+  scene,
+  sceneIndex,
+  totalScenes,
+  themeConfig,
+  globalAccent,
+  globalPresenter,
+  sceneDurationInFrames,
+  sceneStartSec,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+
+  const accent = scene.accentColor || globalAccent;
+  const bgColor =
+    scene.bgOverride ||
+    themeConfig.palettes[sceneIndex % themeConfig.palettes.length];
+  const isLight = themeConfig.isLightBg;
+  const textPrimary = isLight ? "#18181B" : "#FFFFFF";
+  const textMuted = isLight ? "#475569" : "#CBD5E1";
+
+  const headerEnter = spring({ frame, fps, config: themeConfig.springConfig });
+  const currentAbsSec = sceneStartSec + frame / fps;
+
+  const presenterSrc = scene.presenterFile || globalPresenter;
+
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: bgColor,
+        fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif",
+        overflow: "hidden",
+      }}
+    >
+      {/* Pola Latar Belakang Tematik */}
+      <AbsoluteFill
+        style={{
+          opacity: isLight ? 0.14 : 0.12,
+          backgroundImage:
+            themeConfig.patternType === "paper-dots"
+              ? "radial-gradient(#18181B 2px, transparent 2px)"
+              : "linear-gradient(to right, rgba(255,255,255,0.25) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.25) 1px, transparent 1px)",
+          backgroundSize:
+            themeConfig.patternType === "paper-dots" ? "32px 32px" : "64px 64px",
+        }}
+      />
+
+      {/* Glow Dekoratif */}
+      <div
+        style={{
+          position: "absolute",
+          top: -160,
+          right: -140,
+          width: 560,
+          height: 560,
+          borderRadius: "50%",
+          background: themeConfig.secondaryGlow,
+          opacity: isLight ? 0.12 : 0.16,
+          filter: "blur(120px)",
+        }}
+      />
+
+      {/* Top Progress Bar */}
+      <div
+        style={{
+          position: "absolute",
+          top: 34,
+          left: 48,
+          right: 48,
+          display: "flex",
+          gap: 10,
+          zIndex: 30,
+        }}
+      >
+        {Array.from({ length: totalScenes }).map((_, i) => {
+          const fillPct =
+            i < sceneIndex
+              ? 100
+              : i > sceneIndex
+              ? 0
+              : Math.min(100, Math.round((frame / Math.max(1, sceneDurationInFrames)) * 100));
+          return (
+            <div
+              key={i}
+              style={{
+                flex: 1,
+                height: 8,
+                borderRadius: 99,
+                background: isLight ? "rgba(24,24,27,0.18)" : "rgba(255,255,255,0.2)",
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  width: `${fillPct}%`,
+                  height: "100%",
+                  background: accent,
+                }}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Header Section (Badge & Judul Scene) */}
+      <div
+        style={{
+          position: "absolute",
+          top: 76,
+          left: 56,
+          right: 56,
+          zIndex: 20,
+          transform: `translateY(${interpolate(headerEnter, [0, 1], [-20, 0])}px)`,
+          opacity: headerEnter,
+        }}
+      >
+        <div
+          style={{
+            display: "inline-block",
+            background: accent,
+            color: "#0F172A",
+            fontSize: 25,
+            fontWeight: 900,
+            padding: "8px 22px",
+            borderRadius: 99,
+            border: isLight ? "3px solid #18181B" : "none",
+            letterSpacing: 1.2,
+            marginBottom: 16,
+          }}
+        >
+          {scene.badge || `BAGIAN ${sceneIndex + 1}`}
+        </div>
+
+        <div
+          style={{
+            fontSize: 54,
+            fontWeight: 900,
+            color: textPrimary,
+            lineHeight: 1.15,
+            letterSpacing: -0.5,
+          }}
+        >
+          {scene.title}
+        </div>
+      </div>
+
+      {/* Main Visual Stage */}
+      <div
+        style={{
+          position: "absolute",
+          top: 330,
+          left: 56,
+          right: 56,
+          bottom: 340,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 15,
+        }}
+      >
+        <VisualStage
+          layoutType={scene.layoutType}
+          themeConfig={themeConfig}
+          accentColor={accent}
+          mediaFile={scene.mediaFile}
+          presenterSrc={presenterSrc}
+          visualData={scene.visualData}
+          sceneDurationInFrames={sceneDurationInFrames}
+          sceneStartSec={sceneStartSec}
+          wordTimings={scene.wordTimings}
+        />
+      </div>
+
+      {/* Bottom Note (Jika Ada) */}
+      {scene.visualData?.bottomNote && (
+        <div
+          style={{
+            position: "absolute",
+            bottom: 265,
+            left: 56,
+            right: 56,
+            textAlign: "center",
+            fontSize: 26,
+            fontWeight: 800,
+            color: textMuted,
+            zIndex: 20,
+          }}
+        >
+          {scene.visualData.bottomNote}
+        </div>
+      )}
+
+      {/* Presenter PiP (Jika Ada) */}
+      {presenterSrc && (
+        <div
+          style={{
+            position: "absolute",
+            right: 48,
+            bottom: 260,
+            width: 170,
+            height: 170,
+            borderRadius: "50%",
+            overflow: "hidden",
+            border: `5px solid ${accent}`,
+            boxShadow: "0 12px 30px rgba(0,0,0,0.45)",
+            zIndex: 25,
+          }}
+        >
+          {/\.(mp4|webm|mov)$/i.test(presenterSrc) ? (
+            <Video
+              src={staticFile(presenterSrc)}
+              muted
+              loop
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
+          ) : (
+            <Img
+              src={staticFile(presenterSrc)}
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
+          )}
+        </div>
+      )}
+
+      {/* Subtitle / Caption Sinkronisasi Narasi */}
+      {scene.narration && (
+        <div
+          style={{
+            position: "absolute",
+            bottom: 72,
+            left: 48,
+            right: 48,
+            background: "rgba(15, 23, 42, 0.9)",
+            border: `3px solid ${accent}`,
+            borderRadius: 24,
+            padding: "20px 28px",
+            textAlign: "center",
+            zIndex: 30,
+          }}
+        >
+          {Array.isArray(scene.wordTimings) && scene.wordTimings.length > 0 ? (
+            <div style={{ fontSize: 31, fontWeight: 800, lineHeight: 1.38, color: "#F8FAFC" }}>
+              {scene.wordTimings.map((wt, idx) => {
+                const isSpoken = currentAbsSec >= wt.start;
+                const isActive = currentAbsSec >= wt.start && currentAbsSec <= wt.end + 0.15;
+                return (
+                  <span
+                    key={idx}
+                    style={{
+                      color: isActive ? accent : isSpoken ? "#FFFFFF" : "rgba(255,255,255,0.45)",
+                      backgroundColor: isActive ? "rgba(255,255,255,0.12)" : "transparent",
+                      borderRadius: 6,
+                      padding: "0 3px",
+                    }}
+                  >
+                    {wt.word}{" "}
+                  </span>
+                );
+              })}
+            </div>
+          ) : (
+            <div style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.38, color: "#FFFFFF" }}>
+              {scene.narration}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Audio Per-Scene (Jika Ada) */}
+      {scene.audioFile && <Audio src={staticFile(scene.audioFile)} />}
+    </AbsoluteFill>
+  );
+};
+
+export const DynamicMotionVideo: React.FC<VideoProps> = ({
+  title = "Motion Graphic Video",
+  audioFile,
+  bgmFile,
+  presenterFile,
+  theme = "auto",
+  accentColor,
+  scenes = [],
+}) => {
+  const { fps } = useVideoConfig();
+  const safeScenes = Array.isArray(scenes) ? scenes : [];
+  const themeConfig = resolveThemeConfig(theme, title, safeScenes);
+  const resolvedAccent = accentColor || themeConfig.defaultAccent;
+
+  let cursorFrames = 0;
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: themeConfig.palettes[0] }}>
+      {audioFile && <Audio src={staticFile(audioFile)} />}
+      {bgmFile && <Audio src={staticFile(bgmFile)} volume={0.16} loop />}
+
+      {safeScenes.map((scene, index) => {
+        const startFrame =
+          typeof scene.startTimeInSeconds === "number"
+            ? Math.round(scene.startTimeInSeconds * fps)
+            : cursorFrames;
+        const durationFrames = Math.max(
+          15,
+          Math.round((scene.durationInSeconds || 4) * fps)
+        );
+        const startSec = startFrame / fps;
+        cursorFrames = startFrame + durationFrames;
+
+        return (
+          <Sequence
+            key={scene.id ?? index}
+            from={startFrame}
+            durationInFrames={durationFrames}
+          >
+            <SceneCanvas
+              scene={scene}
+              sceneIndex={index}
+              totalScenes={safeScenes.length}
+              themeConfig={themeConfig}
+              globalAccent={resolvedAccent}
+              globalPresenter={presenterFile}
+              sceneDurationInFrames={durationFrames}
+              sceneStartSec={startSec}
+            />
+          </Sequence>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+export default DynamicMotionVideo;
