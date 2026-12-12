@@ -22,6 +22,8 @@ function cleanWhisperText(text) {
   return String(text || "")
     .replace(/\bpenciun\b/gi, "pensiun")
     .replace(/\btauka\b/gi, "tahukah")
+    .replace(/\bhuag\b/gi, "uang")
+    .replace(/\bupa\b/gi, "upah")
     .replace(/\bdaasar\b/gi, "dasar")
     .replace(/\bslp\b/gi, "slip")
     .replace(/\bgoogur\b/gi, "gugur")
@@ -32,6 +34,7 @@ function cleanWhisperText(text) {
     .replace(/\brinsian\b/gi, "rincian")
     .replace(/\bke luarganya\b/gi, "keluarganya")
     .replace(/\bdiabai kan\b/gi, "diabaikan")
+    .replace(/\bdipertanggan jawabkan\b/gi, "dipertanggungjawabkan")
     .replace(/\bpuhuhan\b/gi, "Puluhan")
     .replace(/\bdi perhitungkan\b/gi, "diperhitungkan");
 }
@@ -47,6 +50,19 @@ function toCleanStr(val, fallback = "") {
     );
   }
   return fallback;
+}
+
+function extractNumericValue(rawVal, rawDisplay) {
+  if (typeof rawVal === "number" && Number.isFinite(rawVal) && rawVal > 0) {
+    return rawVal;
+  }
+  const fromVal = parseFloat(String(rawVal ?? "").replace(/[^0-9.]/g, ""));
+  if (Number.isFinite(fromVal) && fromVal > 0) return fromVal;
+
+  const fromDisp = parseFloat(String(rawDisplay ?? "").replace(/[^0-9.]/g, ""));
+  if (Number.isFinite(fromDisp) && fromDisp > 0) return fromDisp;
+
+  return 1;
 }
 
 function getAudioDuration(filePath) {
@@ -254,7 +270,7 @@ async function callGeminiWithFallback(prompt) {
   throw lastErr || new Error("Semua model Gemini gagal merespons.");
 }
 
-function normalizeVisualData(vd) {
+function normalizeVisualData(vd, layoutType) {
   if (!vd || typeof vd !== "object") return {};
   const clean = { ...vd };
 
@@ -265,12 +281,36 @@ function normalizeVisualData(vd) {
   if (clean.bigStatSub) clean.bigStatSub = toCleanStr(clean.bigStatSub);
   if (clean.scaleRuleText) clean.scaleRuleText = toCleanStr(clean.scaleRuleText);
 
+  // Normalisasi bottomShield pada balance-scale agar tidak pernah kosong
+  if (clean.bottomShield && typeof clean.bottomShield === "object") {
+    const bs = clean.bottomShield;
+    clean.bottomShield = {
+      badge: toCleanStr(bs.badge || bs.tag, "PERLINDUNGAN WAJIB"),
+      title: toCleanStr(
+        bs.title || bs.headline || bs.label || bs.text,
+        "Hak JHT Tetap Terpisah & Wajib"
+      ),
+      detail: toCleanStr(
+        bs.detail || bs.subtext || bs.sub || bs.description,
+        "Program pensiun tidak menghapus hak pekerja atas Jaminan Hari Tua."
+      ),
+      triggerWord: bs.triggerWord ? toCleanStr(bs.triggerWord) : undefined,
+    };
+  }
+
   if (Array.isArray(clean.steps)) {
     clean.steps = clean.steps.map((st) => {
-      if (typeof st === "string") return { title: st };
+      if (typeof st === "string") {
+        const cleanTitle = layoutType === "checklist-grid" ? st.replace(/^\d+[\.\)]\s*/, "") : st;
+        return { title: cleanTitle };
+      }
       if (!st || typeof st !== "object") return { title: "" };
+      let titleStr = toCleanStr(st.title || st.headline || st.label || st.text, "Poin Penting");
+      if (layoutType === "checklist-grid") {
+        titleStr = titleStr.replace(/^\d+[\.\)]\s*/, "");
+      }
       return {
-        title: toCleanStr(st.title || st.headline || st.label || st.text, "Poin Penting"),
+        title: titleStr,
         detail: toCleanStr(st.detail || st.subtext || st.sub || st.description || ""),
         icon: toCleanStr(st.icon, "check"),
         strike: Boolean(st.strike),
@@ -291,14 +331,21 @@ function normalizeVisualData(vd) {
       .filter(Boolean);
   }
 
+  // Ekstraksi angka murni untuk batang grafik agar tinggi & labelnya bertingkat akurat
   if (Array.isArray(clean.bars)) {
-    clean.bars = clean.bars.map((b) => ({
-      label: toCleanStr(b?.label, "-"),
-      value: Number(b?.value) || 1,
-      displayValue: b?.displayValue ? toCleanStr(b.displayValue) : undefined,
-      highlight: Boolean(b?.highlight),
-      triggerWord: b?.triggerWord ? toCleanStr(b.triggerWord) : undefined,
-    }));
+    clean.bars = clean.bars.map((b) => {
+      const numericVal = extractNumericValue(b?.value, b?.displayValue);
+      const disp = b?.displayValue
+        ? toCleanStr(b.displayValue)
+        : `${numericVal} Bln`;
+      return {
+        label: toCleanStr(b?.label, "-"),
+        value: numericVal,
+        displayValue: disp,
+        highlight: Boolean(b?.highlight),
+        triggerWord: b?.triggerWord ? toCleanStr(b.triggerWord) : undefined,
+      };
+    });
   }
 
   if (Array.isArray(clean.formulaRows)) {
@@ -345,9 +392,8 @@ function normalizeScenes(rawPlan, totalAudioSec, words) {
     sc.badge = toCleanStr(sc.badge, `POIN ${i + 1}`).toUpperCase();
     sc.title = toCleanStr(sc.title, `Bagian ${i + 1}`);
     sc.layoutType = toCleanStr(sc.layoutType, "checklist-grid");
-    sc.visualData = normalizeVisualData(sc.visualData);
+    sc.visualData = normalizeVisualData(sc.visualData, sc.layoutType);
 
-    // Pengaman anti-kartu kosong pada split-comparison
     if (sc.layoutType === "split-comparison") {
       const leftPts = sc.visualData?.leftSide?.points || [];
       const rightPts = sc.visualData?.rightSide?.points || [];
@@ -427,17 +473,20 @@ ${timestampedTranscript}
 """
 
 ATURAN WAJIB STRUKTUR & KEPADATAN VISUAL:
-1. NAMA PROPERTI WAJIB PERSIS: Untuk setiap item di dalam array "steps", HANYA gunakan properti {"title": "...", "detail": "...", "icon": "book", "triggerWord": "..."}. DILARANG menggunakan nama properti lain seperti "headline" atau "subtext".
-2. DILARANG ADA LAYAR KOSONG: Setiap scene berdurasi > 6 detik WAJIB langsung menampilkan visual utama atau kartu poin pertama di awal scene, lalu memunculkan poin berikutnya secara bertahap mengikuti ucapan narator.
+1. NAMA PROPERTI WAJIB PERSIS:
+   - Untuk setiap item di array "steps": HANYA gunakan {"title": "...", "detail": "...", "icon": "book", "triggerWord": "..."}.
+   - Untuk setiap item di array "bars": WAJIB isi "value" dengan ANGKA MURNI (contoh: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10) dan "displayValue" dengan teks singkat (contoh: "1 Bln", "2 Bln", "10 Bln")! DILARANG mengisi "value" dengan teks!
+   - Untuk "bottomShield" di layout "balance-scale": WAJIB isi {"badge": "...", "title": "...", "detail": "...", "triggerWord": "..."}.
+2. DILARANG ADA LAYAR KOSONG: Setiap scene berdurasi > 6 detik WAJIB langsung menampilkan kartu/batang pertama di awal scene, lalu memunculkan poin berikutnya secara bertahap mengikuti ucapan narator.
 3. PEMBAGIAN SCENE OPTIMAL: Pecah menjadi 14–18 scene (rata-rata 10–22 detik per scene) sesuai transkrip dari 0 detik sampai ${totalAudioSec.toFixed(2)} detik.
 4. VARIASI LAYOUT ("layoutType"):
   - "hero-hook": Pembuka (Scene 1) & penutup (Scene terakhir). Wajib isi "quoteBox" dan 2 kartu sorotan di "steps".
   - "illustrated-hero": Penjelasan konsep/regulasi. Wajib isi "illustration" ("open-kitab" | "map-journey" | "spiritual-lantern" | "sanad-chain" | "industrial-gears"), "quoteBox", dan 2–3 kartu turunan di "steps".
-  - "bar-chart": Data bertingkat masa kerja vs bulan upah ("bars" + "multiplierBadge" jika relevan). Pastikan SEMUA batang yang disebut di scene masuk dan muncul sebelum scene berakhir.
-  - "formula-builder": Rincian rumus penjumlahan atau simulasi perhitungan ("formulaRows"). WAJIB isi properti "label" yang spesifik (misal "UPAH POKOK", "TUNJANGAN TETAP", "PESANGON (2 × 9 BLN)", "UPMK (8 TAHUN)", "SUBTOTAL HAK") serta "expression" dan "value" untuk setiap baris!
+  - "bar-chart": Data bertingkat masa kerja vs bulan upah ("bars" dengan "value" angka murni + "displayValue").
+  - "formula-builder": Rincian rumus penjumlahan atau simulasi perhitungan ("formulaRows" dengan "label", "expression", "value", dan baris terakhir "isTotal": true).
   - "balance-scale": Perbandingan dua nilai/hak dengan selisih + perisai jaminan ("leftPan", "rightPan", "scaleRuleText", "bottomShield").
-  - "checklist-grid": Daftar langkah persiapan atau syarat (jika ada 5 poin, wajib 5 item terpisah di "steps").
-  - "split-comparison": Perbandingan dua kondisi berbeda. WAJIB isi "leftSide": {"label": "...", "points": ["poin 1", "poin 2"], "isPositive": false} dan "rightSide": {"label": "...", "points": ["poin 1", "poin 2"], "isPositive": true}. JANGAN biarkan "points" kosong!
+  - "checklist-grid": Daftar langkah persiapan atau syarat (jika ada 5 poin, wajib 5 item terpisah di "steps" TANPA menulis nomor urut "1.", "2." di awal "title").
+  - "split-comparison": Perbandingan dua kondisi berbeda ("leftSide", "rightSide", "bottomNote").
   - "tree-diagram": Struktur komponen utama dan cabang-cabangnya ("rootLabel" + 3 item di "steps").
   - "stat-focus": Penekanan satu angka/istilah besar ("bigStat", "bigStatSub") + 2–3 poin kartu penjelasan di "steps".
 5. TRIGGER FRASA KUNCI ("triggerWord"): Setiap item di "bars", "formulaRows", "steps", atau "multiplierBadge" WAJIB diisi frasa 2–3 kata persis dari transkrip saat poin tersebut mulai diucapkan.
