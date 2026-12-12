@@ -1,15 +1,13 @@
-import React from "react";
-import {AbsoluteFill, Audio, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from "remotion";
+import React "react";
+import {AbsoluteFill, Audio, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} "remotion";
 
 const W=1080,H=1920,FPS=30,DURATION=10193;
 const C={navy:"#101D3A",blue:"#244B82",sky:"#7DA7D9",gold:"#FFC928",red:"#E84D4D",green:"#43A878",paper:"#F5F1E8",ink:"#18243B",white:"#FFFDF7"};
 const clamp={extrapolateLeft:"clamp" as const,extrapolateRight:"clamp" as const};
 const fade=(f:number,a:number,b:number)=>interpolate(f,[a,b],[0,1],clamp);
 const Txt:React.FC<{children:React.ReactNode;size?:number;color?:string;align?:"left"|"center"|"right";weight?:number}>=({children,size=48,color=C.white,align="center",weight=900})=><div style={{fontFamily:"Arial,sans-serif",fontSize:size,color,fontWeight:weight,lineHeight:1.08,letterSpacing:-1.4,textAlign:align,textShadow:"0 5px 0 #00000018"}}>{children}</div>;
-const Label:React.FC<{children:React.ReactNode;bg?:string;color?:string}>=({children,bg=C.gold,color=C.navy})=><div style={{display:"inline-block",padding:"14px 24px",borderRadius:100,background:bg,color,fontFamily:"Arial",fontWeight:900,fontSize:24,letterSpacing:1}}>{children}</div>;
 const Header:React.FC<{no:string;name:string;light?:boolean}>=({no,name,light=false})=><div style={{position:"absolute",top:58,left:60,right:60,display:"flex",justifyContent:"space-between",fontFamily:"Arial",fontSize:19,fontWeight:900,letterSpacing:3,color:light?C.navy:C.white,opacity:.8}}><span>ORION / PENSIUN</span><span>{no} · {name}</span></div>;
 const Panel:React.FC<{children:React.ReactNode;bg?:string;style?:React.CSSProperties}>=({children,bg=C.white,style={}})=><div style={{background:bg,borderRadius:28,padding:30,boxShadow:"0 18px 0 #07112622",...style}}>{children}</div>;
-const Back:React.FC<{light?:boolean;warm?:boolean}>=({light=false,warm=false})=><AbsoluteFill style={{background:light?C.paper:warm?"linear-gradient(140deg,#49301F,#161C2C)":"radial-gradient(circle at 70% 30%,#315B91,#101D3A 68%)"}}/>;
 
 const Scene:React.FC<{kind:number;title:string;subtitle:string;from:number;to:number;light?:boolean;children?:React.ReactNode}>=({kind,title,subtitle,from,to,light=false,children})=>{
  const f=useCurrentFrame(); const {fps}=useVideoConfig(); const p=spring({frame:f-5,fps,config:{damping:14,stiffness:90}}); const bg=light?C.paper:C.navy; const fg=light?C.navy:C.white;
