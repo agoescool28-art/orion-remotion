@@ -14,9 +14,8 @@ const IDE_KONTEN = (process.env.IDE_KONTEN || process.env.NASKAH_TEXT || "").tri
 const THEME_PRESET = (process.env.THEME || "auto").trim();
 
 const GEMINI_MODELS = [
+  "gemini-3.8-flash",
   "gemini-2.5-flash",
-  "gemini-2.5-pro",
-  "gemini-2.0-flash",
 ];
 
 /**
