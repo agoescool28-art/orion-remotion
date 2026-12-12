@@ -147,6 +147,8 @@ export interface VideoProps {
   scenes: SceneItem[];
 }
 
+export type DynamicMotionVideoProps = VideoProps;
+
 interface ResolvedThemeConfig {
   id: Exclude<ThemePreset, "auto">;
   palettes: string[];
@@ -355,25 +357,34 @@ const SceneIllustration: React.FC<{
   type?: string;
   accentColor: string;
   secondaryGlow: string;
-}> = ({ type = "sanad-chain", accentColor, secondaryGlow }) => {
+  compact?: boolean;
+}> = ({ type = "sanad-chain", accentColor, secondaryGlow, compact = false }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const pop = spring({ frame, fps, config: { damping: 14, stiffness: 130 } });
-  const floatY = Math.sin(frame / 16) * 8;
+  const floatY = Math.sin(frame / 14) * 7;
+  const pulseGlow = 0.16 + Math.sin(frame / 12) * 0.08;
   const drawProg = interpolate(frame, [4, 34], [1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
+  const lineReveal = interpolate(frame, [8, 28], [120, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  const boxHeight = compact ? 250 : 320;
 
   if (type === "map-journey") {
     return (
       <div
         style={{
           width: "100%",
-          height: 360,
-          borderRadius: 32,
-          background: "rgba(255,255,255,0.06)",
-          border: `3px solid ${accentColor}88`,
+          height: boxHeight,
+          borderRadius: 30,
+          background: "linear-gradient(135deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03))",
+          border: `3px solid ${accentColor}99`,
+          boxShadow: `0 16px 40px rgba(0,0,0,0.35), inset 0 0 32px ${accentColor}22`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -381,12 +392,12 @@ const SceneIllustration: React.FC<{
           opacity: pop,
         }}
       >
-        <svg width="920" height="330" viewBox="0 0 860 320">
-          <line x1="60" y1="80" x2="800" y2="80" stroke="rgba(255,255,255,0.14)" strokeWidth="2.5" />
-          <line x1="60" y1="160" x2="800" y2="160" stroke="rgba(255,255,255,0.14)" strokeWidth="2.5" />
-          <line x1="60" y1="240" x2="800" y2="240" stroke="rgba(255,255,255,0.14)" strokeWidth="2.5" />
+        <svg width="880" height={boxHeight - 20} viewBox="0 0 860 300">
+          <line x1="60" y1="75" x2="800" y2="75" stroke="rgba(255,255,255,0.14)" strokeWidth="2.5" />
+          <line x1="60" y1="150" x2="800" y2="150" stroke="rgba(255,255,255,0.14)" strokeWidth="2.5" />
+          <line x1="60" y1="225" x2="800" y2="225" stroke="rgba(255,255,255,0.14)" strokeWidth="2.5" />
           <path
-            d="M 170 220 Q 430 40 690 120"
+            d="M 170 210 Q 430 35 690 115"
             fill="none"
             stroke={accentColor}
             strokeWidth="10"
@@ -394,8 +405,8 @@ const SceneIllustration: React.FC<{
             strokeDasharray="650"
             strokeDashoffset={650 * drawProg}
           />
-          <circle cx="170" cy="220" r="20" fill={secondaryGlow} />
-          <circle cx="690" cy="120" r="24" fill={accentColor} />
+          <circle cx="170" cy="210" r="20" fill={secondaryGlow} />
+          <circle cx="690" cy="115" r="24" fill={accentColor} />
         </svg>
       </div>
     );
@@ -406,36 +417,53 @@ const SceneIllustration: React.FC<{
       <div
         style={{
           width: "100%",
-          height: 340,
-          borderRadius: 32,
-          background: "rgba(255,255,255,0.06)",
-          border: `3px solid ${accentColor}88`,
+          height: boxHeight,
+          borderRadius: 30,
+          background: "linear-gradient(135deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03))",
+          border: `3px solid ${accentColor}99`,
+          boxShadow: `0 16px 40px rgba(0,0,0,0.35), inset 0 0 36px ${accentColor}22`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          position: "relative",
+          overflow: "hidden",
           transform: `translateY(${floatY}px) scale(${pop})`,
           opacity: pop,
         }}
       >
-        <svg width="490" height="300" viewBox="0 0 420 270">
+        <div
+          style={{
+            position: "absolute",
+            width: 300,
+            height: 300,
+            borderRadius: "50%",
+            background: accentColor,
+            opacity: pulseGlow,
+            filter: "blur(45px)",
+          }}
+        />
+        <svg width="480" height={boxHeight - 24} viewBox="0 0 420 260" style={{ zIndex: 2 }}>
           <path
-            d="M 210 65 C 165 45, 95 45, 50 65 L 50 220 C 95 200, 165 200, 210 220 Z"
+            d="M 210 60 C 165 40, 95 40, 50 60 L 50 215 C 95 195, 165 195, 210 215 Z"
             fill="rgba(255,255,255,0.14)"
             stroke={accentColor}
             strokeWidth="8"
+            strokeLinejoin="round"
           />
           <path
-            d="M 210 65 C 255 45, 325 45, 370 65 L 370 220 C 325 200, 255 200, 210 220 Z"
-            fill="rgba(255,255,255,0.20)"
+            d="M 210 60 C 255 40, 325 40, 370 60 L 370 215 C 325 195, 255 195, 210 215 Z"
+            fill="rgba(255,255,255,0.22)"
             stroke={accentColor}
             strokeWidth="8"
+            strokeLinejoin="round"
           />
-          <line x1="85" y1="105" x2="180" y2="105" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" />
-          <line x1="85" y1="135" x2="180" y2="135" stroke={secondaryGlow} strokeWidth="7" strokeLinecap="round" />
-          <line x1="85" y1="165" x2="165" y2="165" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" />
-          <line x1="240" y1="105" x2="335" y2="105" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" />
-          <line x1="240" y1="135" x2="335" y2="135" stroke={accentColor} strokeWidth="7" strokeLinecap="round" />
-          <line x1="240" y1="165" x2="320" y2="165" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" />
+          <line x1="210" y1="60" x2="210" y2="215" stroke={accentColor} strokeWidth="5" />
+          <line x1="85" y1="100" x2="180" y2="100" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" strokeDasharray="120" strokeDashoffset={lineReveal} />
+          <line x1="85" y1="130" x2="180" y2="130" stroke={secondaryGlow} strokeWidth="7" strokeLinecap="round" strokeDasharray="120" strokeDashoffset={lineReveal} />
+          <line x1="85" y1="160" x2="165" y2="160" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" strokeDasharray="120" strokeDashoffset={lineReveal} />
+          <line x1="240" y1="100" x2="335" y2="100" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" strokeDasharray="120" strokeDashoffset={lineReveal} />
+          <line x1="240" y1="130" x2="335" y2="130" stroke={accentColor} strokeWidth="7" strokeLinecap="round" strokeDasharray="120" strokeDashoffset={lineReveal} />
+          <line x1="240" y1="160" x2="320" y2="160" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" strokeDasharray="120" strokeDashoffset={lineReveal} />
         </svg>
       </div>
     );
@@ -446,10 +474,11 @@ const SceneIllustration: React.FC<{
       <div
         style={{
           width: "100%",
-          height: 340,
-          borderRadius: 32,
-          background: "rgba(255,255,255,0.06)",
-          border: `3px solid ${accentColor}88`,
+          height: boxHeight,
+          borderRadius: 30,
+          background: "linear-gradient(135deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03))",
+          border: `3px solid ${accentColor}99`,
+          boxShadow: `0 16px 40px rgba(0,0,0,0.35), inset 0 0 32px ${accentColor}22`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -457,17 +486,17 @@ const SceneIllustration: React.FC<{
           opacity: pop,
         }}
       >
-        <svg width="420" height="320" viewBox="0 0 360 290">
-          <circle cx="180" cy="155" r="102" fill={accentColor} opacity="0.2" />
-          <line x1="180" y1="15" x2="180" y2="65" stroke={accentColor} strokeWidth="8" />
+        <svg width="420" height={boxHeight - 20} viewBox="0 0 360 280">
+          <circle cx="180" cy="150" r="102" fill={accentColor} opacity={pulseGlow} />
+          <line x1="180" y1="15" x2="180" y2="62" stroke={accentColor} strokeWidth="8" />
           <polygon
-            points="180,65 235,105 220,215 140,215 125,105"
+            points="180,62 235,102 220,210 140,210 125,102"
             fill="rgba(255,255,255,0.16)"
             stroke={accentColor}
             strokeWidth="8"
           />
-          <circle cx="180" cy="150" r="28" fill={accentColor} />
-          <line x1="120" y1="245" x2="240" y2="245" stroke={secondaryGlow} strokeWidth="8" strokeLinecap="round" />
+          <circle cx="180" cy="145" r="28" fill={accentColor} />
+          <line x1="120" y1="240" x2="240" y2="240" stroke={secondaryGlow} strokeWidth="8" strokeLinecap="round" />
         </svg>
       </div>
     );
@@ -479,10 +508,11 @@ const SceneIllustration: React.FC<{
       <div
         style={{
           width: "100%",
-          height: 340,
-          borderRadius: 32,
-          background: "rgba(255,255,255,0.06)",
-          border: `3px solid ${accentColor}88`,
+          height: boxHeight,
+          borderRadius: 30,
+          background: "linear-gradient(135deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03))",
+          border: `3px solid ${accentColor}99`,
+          boxShadow: `0 16px 40px rgba(0,0,0,0.35), inset 0 0 32px ${accentColor}22`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -490,12 +520,12 @@ const SceneIllustration: React.FC<{
           opacity: pop,
         }}
       >
-        <svg width="485" height="300" viewBox="0 0 420 270">
-          <g transform={`translate(155, 135) rotate(${rot})`}>
+        <svg width="485" height={boxHeight - 20} viewBox="0 0 420 260">
+          <g transform={`translate(155, 130) rotate(${rot})`}>
             <circle r="56" fill="none" stroke={accentColor} strokeWidth="16" strokeDasharray="24 14" />
             <circle r="26" fill={accentColor} />
           </g>
-          <g transform={`translate(268, 135) rotate(${-rot})`}>
+          <g transform={`translate(268, 130) rotate(${-rot})`}>
             <circle r="46" fill="none" stroke={secondaryGlow} strokeWidth="14" strokeDasharray="20 12" />
             <circle r="20" fill={secondaryGlow} />
           </g>
@@ -508,10 +538,11 @@ const SceneIllustration: React.FC<{
     <div
       style={{
         width: "100%",
-        height: 340,
-        borderRadius: 32,
-        background: "rgba(255,255,255,0.06)",
-        border: `3px solid ${accentColor}88`,
+        height: boxHeight,
+        borderRadius: 30,
+        background: "linear-gradient(135deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03))",
+        border: `3px solid ${accentColor}99`,
+        boxShadow: `0 16px 40px rgba(0,0,0,0.35), inset 0 0 32px ${accentColor}22`,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -519,10 +550,10 @@ const SceneIllustration: React.FC<{
         opacity: pop,
       }}
     >
-      <svg width="780" height="280" viewBox="0 0 680 250">
-        <rect x="95" y="75" width="190" height="100" rx="50" fill="none" stroke={secondaryGlow} strokeWidth="16" />
-        <rect x="245" y="75" width="190" height="100" rx="50" fill="none" stroke={accentColor} strokeWidth="18" />
-        <rect x="395" y="75" width="190" height="100" rx="50" fill="none" stroke="#FFFFFF" strokeWidth="16" />
+      <svg width="780" height={boxHeight - 40} viewBox="0 0 680 240">
+        <rect x="95" y="70" width="190" height="100" rx="50" fill="none" stroke={secondaryGlow} strokeWidth="16" />
+        <rect x="245" y="70" width="190" height="100" rx="50" fill="none" stroke={accentColor} strokeWidth="18" />
+        <rect x="395" y="70" width="190" height="100" rx="50" fill="none" stroke="#FFFFFF" strokeWidth="16" />
       </svg>
     </div>
   );
@@ -604,6 +635,7 @@ const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = (
         </svg>
       );
     case "spark":
+    case "sparkles":
       return (
         <svg {...props}>
           <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
@@ -1068,22 +1100,22 @@ export const VisualStage: React.FC<{
             <polygon points="460,95 430,255 490,255" fill={accentColor} />
             <rect x="360" y="250" width="200" height="18" rx="9" fill={accentColor} />
             <g transform={`translate(460, 105) rotate(${tiltDeg})`}>
-              <line x1="-310" y1="0" x2="310" y2="0" stroke="#FFFFFF" strokeWidth="11" strokeLinecap="round" />
+              <line x1="-295" y1="0" x2="295" y2="0" stroke="#FFFFFF" strokeWidth="11" strokeLinecap="round" />
               <circle cx="0" cy="0" r="18" fill={accentColor} />
               {/* Piringan Kiri (Merah - Lebih Rendah) */}
-              <rect x="-430" y="20" width="320" height="104" rx="20" fill="#EF4444" stroke="#FFFFFF" strokeWidth="3.5" />
-              <text x="-270" y="64" textAnchor="middle" fill="#FFFFFF" fontSize="23" fontWeight="900">
+              <rect x="-410" y="20" width="300" height="104" rx="20" fill="#EF4444" stroke="#FFFFFF" strokeWidth="3.5" />
+              <text x="-260" y="64" textAnchor="middle" fill="#FFFFFF" fontSize="22" fontWeight="900">
                 {visualData.leftPan?.title || "MANFAAT PENSIUN"}
               </text>
-              <text x="-270" y="98" textAnchor="middle" fill="#FEE2E2" fontSize="20" fontWeight="800">
+              <text x="-260" y="98" textAnchor="middle" fill="#FEE2E2" fontSize="19" fontWeight="800">
                 {visualData.leftPan?.sub || "Jika Lebih Kecil"}
               </text>
               {/* Piringan Kanan (Hijau - Standar UU) */}
-              <rect x="110" y="20" width="320" height="104" rx="20" fill="#10B981" stroke="#FFFFFF" strokeWidth="3.5" />
-              <text x="270" y="64" textAnchor="middle" fill="#0F172A" fontSize="23" fontWeight="900">
+              <rect x="110" y="20" width="300" height="104" rx="20" fill="#10B981" stroke="#FFFFFF" strokeWidth="3.5" />
+              <text x="260" y="64" textAnchor="middle" fill="#0F172A" fontSize="22" fontWeight="900">
                 {visualData.rightPan?.title || "HAK UNDANG-UNDANG"}
               </text>
-              <text x="270" y="98" textAnchor="middle" fill="#064E3B" fontSize="20" fontWeight="800">
+              <text x="260" y="98" textAnchor="middle" fill="#064E3B" fontSize="19" fontWeight="800">
                 {visualData.rightPan?.sub || "Standar Wajib"}
               </text>
             </g>
@@ -1263,9 +1295,10 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 0. ILLUSTRATED HERO (+ Langkah Pendukung jika ada)
+  // 0. ILLUSTRATED HERO (+ Kartu Detail Interaktif di Bawahnya)
   if (layoutType === "illustrated-hero") {
     const quoteEnter = spring({ frame: Math.max(0, frame - 6), fps, config: springCfg });
+    const hasSteps = safeSteps.length > 0;
     const stepTriggers = computeSequentialTriggers(
       safeSteps.map((st) => st.triggerWord),
       sceneStartSec,
@@ -1275,28 +1308,29 @@ export const VisualStage: React.FC<{
     );
 
     return (
-      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
+      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 20 }}>
         {mediaFile ? (
-          renderInlineMedia(330)
+          renderInlineMedia(hasSteps ? 260 : 330)
         ) : (
           <SceneIllustration
             type={visualData?.illustration}
             accentColor={accentColor}
             secondaryGlow={themeConfig.secondaryGlow}
+            compact={hasSteps}
           />
         )}
 
         {visualData?.quoteBox && (
           <div
             style={{
-              background: "rgba(255,255,255,0.96)",
+              background: "rgba(255,255,255,0.97)",
               border: `4px solid ${isLight ? "#18181B" : accentColor}`,
               boxShadow: shadowStyle,
-              borderRadius: 28,
-              padding: "28px 32px",
-              fontSize: 36,
+              borderRadius: 26,
+              padding: hasSteps ? "24px 28px" : "30px 32px",
+              fontSize: hasSteps ? 34 : 38,
               fontWeight: 800,
-              lineHeight: 1.38,
+              lineHeight: 1.36,
               color: "#0F172A",
               transform: `translateY(${interpolate(quoteEnter, [0, 1], [24, 0])}px)`,
               opacity: quoteEnter,
@@ -1313,38 +1347,48 @@ export const VisualStage: React.FC<{
             fps,
             config: springCfg,
           });
+          const isFocused =
+            frame >= appear &&
+            (idx === safeSteps.length - 1 || frame < stepTriggers[idx + 1]);
+
           return (
             <div
               key={idx}
               style={{
                 background: "#FFFFFF",
-                border: borderStyle,
-                boxShadow: shadowStyle,
+                border: isFocused
+                  ? `5px solid ${isLight ? "#18181B" : accentColor}`
+                  : borderStyle,
+                boxShadow: isFocused ? shadowStyle : "none",
                 borderRadius: 24,
-                padding: "22px 28px",
+                padding: "20px 26px",
                 display: "flex",
                 alignItems: "center",
                 gap: 20,
-                transform: `translateY(${interpolate(pop, [0, 1], [24, 0])}px)`,
-                opacity: pop,
+                transform: `translateY(${interpolate(pop, [0, 1], [26, 0])}px) scale(${
+                  isFocused ? 1.02 : 0.98
+                })`,
+                opacity: pop * (isFocused ? 1 : 0.85),
               }}
             >
               <div
                 style={{
-                  width: 68,
-                  height: 68,
+                  width: 66,
+                  height: 66,
                   borderRadius: 18,
-                  background: accentColor,
+                  background: isFocused ? accentColor : iconTintBg,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   flexShrink: 0,
                 }}
               >
-                <VectorIcon name={step.icon} color="#0F172A" size={38} />
+                <VectorIcon name={step.icon || "book"} color="#0F172A" size={36} />
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 34, fontWeight: 900, color: "#0F172A" }}>{step.title}</div>
+                <div style={{ fontSize: 34, fontWeight: 900, color: "#0F172A", lineHeight: 1.15 }}>
+                  {step.title}
+                </div>
                 {step.detail && (
                   <div style={{ fontSize: 26, fontWeight: 700, color: "#334155", marginTop: 4 }}>
                     {step.detail}
@@ -2115,11 +2159,20 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 5. HERO HOOK / QUOTE CARD
+  // 5. HERO HOOK / QUOTE CARD (+ Kartu Sorotan Interaktif di Bawahnya)
   if (layoutType === "hero-hook") {
     const quoteEnter = spring({ frame: Math.max(0, frame - 4), fps, config: springCfg });
+    const hasSteps = safeSteps.length > 0;
+    const stepTriggers = computeSequentialTriggers(
+      safeSteps.map((st) => st.triggerWord),
+      sceneStartSec,
+      sceneDurationInFrames,
+      wordTimings,
+      fps
+    );
+
     return (
-      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 24 }}>
+      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
         {presenterSrc && (
           <div style={{ display: "flex", justifyContent: "center" }}>
             <Img
@@ -2135,7 +2188,7 @@ export const VisualStage: React.FC<{
           </div>
         )}
 
-        {renderInlineMedia(360)}
+        {renderInlineMedia(hasSteps ? 260 : 360)}
 
         {(visualData?.arabicText || visualData?.quoteBox) && (
           <div
@@ -2144,7 +2197,7 @@ export const VisualStage: React.FC<{
               border: `5px solid ${isLight ? "#18181B" : accentColor}`,
               boxShadow: shadowStyle,
               borderRadius: 32,
-              padding: "48px 36px",
+              padding: hasSteps ? "34px 32px" : "48px 36px",
               transform: `scale(${interpolate(quoteEnter, [0, 1], [0.92, 1])})`,
               opacity: quoteEnter,
             }}
@@ -2167,9 +2220,9 @@ export const VisualStage: React.FC<{
             {visualData.quoteBox && (
               <div
                 style={{
-                  fontSize: 40,
+                  fontSize: hasSteps ? 36 : 40,
                   fontWeight: 800,
-                  lineHeight: 1.45,
+                  lineHeight: 1.42,
                   color: "#0F172A",
                   textAlign: "center",
                 }}
@@ -2179,6 +2232,55 @@ export const VisualStage: React.FC<{
             )}
           </div>
         )}
+
+        {safeSteps.map((step, idx) => {
+          const appear = stepTriggers[idx];
+          const pop = spring({
+            frame: Math.max(0, frame - appear),
+            fps,
+            config: springCfg,
+          });
+          return (
+            <div
+              key={idx}
+              style={{
+                background: "#FFFFFF",
+                border: borderStyle,
+                boxShadow: shadowStyle,
+                borderRadius: 24,
+                padding: "22px 28px",
+                display: "flex",
+                alignItems: "center",
+                gap: 20,
+                transform: `translateY(${interpolate(pop, [0, 1], [24, 0])}px)`,
+                opacity: pop,
+              }}
+            >
+              <div
+                style={{
+                  width: 68,
+                  height: 68,
+                  borderRadius: 18,
+                  background: accentColor,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <VectorIcon name={step.icon || "sparkles"} color="#0F172A" size={38} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 34, fontWeight: 900, color: "#0F172A" }}>{step.title}</div>
+                {step.detail && (
+                  <div style={{ fontSize: 26, fontWeight: 700, color: "#334155", marginTop: 4 }}>
+                    {step.detail}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
     );
   }
@@ -2603,7 +2705,7 @@ const SceneView: React.FC<{
       style={{
         backgroundColor: bgColor,
         opacity: enterOpacity * exitOpacity,
-        padding: "68px 52px 175px 52px",
+        padding: "94px 52px 175px 52px",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -2696,7 +2798,7 @@ const SceneView: React.FC<{
 
         <div
           style={{
-            fontSize: 68,
+            fontSize: 64,
             fontWeight: 900,
             lineHeight: 1.12,
             color: primaryText,
