@@ -7,7 +7,7 @@ on:
     paths:
       - 'orion-app/src/RetirementRightsFull.tsx'
       - 'orion-app/src/Root.tsx'
-      - 'orion-app/public/audio/**'
+      - 'orion-app/public/**'
       - '.github/workflows/orion-retirement-rights.yml'
   workflow_dispatch:
 
@@ -31,7 +31,7 @@ jobs:
         run: npx tsc --noEmit --strict --skipLibCheck --jsx react-jsx --module preserve --moduleResolution bundler --target ES2018 src/RetirementRightsFull.tsx src/Root.tsx
       - name: Verify master voice-over asset
         run: |
-          test -s public/audio/hak_pensiunclaude.mp3 || (echo "Missing public/audio/hak_pensiunclaude.mp3 — add the supplied master MP3 to this path before rendering." && exit 1)
+          test -s public/hak_pensiunclaude.mp3 || (echo "Missing public/audio/hak_pensiunclaude.mp3 — add the supplied master MP3 to this path before rendering." && exit 1)
       - name: Render full 5m40 composition
         run: npx remotion render src/index.ts ORION-HAK-PEKERJA-PENSIUN-FULL out/orion-hak-pekerja-pensiun-full.mp4
       - uses: actions/upload-artifact@v4
