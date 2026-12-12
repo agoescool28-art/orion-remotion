@@ -22,14 +22,16 @@ function generateSoundDesignAssets(totalDurationSec) {
   fs.mkdirSync(publicDir, { recursive: true });
 
   const whooshPath = path.join(publicDir, 'sfx_whoosh.mp3');
+  const popPath = path.join(publicDir, 'sfx_pop.mp3');
   const bgmPath = path.join(publicDir, 'bgm_ambient.mp3');
 
   let hasWhoosh = false;
+  let hasPop = false;
   let hasBgm = false;
 
   try {
     execSync(
-      `ffmpeg -y -f lavfi -i "anoisesrc=d=0.26:c=pink:r=44100:a=0.35" -af "bandpass=f=680:w=480,afade=t=in:st=0:d=0.05,afade=t=out:st=0.08:d=0.18" -c:a libmp3lame -q:a 4 "${whooshPath}"`,
+      `ffmpeg -y -f lavfi -i "anoisesrc=d=0.24:c=pink:r=44100:a=0.38" -af "bandpass=f=720:w=520,afade=t=in:st=0:d=0.04,afade=t=out:st=0.07:d=0.17" -c:a libmp3lame -q:a 4 "${whooshPath}"`,
       { stdio: 'ignore' }
     );
     hasWhoosh = fs.existsSync(whooshPath);
@@ -38,9 +40,19 @@ function generateSoundDesignAssets(totalDurationSec) {
   }
 
   try {
+    execSync(
+      `ffmpeg -y -f lavfi -i "aevalsrc=0.45*sin(2*PI*(520+380*t)*t)*exp(-28*t):d=0.12:s=44100" -c:a libmp3lame -q:a 4 "${popPath}"`,
+      { stdio: 'ignore' }
+    );
+    hasPop = fs.existsSync(popPath);
+  } catch (err) {
+    console.warn('Lewati pembuatan SFX Pop:', err.message);
+  }
+
+  try {
     const dur = Math.max(10, Math.ceil(totalDurationSec + 2));
     execSync(
-      `ffmpeg -y -f lavfi -i "aevalsrc=0.16*sin(2*PI*130.81*t)+0.12*sin(2*PI*196.00*t)+0.10*sin(2*PI*246.94*t)+0.09*sin(2*PI*293.66*t):d=${dur}:s=44100" -af "lowpass=f=460,tremolo=f=0.22:d=0.30,afade=t=in:st=0:d=1.5,afade=t=out:st=${dur - 1.5}:d=1.5" -c:a libmp3lame -q:a 5 "${bgmPath}"`,
+      `ffmpeg -y -f lavfi -i "aevalsrc=0.14*sin(2*PI*130.81*t)+0.10*sin(2*PI*196.00*t)+0.08*sin(2*PI*246.94*t)+0.07*sin(2*PI*293.66*t):d=${dur}:s=44100" -af "lowpass=f=440,tremolo=f=0.20:d=0.28,afade=t=in:st=0:d=1.5,afade=t=out:st=${dur - 1.5}:d=1.5" -c:a libmp3lame -q:a 5 "${bgmPath}"`,
       { stdio: 'ignore' }
     );
     hasBgm = fs.existsSync(bgmPath);
@@ -50,6 +62,7 @@ function generateSoundDesignAssets(totalDurationSec) {
 
   return {
     sfxWhooshFile: hasWhoosh ? 'sfx_whoosh.mp3' : undefined,
+    sfxPopFile: hasPop ? 'sfx_pop.mp3' : undefined,
     bgmFile: hasBgm ? 'bgm_ambient.mp3' : undefined,
   };
 }
@@ -165,7 +178,7 @@ async function callGeminiWithFallback(promptText) {
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: promptText }] }],
             generationConfig: {
-              temperature: 0.45,
+              temperature: 0.4,
               responseMimeType: 'application/json',
             },
           }),
@@ -197,12 +210,10 @@ async function callGeminiWithFallback(promptText) {
   throw lastError || new Error('Semua model Gemini gagal merespons.');
 }
 
-// Perbaikan universal + penyelarasan otomatis kata Whisper dengan naskah referensi
 function fixCommonWhisperTypos(word) {
   const clean = String(word || '').trim();
   const rules = [
     [/^masak$/i, 'masa'],
-    [/^di$/i, 'di'],
     [/^maximal$/i, 'maksimal'],
     [/^selesinya\.?$/i, 'selisihnya.'],
     [/^tujangan$/i, 'tunjangan'],
@@ -235,8 +246,8 @@ Tugasmu adalah memperbaiki typo hasil transkripsi suara Bahasa Indonesia (ASR/Wh
 
 ATURAN KETAT:
 1. Kembalikan JSON berupa object: { "words": [ { "i": 0, "w": "kata_perbaikan" }, ... ] } dengan jumlah elemen dan urutan index "i" PERSIS SAMA (${wordsArray.length} item, dari 0 sampai ${wordsArray.length - 1}).
-2. Jangan menghapus atau menambah index baru! Jika satu kata terpecah salah (misal "onko", "10", "lang" -> "ongkos", "pulang", ""), isi dengan padanan kata per slot atau "" jika sisa pecahan tidak terpakai.
-3. Gabungkan awalan pasif yang terpisah salah kaprah seperti "di hitung" -> "dihitung", "di kali" -> "dikali" (isi slot pertama dengan kata baku gabungan, slot kedua dengan "").
+2. Jangan menghapus atau menambah index baru! Jika satu kata terpecah salah, isi dengan padanan kata per slot atau "" jika sisa pecahan tidak terpakai.
+3. Gabungkan awalan pasif yang terpisah salah kaprah seperti "di hitung" -> "dihitung", "di kali" -> "dikali".
 4. Pertahankan tanda baca akhir kalimat (titik, koma, tanda tanya).
 
 ${referenceScript ? `NASKAH REFERENSI RESMI:\n${referenceScript}\n\n` : ''}DAFTAR KATA ASR:
@@ -258,7 +269,6 @@ ${JSON.stringify(indexedWords)}
             end: orig.end,
           });
         } else if (merged.length > 0) {
-          // Perpanjang durasi kata sebelumnya jika slot ini digabung
           merged[merged.length - 1].end = Math.max(merged[merged.length - 1].end, orig.end);
         }
       }
@@ -311,12 +321,14 @@ function extractStepsFromAny(vd, narration, title) {
           const t = String(item.title || item.label || item.name || item.word || item.text || '').trim();
           const d = String(item.detail || item.sub || item.description || item.desc || '').trim();
           const tag = String(item.tag || item.era || item.step || '').trim();
+          const triggerWord = String(item.triggerWord || '').trim();
           if (t) {
             return {
               title: t,
               detail: d || undefined,
               tag: tag || undefined,
-              icon: item.icon || ['book', 'star', 'spark', 'bolt'][idx % 4],
+              triggerWord: triggerWord || undefined,
+              icon: item.icon || ['book', 'star', 'spark', 'bolt', 'shield'][idx % 5],
               strike: Boolean(item.strike),
             };
           }
@@ -333,12 +345,12 @@ function extractStepsFromAny(vd, narration, title) {
     .filter((s) => s.length > 5);
 
   if (sentences.length >= 2) {
-    return sentences.slice(0, 3).map((s, idx) => {
+    return sentences.slice(0, 4).map((s, idx) => {
       const words = s.split(/\s+/);
       return {
         title: words.slice(0, 3).join(' '),
         detail: s,
-        icon: ['book', 'star', 'spark'][idx % 3],
+        icon: ['book', 'star', 'spark', 'shield'][idx % 4],
       };
     });
   }
@@ -361,6 +373,10 @@ function normalizeSceneVisuals(scene, index) {
   const validLayouts = [
     'editorial-typographic',
     'illustrated-hero',
+    'bar-chart',
+    'formula-builder',
+    'balance-scale',
+    'checklist-grid',
     'network-constellation',
     'timeline-ribbon',
     'tree-diagram',
@@ -375,7 +391,6 @@ function normalizeSceneVisuals(scene, index) {
     layout = validLayouts[index % 6];
   }
 
-  // Deteksi otomatis ilustrasi vektor tematik sesuai topik
   if (!vd.illustration) {
     const sample = `${title} ${narration}`.toLowerCase();
     if (/(mekah|makkah|haramain|perjalanan|menuju|lintas|nusantara|pulang)/.test(sample)) {
@@ -386,19 +401,104 @@ function normalizeSceneVisuals(scene, index) {
       vd.illustration = 'open-kitab';
     } else if (/(sanad|rantai|bersambung|generasi|estafet|warisan|masa kerja)/.test(sample)) {
       vd.illustration = 'sanad-chain';
-    } else if (/(kitab|ilmu|belajar|majelis|ulama|guru|murid|pendidikan)/.test(sample)) {
-      vd.illustration = 'open-kitab';
-    } else if (/(mesin|pabrik|produksi|tps|kaizen|kanban|oee|hitung|rumus|upah)/.test(sample)) {
+    } else if (/(mesin|pabrik|produksi|tps|kaizen|kanban|oee|hitung|rumus|upah|pesangon)/.test(sample)) {
       vd.illustration = 'industrial-gears';
     } else {
       vd.illustration = 'open-kitab';
     }
   }
 
+  // Normalisasi BAR-CHART (Diagram Batang Bertingkat + Pengali)
+  if (layout === 'bar-chart') {
+    const rawBars = Array.isArray(vd.bars) ? vd.bars : [];
+    const normalizedBars = rawBars
+      .map((b, idx) => {
+        if (!b || typeof b !== 'object') return null;
+        const val = Number(b.value ?? b.val ?? idx + 1);
+        return {
+          label: String(b.label || b.x || `${idx + 1}`).trim(),
+          value: isNaN(val) ? idx + 1 : val,
+          displayValue: String(b.displayValue || b.y || val).trim(),
+          highlight: Boolean(b.highlight),
+          triggerWord: String(b.triggerWord || '').trim() || undefined,
+        };
+      })
+      .filter(Boolean);
+
+    if (normalizedBars.length >= 2) {
+      vd.bars = normalizedBars;
+      vd.xAxisLabel = String(vd.xAxisLabel || '').trim() || undefined;
+      vd.yAxisLabel = String(vd.yAxisLabel || '').trim() || undefined;
+      if (vd.multiplierBadge && typeof vd.multiplierBadge === 'object') {
+        vd.multiplierBadge = {
+          text: String(vd.multiplierBadge.text || '× 2').trim(),
+          sub: String(vd.multiplierBadge.sub || '').trim() || undefined,
+          triggerWord: String(vd.multiplierBadge.triggerWord || '').trim() || undefined,
+        };
+      }
+    } else {
+      layout = 'stat-focus';
+    }
+  }
+
+  // Normalisasi FORMULA-BUILDER (Kalkulator Rumus & Simulasi Bertahap)
+  if (layout === 'formula-builder') {
+    const rawRows = Array.isArray(vd.formulaRows) ? vd.formulaRows : [];
+    const normalizedRows = rawRows
+      .map((r) => {
+        if (!r || typeof r !== 'object') return null;
+        const label = String(r.label || r.title || '').trim();
+        const value = String(r.value || r.result || '').trim();
+        if (!label && !value) return null;
+        return {
+          label,
+          expression: String(r.expression || r.formula || '').trim() || undefined,
+          value,
+          operator: String(r.operator || '').trim() || undefined,
+          isTotal: Boolean(r.isTotal),
+          triggerWord: String(r.triggerWord || '').trim() || undefined,
+        };
+      })
+      .filter(Boolean);
+
+    if (normalizedRows.length >= 2) {
+      vd.formulaRows = normalizedRows;
+    } else {
+      layout = 'process-flow';
+    }
+  }
+
+  // Normalisasi BALANCE-SCALE (Timbangan Perbandingan / Selisih + Perisai Bawah)
+  if (layout === 'balance-scale') {
+    vd.leftPan = {
+      title: String(vd.leftPan?.title || vd.leftSide?.label || 'SISI A').toUpperCase(),
+      sub: String(vd.leftPan?.sub || '').trim() || undefined,
+      isLower: Boolean(vd.leftPan?.isLower ?? true),
+    };
+    vd.rightPan = {
+      title: String(vd.rightPan?.title || vd.rightSide?.label || 'SISI B').toUpperCase(),
+      sub: String(vd.rightPan?.sub || '').trim() || undefined,
+      isLower: Boolean(vd.rightPan?.isLower ?? false),
+    };
+    vd.scaleRuleText = String(vd.scaleRuleText || vd.quoteBox || narration).trim();
+    if (vd.bottomShield && typeof vd.bottomShield === 'object') {
+      vd.bottomShield = {
+        badge: String(vd.bottomShield.badge || 'TERPISAH').toUpperCase(),
+        title: String(vd.bottomShield.title || '').trim(),
+        detail: String(vd.bottomShield.detail || '').trim() || undefined,
+        triggerWord: String(vd.bottomShield.triggerWord || '').trim() || undefined,
+      };
+    }
+  }
+
+  // Normalisasi CHECKLIST-GRID (Daftar Periksa 3–6 Item Interaktif)
+  if (layout === 'checklist-grid') {
+    vd.steps = extractStepsFromAny(vd, narration, title).slice(0, 6);
+  }
+
   if (layout === 'illustrated-hero') {
     vd.quoteBox = String(vd.quoteBox || narration).trim();
-    const steps = extractStepsFromAny(vd, narration, title).slice(0, 2);
-    vd.steps = steps;
+    vd.steps = extractStepsFromAny(vd, narration, title).slice(0, 2);
   }
 
   if (layout === 'editorial-typographic') {
@@ -463,7 +563,7 @@ function normalizeSceneVisuals(scene, index) {
   }
 
   if (layout === 'timeline-ribbon') {
-    const steps = extractStepsFromAny(vd, narration, title).slice(0, 3);
+    const steps = extractStepsFromAny(vd, narration, title).slice(0, 4);
     vd.steps = steps.map((st, idx) => ({
       ...st,
       tag: st.tag || `TAHAP 0${idx + 1}`,
@@ -485,8 +585,7 @@ function normalizeSceneVisuals(scene, index) {
   if (layout === 'stat-focus') {
     vd.bigStat = String(vd.bigStat || vd.stat || title).toUpperCase();
     vd.bigStatSub = String(vd.bigStatSub || vd.sub || '').trim() || undefined;
-    const steps = extractStepsFromAny(vd, narration, title).slice(0, 2);
-    vd.steps = steps;
+    vd.steps = extractStepsFromAny(vd, narration, title).slice(0, 2);
   }
 
   if (layout === 'kinetic-morph') {
@@ -547,7 +646,7 @@ function normalizeSceneVisuals(scene, index) {
   }
 
   if (layout === 'process-flow') {
-    vd.steps = extractStepsFromAny(vd, narration, title).slice(0, 3);
+    vd.steps = extractStepsFromAny(vd, narration, title).slice(0, 4);
   }
 
   return {
@@ -615,20 +714,26 @@ async function main() {
   const systemPrompt = `
 Kamu adalah Creative Motion Graphic Director kelas dunia (gaya visual Anthropic Claude Explainer) untuk video vertikal 9:16 (1080x1920, 30fps).
 
-ATURAN SINKRONISASI AUDIO & VISUAL WAJIB (SANGAT KRUSIAL!):
+ATURAN SINKRONISASI & PACING WAJIB (SANGAT KRUSIAL!):
 1. Jika diberikan DATA TIMESTAMP AUDIO (array segments dengan index 0 sampai N-1), kamu WAJIB memetakan seluruh segmen secara berurutan dari index 0 sampai index terakhir TANPA SATU PUN TERLEWAT DAN TANPA TUMPANG TINDIH!
 2. Pada setiap scene, wajib sertakan field "segmentStartIndex" (integer) dan "segmentEndIndex" (integer). Scene pertama mulai dari 0, scene berikutnya mulai dari (segmentEndIndex sebelumnya + 1).
-3. Hindari membuat scene terlalu singkat (< 4 detik); gabungkan segmen pendek yang masih satu gagasan agar setiap scene nyaman dibaca (ideal 5–10 detik per scene, total 8–11 scene).
-4. Isi visual pada setiap scene (judul, kartu, node, poin) HARUS 100% membahas apa yang sedang diucapkan pada segmen waktu tersebut dan menggunakan ejaan baku Bahasa Indonesia (jika diberikan NASKAH REFERENSI USER, jadikan ejaan naskah tersebut sebagai acuan utama).
-5. Ganti "layoutType" secara bergantian di setiap scene (JANGAN memakai layout yang sama berturut-turut!):
-  - "stat-focus": WAJIB dipakai untuk angka besar, persentase, kelipatan (misal "2X PESANGON", "MAKS 9 BULAN"), atau sorotan istilah kunci + 2 poin pendukung (visualData.bigStat, bigStatSub, steps).
-  - "editorial-typographic": Tipografi raksasa bertumpuk dengan stabilo warna menyala (visualData.headlineLines: [{text, highlight}], quoteBox).
-  - "network-constellation": Peta jaringan simpul interaktif dengan kamera bergerak mengejar simpul (visualData.centerNode, orbitNodes: [{label, sub}] 3-4 item).
-  - "timeline-ribbon": Garis waktu vertikal bercahaya dengan tonggak peristiwa/jenjang (visualData.steps: [{tag, title, detail}]).
-  - "tree-diagram": Diagram pohon bercabang SVG dari 1 akar ke 2-3 cabang (HANYA pakai jika ada 2 atau 3 poin berbeda! visualData.rootLabel, steps).
-  - "split-comparison": Perbandingan dua sisi/kondisi (visualData.leftSide: {label, isPositive, points}, rightSide: {label, isPositive, points}).
-  - "process-flow": Daftar langkah/rumus berikon tajam (visualData.steps).
-  - "illustrated-hero": Ilustrasi vektor tematik animasi di atas + kutipan/poin kunci di bawah (visualData.illustration: "open-kitab" | "map-journey" | "spiritual-lantern" | "sanad-chain" | "industrial-gears", quoteBox, steps).
+3. JAGA RITME CEPAT & DINAMIS: Idealnya setiap scene berdurasi 6–18 detik (total 9–14 scene untuk audio panjang). JANGAN menggabungkan 2 topik berbeda dalam 1 scene! Misalnya: pisahkan scene "Tabel Pesangon", scene "UPMK", scene "UPH & Upah Dasar", scene "Program Pensiun & JHT", scene "Contoh Simulasi Perhitungan", dan scene "5 Langkah Checklist".
+4. MICRO-COPY LAYAR: Teks pada visualData (label batang, baris rumus, node, kartu) HARUS singkat, padat, dan berbentuk angka/rumus/kata kunci (maksimal 3–5 kata per item). Kalimat panjang hanya ditaruh di "narration".
+5. TRIGGER KATA KUNCI ("triggerWord"): Pada setiap item di dalam "bars", "formulaRows", "steps", atau "multiplierBadge", isi properti "triggerWord" dengan 1–2 kata kunci persis yang diucapkan narator saat poin tersebut muncul (contoh: "1 tahun", "8 tahun", "dikalikan", "potong", "JHT", "pertama", "kedua", "kelima"). Ini mengunci animasi layar agar sinkron dengan suara!
+6. PILIH LAYOUT GENERATIF YANG PALING COCOK (Ganti-ganti antar scene, jangan statis):
+  - "bar-chart": WAJIB dipakai saat menjelaskan skala angka bertingkat (seperti masa kerja 1–9 bulan upah atau UPMK 2–10 bulan upah). Format visualData:
+    { "xAxisLabel": "MASA KERJA (TAHUN)", "yAxisLabel": "BULAN UPAH", "bars": [{"label": "<1", "value": 1, "displayValue": "1", "highlight": true, "triggerWord": "kurang"}, ...], "multiplierBadge": {"text": "× 2 = 18 BLN UPAH", "sub": "KHUSUS PENSIUN", "triggerWord": "dikalikan"} }
+  - "formula-builder": WAJIB dipakai saat menjelaskan rumus penjumlahan atau simulasi perhitungan langkah demi langkah (misal Upah Pokok + Tunjangan Tetap = Upah Dasar, atau Simulasi 8 Tahun = 18 + 3 = 21 Bulan). Format visualData:
+    { "formulaRows": [{"label": "MASA KERJA 8 TAHUN", "expression": "Dasar Pesangon", "value": "9 BLN", "triggerWord": "8 tahun"}, {"operator": "× 2", "label": "KETENTUAN PENSIUN", "expression": "9 × 2 Bulan", "value": "18 BLN", "triggerWord": "dikalikan"}, {"operator": "+", "label": "UPMK (8 TAHUN)", "expression": "Penghargaan Masa Kerja", "value": "3 BLN", "triggerWord": "UPMK"}, {"isTotal": true, "label": "TOTAL HAK UTAMA", "expression": "Belum termasuk UPH & JHT", "value": "21 BLN UPAH", "triggerWord": "21"}] }
+  - "balance-scale": WAJIB dipakai saat membandingkan 2 nilai/aturan atau menjelaskan selisih & jaminan terpisah (misal Manfaat Pensiun vs Hak UU + JHT Terpisah). Format visualData:
+    { "leftPan": {"title": "MANFAAT PENSIUN", "sub": "Jika lebih kecil", "isLower": true}, "rightPan": {"title": "HAK UNDANG-UNDANG", "sub": "Standar wajib", "isLower": false}, "scaleRuleText": "Perusahaan wajib membayar selisih kekurangannya.", "bottomShield": {"badge": "TETAP UTUH", "title": "JAMINAN HARI TUA (JHT)", "detail": "Tidak menghapus hak pencairan JHT pekerja", "triggerWord": "JHT"} }
+  - "checklist-grid": WAJIB dipakai untuk daftar langkah persiapan / poin pemeriksaan (3 sampai 6 poin). Format visualData:
+    { "steps": [{"title": "Cek Masa Kerja", "detail": "Pastikan tercatat akurat", "icon": "book", "triggerWord": "pertama"}, ...] }
+  - "tree-diagram": Diagram pohon bercabang SVG dari 1 akar ke 2–3 komponen utama (visualData: { "rootLabel": "...", "steps": [...] }).
+  - "editorial-typographic": Tipografi raksasa bertumpuk dengan stabilo warna menyala untuk Hook atau Closing (visualData: { "headlineLines": [{"text": "...", "highlight": true}], "quoteBox": "..." }).
+  - "stat-focus": Sorotan 1 angka/kelipatan raksasa + 2 poin pendukung (visualData: { "bigStat": "...", "bigStatSub": "...", "steps": [...] }).
+  - "timeline-ribbon": Garis waktu vertikal bercahaya dengan tonggak peristiwa (visualData: { "steps": [{"tag": "...", "title": "...", "detail": "...", "triggerWord": "..."}] }).
+  - "illustrated-hero": Ilustrasi vektor tematik animasi + kutipan kunci (visualData: { "illustration": "open-kitab" | "map-journey" | "spiritual-lantern" | "sanad-chain" | "industrial-gears", "quoteBox": "..." }).
 
 WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
 {
@@ -640,15 +745,15 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
       "segmentEndIndex": 1,
       "badge": "01 • HOOK",
       "title": "HAK PEKERJA PENSIUN",
-      "narration": "Banyak pekerja pensiun tanpa tahu haknya. Apa saja yang wajib kamu terima?",
+      "narration": "Setelah puluhan tahun bekerja, masa pensiun akhirnya tiba.",
       "layoutType": "editorial-typographic",
       "visualData": {
         "headlineLines": [
-          { "text": "PENSIUN BUKAN", "highlight": false },
-          { "text": "TANPA HAK", "highlight": true },
-          { "text": "PAHAMI ATURANNYA", "highlight": false }
+          { "text": "MASA PENSIUN", "highlight": false },
+          { "text": "PAHAMI HAKMU", "highlight": true },
+          { "text": "JANGAN TERLEWAT", "highlight": false }
         ],
-        "quoteBox": "Ketahui seluruh hak wajib yang dijamin undang-undang."
+        "quoteBox": "Periksa seluruh komponen hak pekerja sebelum purna tugas."
       }
     }
   ]
@@ -705,7 +810,6 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
     console.log('Menggunakan Google TTS otomatis per scene.');
   }
 
-  // Kumpulkan word-level timings dari Whisper lalu selaraskan ejaannya dengan AI/naskah
   let allWhisperWords = [];
   const whisperSegments = Array.isArray(whisperData?.segments) ? whisperData.segments : [];
   for (const seg of whisperSegments) {
@@ -830,7 +934,6 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
     }
   }
 
-  // Konversi ke frame tanpa kumulatif drift dan petakan wordTimings presisi
   let totalFrames = 0;
   for (let i = 0; i < enrichedScenes.length; i++) {
     const item = enrichedScenes[i];
@@ -868,6 +971,7 @@ WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
     audioFile: useCustomGlobalAudio ? customAudioFilename : undefined,
     bgmFile: soundAssets.bgmFile,
     sfxWhooshFile: soundAssets.sfxWhooshFile,
+    sfxPopFile: soundAssets.sfxPopFile,
     totalDurationInFrames: totalFrames,
     scenes: enrichedScenes,
   };
