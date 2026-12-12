@@ -15,7 +15,7 @@ const THEME_PRESET = (process.env.THEME || "auto").trim();
 
 const GEMINI_MODELS = [
   "gemini-3.8-flash",
-  "gemini-2.5-flash",
+  "gemini-3.5-flash-lite",
 ];
 
 /**
@@ -220,35 +220,49 @@ async function callGeminiWithFallback(prompt) {
 
   let lastErr = null;
   for (const model of GEMINI_MODELS) {
-    try {
-      console.log(`Menghubungi model Gemini: ${model}...`);
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.25,
-            responseMimeType: "application/json",
-          },
-        }),
-      });
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        console.log(`Menghubungi model Gemini: ${model} (percobaan ${attempt})...`);
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.25,
+              responseMimeType: "application/json",
+            },
+          }),
+        });
 
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`HTTP ${res.status}: ${errText}`);
+        if (!res.ok) {
+          const errText = await res.text();
+          // Jika server sibuk (503/429), tunggu sebentar lalu coba ulang model yang sama
+          if ((res.status === 503 || res.status === 429) && attempt < 3) {
+            console.warn(`Model ${model} sibuk (${res.status}), menunggu ${attempt * 5} detik...`);
+            await new Promise((r) => setTimeout(r, attempt * 5000));
+            continue;
+          }
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        if (!text) throw new Error("Respons Gemini kosong.");
+        return JSON.parse(text);
+      } catch (err) {
+        lastErr = err;
+        if (attempt === 3 || !err.message.includes("503")) {
+          console.warn(`Model ${model} gagal (${err.message}), mencoba fallback...`);
+          break;
+        }
       }
-
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      if (!text) throw new Error("Respons Gemini kosong.");
-      return JSON.parse(text);
-    } catch (err) {
-      console.warn(`Model ${model} gagal (${err.message}), mencoba fallback...`);
-      lastErr = err;
     }
   }
+
+  throw lastErr || new Error("Semua model Gemini gagal merespons.");
+}
 
   throw lastErr || new Error("Semua model Gemini gagal merespons.");
 }
