@@ -238,7 +238,6 @@ async function callGeminiWithFallback(prompt) {
 
         if (!res.ok) {
           const errText = await res.text();
-          // Jika server sibuk (503/429), tunggu sebentar lalu coba ulang model yang sama
           if ((res.status === 503 || res.status === 429) && attempt < 3) {
             console.warn(`Model ${model} sibuk (${res.status}), menunggu ${attempt * 5} detik...`);
             await new Promise((r) => setTimeout(r, attempt * 5000));
@@ -260,9 +259,6 @@ async function callGeminiWithFallback(prompt) {
       }
     }
   }
-
-  throw lastErr || new Error("Semua model Gemini gagal merespons.");
-}
 
   throw lastErr || new Error("Semua model Gemini gagal merespons.");
 }
