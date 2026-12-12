@@ -1,9 +1,14 @@
-name: ORION Retirement Rights Actual Production
+name: ORION Full Retirement Rights Production
 
 on:
   push:
     branches:
       - feature/orion-v9.1-hybrid-adaptive-engine
+    paths:
+      - 'orion-app/src/RetirementRightsFull.tsx'
+      - 'orion-app/src/Root.tsx'
+      - 'orion-app/public/audio/**'
+      - '.github/workflows/orion-retirement-rights.yml'
   workflow_dispatch:
 
 jobs:
@@ -20,14 +25,17 @@ jobs:
           cache: npm
           cache-dependency-path: orion-app/package-lock.json
       - run: npm ci
-      - name: Lint actual production composition
-        run: npx eslint src/RetirementRights70.tsx
-      - name: Typecheck actual production composition
-        run: npx tsc --noEmit --strict --skipLibCheck --jsx react-jsx --module preserve --moduleResolution bundler --target ES2018 src/RetirementRights70.tsx src/Root.tsx
-      - name: Render retirement rights explainer
-        run: npx remotion render src/index.ts ORION-HAK-PEKERJA-PENSIUN-70S out/orion-hak-pekerja-pensiun-70s.mp4
+      - name: Verify master voice-over asset
+        run: |
+          test -s public/audio/hak_pensiunclaude.mp3 || (echo "Missing public/audio/hak_pensiunclaude.mp3 — add the supplied master MP3 to this path before rendering." && exit 1)
+      - name: Lint full composition
+        run: npx eslint src/RetirementRightsFull.tsx src/Root.tsx
+      - name: Typecheck full composition
+        run: npx tsc --noEmit --strict --skipLibCheck --jsx react-jsx --module preserve --moduleResolution bundler --target ES2018 src/RetirementRightsFull.tsx src/Root.tsx
+      - name: Render full 5m40 composition
+        run: npx remotion render src/index.ts ORION-HAK-PEKERJA-PENSIUN-FULL out/orion-hak-pekerja-pensiun-full.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: orion-hak-pekerja-pensiun-70s
-          path: orion-app/out/orion-hak-pekerja-pensiun-70s.mp4
+          name: orion-hak-pekerja-pensiun-full
+          path: orion-app/out/orion-hak-pekerja-pensiun-full.mp4
           if-no-files-found: error
