@@ -202,13 +202,13 @@ function computeSequentialTriggers(
     const remaining = count - idx;
     const maxAllowedFrame = Math.max(
       minAllowedFrame,
-      sceneDurationInFrames - remaining * 14
+      sceneDurationInFrames - Math.max(24, remaining * 18)
     );
     const fallbackFrame = Math.min(
       maxAllowedFrame,
       Math.max(
         minAllowedFrame,
-        Math.floor(((sceneDurationInFrames * 0.82) / count) * idx + 4)
+        Math.floor(((sceneDurationInFrames * 0.72) / count) * idx + 4)
       )
     );
 
@@ -253,14 +253,17 @@ function computeSequentialTriggers(
       }
     }
 
-    const chosen = matchedFrame !== null ? matchedFrame : fallbackFrame;
+    let chosen = matchedFrame !== null ? matchedFrame : fallbackFrame;
+    if (idx === 0 && chosen > Math.min(45, Math.floor(sceneDurationInFrames * 0.14))) {
+      chosen = Math.min(24, Math.floor(sceneDurationInFrames * 0.1));
+    }
+
     results.push(chosen);
     minAllowedFrame = chosen + 12;
   }
 
   return results;
 }
-
 function resolveThemeConfig(
   requestedTheme: ThemePreset | undefined,
   title: string,
