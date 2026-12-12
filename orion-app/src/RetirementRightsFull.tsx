@@ -1,5 +1,5 @@
 import React from "react";
-import {AbsoluteFill, Audio, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig} from "remotion";
+import {AbsoluteFill, Audio, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from "remotion";
 
 const W=1080,H=1920,FPS=30,DURATION=10193;
 const C={navy:"#101D3A",blue:"#244B82",sky:"#7DA7D9",gold:"#FFC928",red:"#E84D4D",green:"#43A878",paper:"#F5F1E8",ink:"#18243B",white:"#FFFDF7"};
