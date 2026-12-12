@@ -18,9 +18,10 @@ const GEMINI_MODELS = [
   "gemini-3.5-flash-lite",
 ];
 
-function cleanWhisperWord(w) {
-  return String(w || "")
+function cleanWhisperText(text) {
+  return String(text || "")
     .replace(/\bpenciun\b/gi, "pensiun")
+    .replace(/\btauka\b/gi, "tahukah")
     .replace(/\bdaasar\b/gi, "dasar")
     .replace(/\bslp\b/gi, "slip")
     .replace(/\bgoogur\b/gi, "gugur")
@@ -30,6 +31,8 @@ function cleanWhisperWord(w) {
     .replace(/\bjhati\b/gi, "JHT")
     .replace(/\brinsian\b/gi, "rincian")
     .replace(/\bke luarganya\b/gi, "keluarganya")
+    .replace(/\bdiabai kan\b/gi, "diabaikan")
+    .replace(/\bpuhuhan\b/gi, "Puluhan")
     .replace(/\bdi perhitungkan\b/gi, "diperhitungkan");
 }
 
@@ -191,7 +194,7 @@ with open(out_path, "w", encoding="utf-8") as f:
     for (const seg of raw.segments) {
       if (Array.isArray(seg.words)) {
         for (const w of seg.words) {
-          const cleaned = cleanWhisperWord((w.word || "").trim());
+          const cleaned = cleanWhisperText((w.word || "").trim());
           if (cleaned) {
             words.push({
               word: cleaned,
@@ -204,7 +207,7 @@ with open(out_path, "w", encoding="utf-8") as f:
     }
   }
 
-  const fullText = words.length > 0 ? words.map((w) => w.word).join(" ") : cleanWhisperWord(IDE_KONTEN || "");
+  const fullText = words.length > 0 ? words.map((w) => w.word).join(" ") : cleanWhisperText(IDE_KONTEN || "");
   return { fullText, words };
 }
 
@@ -223,7 +226,7 @@ async function callGeminiWithFallback(prompt) {
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: {
-              temperature: 0.25,
+              temperature: 0.2,
               responseMimeType: "application/json",
             },
           }),
@@ -278,14 +281,14 @@ function normalizeVisualData(vd) {
   }
 
   if (clean.leftSide && Array.isArray(clean.leftSide.points)) {
-    clean.leftSide.points = clean.leftSide.points.map((p) =>
-      toCleanStr(typeof p === "object" ? p.title || p.headline || p.text : p)
-    );
+    clean.leftSide.points = clean.leftSide.points
+      .map((p) => toCleanStr(typeof p === "object" ? p.title || p.headline || p.text : p))
+      .filter(Boolean);
   }
   if (clean.rightSide && Array.isArray(clean.rightSide.points)) {
-    clean.rightSide.points = clean.rightSide.points.map((p) =>
-      toCleanStr(typeof p === "object" ? p.title || p.headline || p.text : p)
-    );
+    clean.rightSide.points = clean.rightSide.points
+      .map((p) => toCleanStr(typeof p === "object" ? p.title || p.headline || p.text : p))
+      .filter(Boolean);
   }
 
   if (Array.isArray(clean.bars)) {
@@ -299,14 +302,19 @@ function normalizeVisualData(vd) {
   }
 
   if (Array.isArray(clean.formulaRows)) {
-    clean.formulaRows = clean.formulaRows.map((r) => ({
-      label: toCleanStr(r?.label || r?.title || r?.headline, "Komponen"),
-      expression: r?.expression ? toCleanStr(r.expression) : undefined,
-      value: toCleanStr(r?.value, "-"),
-      operator: r?.operator ? toCleanStr(r.operator) : undefined,
-      isTotal: Boolean(r?.isTotal),
-      triggerWord: r?.triggerWord ? toCleanStr(r.triggerWord) : undefined,
-    }));
+    clean.formulaRows = clean.formulaRows.map((r, idx, arr) => {
+      const isLast = idx === arr.length - 1;
+      const rawLabel = toCleanStr(r?.label || r?.title || r?.headline || r?.name, "");
+      const fallbackLabel = isLast ? "TOTAL HASIL" : `KOMPONEN ${idx + 1}`;
+      return {
+        label: rawLabel && rawLabel.toLowerCase() !== "komponen" ? rawLabel : fallbackLabel,
+        expression: r?.expression ? toCleanStr(r.expression) : undefined,
+        value: toCleanStr(r?.value, "-"),
+        operator: r?.operator ? toCleanStr(r.operator) : idx > 0 ? (isLast ? "=" : "+") : undefined,
+        isTotal: Boolean(r?.isTotal) || (isLast && arr.length >= 2),
+        triggerWord: r?.triggerWord ? toCleanStr(r.triggerWord) : undefined,
+      };
+    });
   }
 
   return clean;
@@ -339,6 +347,21 @@ function normalizeScenes(rawPlan, totalAudioSec, words) {
     sc.layoutType = toCleanStr(sc.layoutType, "checklist-grid");
     sc.visualData = normalizeVisualData(sc.visualData);
 
+    // Pengaman anti-kartu kosong pada split-comparison
+    if (sc.layoutType === "split-comparison") {
+      const leftPts = sc.visualData?.leftSide?.points || [];
+      const rightPts = sc.visualData?.rightSide?.points || [];
+      if (leftPts.length === 0 && rightPts.length === 0) {
+        sc.layoutType =
+          Array.isArray(sc.visualData?.steps) && sc.visualData.steps.length > 0
+            ? "checklist-grid"
+            : "hero-hook";
+        if (!sc.visualData.quoteBox) {
+          sc.visualData.quoteBox = cleanWhisperText(toCleanStr(sc.narration, sc.title));
+        }
+      }
+    }
+
     if (i === 0) {
       sc.startTimeInSeconds = 0;
     } else {
@@ -369,7 +392,7 @@ function normalizeScenes(rawPlan, totalAudioSec, words) {
     if (sceneWords.length > 0) {
       sc.narration = sceneWords.map((w) => w.word).join(" ");
     } else {
-      sc.narration = cleanWhisperWord(toCleanStr(sc.narration, ""));
+      sc.narration = cleanWhisperText(toCleanStr(sc.narration, ""));
     }
   }
 
@@ -405,16 +428,16 @@ ${timestampedTranscript}
 
 ATURAN WAJIB STRUKTUR & KEPADATAN VISUAL:
 1. NAMA PROPERTI WAJIB PERSIS: Untuk setiap item di dalam array "steps", HANYA gunakan properti {"title": "...", "detail": "...", "icon": "book", "triggerWord": "..."}. DILARANG menggunakan nama properti lain seperti "headline" atau "subtext".
-2. DILARANG ADA LAYAR KOSONG: Setiap scene berdurasi > 8 detik WAJIB memiliki minimal 2–3 kartu poin interaktif ("steps"), atau batang grafik ("bars"), atau baris rumus ("formulaRows") yang muncul bertahap mengikuti ucapan narator.
-3. PEMBAGIAN SCENE OPTIMAL: Pecah menjadi 13–18 scene (rata-rata 10–22 detik per scene) sesuai transkrip dari 0 detik sampai ${totalAudioSec.toFixed(2)} detik.
+2. DILARANG ADA LAYAR KOSONG: Setiap scene berdurasi > 6 detik WAJIB langsung menampilkan visual utama atau kartu poin pertama di awal scene, lalu memunculkan poin berikutnya secara bertahap mengikuti ucapan narator.
+3. PEMBAGIAN SCENE OPTIMAL: Pecah menjadi 14–18 scene (rata-rata 10–22 detik per scene) sesuai transkrip dari 0 detik sampai ${totalAudioSec.toFixed(2)} detik.
 4. VARIASI LAYOUT ("layoutType"):
-  - "hero-hook": Pembuka (Scene 1) & penutup (Scene terakhir). Wajib isi "quoteBox" dan 2 kartu sorotan di "steps" ({"title": "...", "detail": "...", "icon": "sparkles", "triggerWord": "..."}).
-  - "illustrated-hero": Penjelasan konsep/regulasi. Wajib isi "illustration" ("open-kitab" | "map-journey" | "spiritual-lantern" | "sanad-chain" | "industrial-gears"), "quoteBox", dan 2–3 kartu turunan di "steps" lengkap dengan "triggerWord".
-  - "bar-chart": Data bertingkat masa kerja vs bulan upah + pengali ("bars" + "multiplierBadge").
-  - "formula-builder": Rincian rumus penjumlahan atau simulasi perhitungan ("formulaRows").
+  - "hero-hook": Pembuka (Scene 1) & penutup (Scene terakhir). Wajib isi "quoteBox" dan 2 kartu sorotan di "steps".
+  - "illustrated-hero": Penjelasan konsep/regulasi. Wajib isi "illustration" ("open-kitab" | "map-journey" | "spiritual-lantern" | "sanad-chain" | "industrial-gears"), "quoteBox", dan 2–3 kartu turunan di "steps".
+  - "bar-chart": Data bertingkat masa kerja vs bulan upah ("bars" + "multiplierBadge" jika relevan). Pastikan SEMUA batang yang disebut di scene masuk dan muncul sebelum scene berakhir.
+  - "formula-builder": Rincian rumus penjumlahan atau simulasi perhitungan ("formulaRows"). WAJIB isi properti "label" yang spesifik (misal "UPAH POKOK", "TUNJANGAN TETAP", "PESANGON (2 × 9 BLN)", "UPMK (8 TAHUN)", "SUBTOTAL HAK") serta "expression" dan "value" untuk setiap baris!
   - "balance-scale": Perbandingan dua nilai/hak dengan selisih + perisai jaminan ("leftPan", "rightPan", "scaleRuleText", "bottomShield").
   - "checklist-grid": Daftar langkah persiapan atau syarat (jika ada 5 poin, wajib 5 item terpisah di "steps").
-  - "split-comparison": Perbandingan dua kondisi berbeda ("leftSide", "rightSide", "bottomNote").
+  - "split-comparison": Perbandingan dua kondisi berbeda. WAJIB isi "leftSide": {"label": "...", "points": ["poin 1", "poin 2"], "isPositive": false} dan "rightSide": {"label": "...", "points": ["poin 1", "poin 2"], "isPositive": true}. JANGAN biarkan "points" kosong!
   - "tree-diagram": Struktur komponen utama dan cabang-cabangnya ("rootLabel" + 3 item di "steps").
   - "stat-focus": Penekanan satu angka/istilah besar ("bigStat", "bigStatSub") + 2–3 poin kartu penjelasan di "steps".
 5. TRIGGER FRASA KUNCI ("triggerWord"): Setiap item di "bars", "formulaRows", "steps", atau "multiplierBadge" WAJIB diisi frasa 2–3 kata persis dari transkrip saat poin tersebut mulai diucapkan.
