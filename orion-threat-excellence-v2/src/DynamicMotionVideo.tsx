@@ -804,6 +804,7 @@ const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = (
 
 export const VisualStage: React.FC<{
   layoutType: string;
+  sceneTitle?: string;
   themeConfig: ResolvedThemeConfig;
   accentColor: string;
   mediaFile?: string;
@@ -814,6 +815,7 @@ export const VisualStage: React.FC<{
   wordTimings?: WordTiming[];
 }> = ({
   layoutType,
+  sceneTitle,
   themeConfig,
   accentColor,
   mediaFile,
@@ -1960,10 +1962,21 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 1. RELATION DIAGRAM
+  // 1. RELATION DIAGRAM (Anti-boolean "true" & sanitasi teks)
   if (layoutType === "relation-diagram" && visualData) {
     const nodePop = spring({ frame, fps, config: springCfg });
-    const hasSecondPhase = Boolean(visualData.relationNegative);
+    const cleanRelText = (val: unknown): string => {
+      if (typeof val !== "string") return "";
+      const trimmed = val.trim();
+      if (!trimmed || trimmed.toLowerCase() === "true" || trimmed.toLowerCase() === "false") {
+        return "";
+      }
+      return trimmed;
+    };
+
+    const relA = cleanRelText(visualData.relationPositive) || cleanRelText(visualData.quoteBox);
+    const relB = cleanRelText(visualData.relationNegative);
+    const hasSecondPhase = Boolean(relB);
     const midFrame = Math.floor(sceneDurationInFrames * 0.5);
     const isPhaseTwo = hasSecondPhase && frame >= midFrame;
 
@@ -1973,12 +1986,10 @@ export const VisualStage: React.FC<{
       config: springCfg,
     });
 
-    const activeRelationText = isPhaseTwo
-      ? visualData.relationNegative
-      : visualData.relationPositive || visualData.quoteBox;
+    const activeRelationText = isPhaseTwo ? relB : relA || "MENGHUBUNGKAN";
     const activeBadgeText = isPhaseTwo
-      ? visualData.relationBadgeB || "KONDISI KEDUA"
-      : visualData.relationBadgeA || "HUBUNGAN UTAMA";
+      ? cleanRelText(visualData.relationBadgeB) || "KONDISI KEDUA"
+      : cleanRelText(visualData.relationBadgeA) || "HUBUNGAN UTAMA";
 
     return (
       <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 26 }}>
@@ -2023,11 +2034,9 @@ export const VisualStage: React.FC<{
           <div style={{ fontSize: 22, fontWeight: 900, opacity: 0.9, letterSpacing: 1.2 }}>
             {activeBadgeText}
           </div>
-          {activeRelationText && (
-            <div style={{ fontSize: 34, fontWeight: 900, marginTop: 6, lineHeight: 1.25 }}>
-              {activeRelationText}
-            </div>
-          )}
+          <div style={{ fontSize: 34, fontWeight: 900, marginTop: 6, lineHeight: 1.25 }}>
+            {activeRelationText}
+          </div>
         </div>
 
         {/* Node B */}
@@ -2367,13 +2376,13 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 6. DEFAULT / PROCESS-FLOW / BULLET-CARDS / CYCLE-LOOP
+  // 6. DEFAULT / PROCESS-FLOW / BULLET-CARDS / CYCLE-LOOP (Auto-isi visual jika sepi)
   const fallbackSteps: VisualStep[] =
     safeSteps.length > 0
       ? safeSteps
       : visualData?.quoteBox
       ? [{ title: visualData.quoteBox, icon: "sparkles" }]
-      : [{ title: "Poin Utama Pembahasan", icon: "sparkles" }];
+      : [{ title: sceneTitle || "Sorotan Utama", icon: "sparkles" }];
 
   const stepTriggers = computeSequentialTriggers(
     fallbackSteps.map((st) => st.triggerWord),
@@ -2384,10 +2393,33 @@ export const VisualStage: React.FC<{
   );
 
   const isCompact = fallbackSteps.length >= 4;
+  const needsAutoIllustration =
+    !mediaFile && !visualData?.arabicText && fallbackSteps.length <= 2;
+
+  const autoIllustrationType =
+    visualData?.illustration ||
+    (themeConfig.id === "editorial-paper"
+      ? "map-journey"
+      : themeConfig.id === "islamic-emerald"
+      ? "open-kitab"
+      : themeConfig.id === "industrial-carbon"
+      ? "industrial-gears"
+      : "sanad-chain");
 
   return (
     <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: isCompact ? 18 : 24 }}>
-      {renderInlineMedia(260)}
+      {mediaFile ? (
+        renderInlineMedia(275)
+      ) : needsAutoIllustration ? (
+        <SceneIllustration
+          type={autoIllustrationType}
+          customSvg={visualData?.customSvg}
+          accentColor={accentColor}
+          secondaryGlow={themeConfig.secondaryGlow}
+          isLightBg={isLight}
+          compact={true}
+        />
+      ) : null}
 
       {visualData?.arabicText && (
         <div
@@ -2522,7 +2554,6 @@ export const VisualStage: React.FC<{
     </div>
   );
 };
-
 // ===========================================================================
 // KOMPONEN UTAMA: DynamicMotionVideo (9:16 Vertical 1080x1920)
 // ===========================================================================
@@ -2697,6 +2728,7 @@ const SceneCanvas: React.FC<{
       >
         <VisualStage
           layoutType={scene.layoutType}
+          sceneTitle={scene.title}
           themeConfig={themeConfig}
           accentColor={accent}
           mediaFile={scene.mediaFile}
