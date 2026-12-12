@@ -18,9 +18,6 @@ const GEMINI_MODELS = [
   "gemini-3.5-flash-lite",
 ];
 
-/**
- * Membersihkan typo fonetik umum hasil transkripsi Whisper
- */
 function cleanWhisperWord(w) {
   return String(w || "")
     .replace(/\bpenciun\b/gi, "pensiun")
@@ -29,7 +26,11 @@ function cleanWhisperWord(w) {
     .replace(/\bgoogur\b/gi, "gugur")
     .replace(/\bpanglos\b/gi, "ongkos")
     .replace(/\btotol\b/gi, "atau")
-    .replace(/\bhari 2\b/gi, "Hari Tua");
+    .replace(/\bhari 2\b/gi, "Hari Tua")
+    .replace(/\bjhati\b/gi, "JHT")
+    .replace(/\brinsian\b/gi, "rincian")
+    .replace(/\bke luarganya\b/gi, "keluarganya")
+    .replace(/\bdi perhitungkan\b/gi, "diperhitungkan");
 }
 
 function getAudioDuration(filePath) {
@@ -48,19 +49,15 @@ function getAudioDuration(filePath) {
 function ensureAudioAssets() {
   if (!fs.existsSync(PUBLIC_DIR)) fs.mkdirSync(PUBLIC_DIR, { recursive: true });
 
-  // 1. Cek file audio spesifik dari env AUDIO_FILE
   if (REQUESTED_AUDIO) {
     const cleanName = path.basename(REQUESTED_AUDIO);
     const fullPath = path.join(PUBLIC_DIR, cleanName);
     if (fs.existsSync(fullPath)) {
       console.log(`Menggunakan file audio yang diminta: ${cleanName}`);
       return cleanName;
-    } else {
-      console.warn(`File ${cleanName} tidak ditemukan di public/, mencari alternatif...`);
     }
   }
 
-  // 2. Jika audio kosong tetapi IDE_KONTEN diisi, buat narasi TTS otomatis
   if (!REQUESTED_AUDIO && IDE_KONTEN) {
     const generatedAudio = "narasi_auto.mp3";
     const outPath = path.join(PUBLIC_DIR, generatedAudio);
@@ -86,7 +83,6 @@ function ensureAudioAssets() {
     }
   }
 
-  // 3. Fallback cari file audio di folder public/ (selain bgm/sfx)
   const files = fs.readdirSync(PUBLIC_DIR);
   const candidates = files.filter((f) => {
     const lower = f.toLowerCase();
@@ -99,13 +95,8 @@ function ensureAudioAssets() {
     );
   });
 
-  if (candidates.length > 0) {
-    return candidates[0];
-  }
-
-  throw new Error(
-    "Tidak ditemukan file audio di folder public/ dan gagal membuat TTS otomatis."
-  );
+  if (candidates.length > 0) return candidates[0];
+  throw new Error("Tidak ditemukan file audio di folder public/ dan gagal membuat TTS otomatis.");
 }
 
 function ensureSfxAssets() {
@@ -173,17 +164,13 @@ with open(out_path, "w", encoding="utf-8") as f:
   console.log(`Menjalankan Faster-Whisper word-level transcription untuk ${audioFileName}...`);
 
   try {
-    execSync(`python3 "${pyScript}" "${audioPath}" "${jsonOut}"`, {
-      stdio: "inherit",
-    });
+    execSync(`python3 "${pyScript}" "${audioPath}" "${jsonOut}"`, { stdio: "inherit" });
   } catch (err) {
     console.warn("Faster-Whisper gagal:", err.message);
     return { fullText: IDE_KONTEN || "", words: [] };
   }
 
-  if (!fs.existsSync(jsonOut)) {
-    return { fullText: IDE_KONTEN || "", words: [] };
-  }
+  if (!fs.existsSync(jsonOut)) return { fullText: IDE_KONTEN || "", words: [] };
 
   const raw = JSON.parse(fs.readFileSync(jsonOut, "utf-8"));
   const words = [];
@@ -204,19 +191,12 @@ with open(out_path, "w", encoding="utf-8") as f:
     }
   }
 
-  const fullText =
-    words.length > 0
-      ? words.map((w) => w.word).join(" ")
-      : cleanWhisperWord(IDE_KONTEN || "");
-
-  console.log(`Berhasil mengekstrak ${words.length} kata ber-timestamp!`);
+  const fullText = words.length > 0 ? words.map((w) => w.word).join(" ") : cleanWhisperWord(IDE_KONTEN || "");
   return { fullText, words };
 }
 
 async function callGeminiWithFallback(prompt) {
-  if (!GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY belum diset di environment variables.");
-  }
+  if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY belum diset.");
 
   let lastErr = null;
   for (const model of GEMINI_MODELS) {
@@ -239,7 +219,6 @@ async function callGeminiWithFallback(prompt) {
         if (!res.ok) {
           const errText = await res.text();
           if ((res.status === 503 || res.status === 429) && attempt < 3) {
-            console.warn(`Model ${model} sibuk (${res.status}), menunggu ${attempt * 5} detik...`);
             await new Promise((r) => setTimeout(r, attempt * 5000));
             continue;
           }
@@ -252,14 +231,10 @@ async function callGeminiWithFallback(prompt) {
         return JSON.parse(text);
       } catch (err) {
         lastErr = err;
-        if (attempt === 3 || !err.message.includes("503")) {
-          console.warn(`Model ${model} gagal (${err.message}), mencoba fallback...`);
-          break;
-        }
+        if (attempt === 3 || !err.message.includes("503")) break;
       }
     }
   }
-
   throw lastErr || new Error("Semua model Gemini gagal merespons.");
 }
 
@@ -287,7 +262,7 @@ function normalizeScenes(rawPlan, totalAudioSec, words) {
     sc.id = i + 1;
     sc.badge = String(sc.badge || `POIN ${i + 1}`).toUpperCase();
     sc.title = String(sc.title || `Bagian ${i + 1}`);
-    sc.layoutType = String(sc.layoutType || "bullet-cards");
+    sc.layoutType = String(sc.layoutType || "checklist-grid");
 
     if (i === 0) {
       sc.startTimeInSeconds = 0;
@@ -340,11 +315,11 @@ async function main() {
       : fullText;
 
   const referenceScriptSection = IDE_KONTEN
-    ? `\nNASKAH ASLI REFERENSI (Gunakan ejaan istilah resmi dari naskah ini jika berbeda dengan transkrip Whisper):\n"""\n${IDE_KONTEN}\n"""\n`
+    ? `\nNASKAH ASLI REFERENSI (Gunakan ejaan istilah resmi dari naskah ini):\n"""\n${IDE_KONTEN}\n"""\n`
     : "";
 
-  const systemPrompt = `Anda adalah Sutradara Motion Graphic Edukasi Vertikal (9:16, 1080x1920) kelas profesional.
-Tugas Anda memecah transkrip audio ber-timestamp berikut menjadi rangkaian scene visual yang sangat dinamis, kaya data, dan 100% sinkron dengan ucapan narator.
+  const systemPrompt = `Anda adalah Sutradara Motion Graphic Edukasi Vertikal (9:16, 1080x1920) kelas premium (gaya Vox / Kurzgesagt / Claude Explainer).
+Tugas Anda mengubah transkrip audio ber-timestamp menjadi rangkaian scene visual yang PADAT INFORMASI, INTERAKTIF, DAN DINAMIS tanpa ruang kosong statis.
 
 TOTAL DURASI AUDIO: ${totalAudioSec.toFixed(2)} detik.
 ${referenceScriptSection}
@@ -353,20 +328,20 @@ TRANSKRIP AUDIO DENGAN TIMESTAMP:
 ${timestampedTranscript}
 """
 
-ATURAN WAJIB PEMBUATAN SCENE JSON:
-1. PEMBAGIAN SCENE OPTIMAL: Pecah menjadi 12–18 scene (rata-rata 10–25 detik per scene) agar visual selalu segar dan tidak pernah statis terlalu lama. Setiap scene wajib memiliki "startTimeInSeconds" dan "durationInSeconds" yang tepat mengikuti timestamp transkrip dari 0 detik sampai ${totalAudioSec.toFixed(2)} detik.
-2. VARIASI LAYOUT ("layoutType"): Pilih layout yang paling mewakili isi pembicaraan di scene tersebut:
-  - "hero-hook": Pembuka hook atau penutup (visualData: { "quoteBox": "..." }).
-  - "illustrated-hero": Penjelasan dasar hukum/konsep + maks 2 kartu pendukung (visualData: { "illustration": "open-kitab" | "map-journey" | "spiritual-lantern" | "sanad-chain" | "industrial-gears", "quoteBox": "...", "steps": [{"title": "...", "detail": "...", "icon": "book", "triggerWord": "..."}] }).
-  - "bar-chart": Data bertingkat/tabel angka masa kerja vs bulan upah + pengali (visualData: { "yAxisLabel": "BULAN UPAH", "xAxisLabel": "MASA KERJA", "bars": [{"label": "<1 Th", "value": 1, "displayValue": "1", "triggerWord": "..."}], "multiplierBadge": {"text": "× 2 KALI", "sub": "Pesangon Pensiun", "triggerWord": "..."} }).
-  - "formula-builder": Rincian rumus penjumlahan atau simulasi perhitungan angka (visualData: { "formulaRows": [{"label": "...", "expression": "...", "value": "...", "operator": "+", "isTotal": false, "triggerWord": "..."}] }).
-  - "balance-scale": Perbandingan dua nilai/hak dengan selisih + perisai jaminan (visualData: { "leftPan": {"title": "...", "sub": "..."}, "rightPan": {"title": "...", "sub": "..."}, "scaleRuleText": "...", "bottomShield": {"badge": "JAMINAN", "title": "...", "detail": "...", "triggerWord": "..."} }).
-  - "checklist-grid": Daftar langkah persiapan atau syarat (visualData: { "steps": [{"title": "...", "detail": "...", "triggerWord": "..."}] }).
-  - "split-comparison": Perbandingan dua kondisi berbeda (visualData: { "leftSide": {"label": "...", "points": ["..."], "isPositive": false}, "rightSide": {"label": "...", "points": ["..."], "isPositive": true}, "bottomNote": "..." }).
-  - "tree-diagram": Struktur komponen utama dan cabang-cabangnya (visualData: { "rootLabel": "...", "steps": [{"title": "...", "detail": "...", "icon": "key", "triggerWord": "..."}] }).
-  - "stat-focus": Penekanan satu angka/persentase besar + poin penjelasan (visualData: { "bigStat": "15%", "bigStatSub": "...", "steps": [{"title": "...", "detail": "...", "icon": "shield", "triggerWord": "..."}] }).
-3. ATURAN KHUSUS CHECKLIST 5 LANGKAH: Jika narator menyebutkan 5 poin berurutan (misalnya: Pertama, Kedua, Ketiga, Keempat, Kelima), WAJIB buat 5 item terpisah di dalam "steps" (JANGAN digabung menjadi 4 item) dan pastikan batas akhir scene mencakup kalimat penutup langkah ke-5 sebelum pindah ke scene Closing.
-4. TRIGGER FRASA KUNCI ("triggerWord"): Pada setiap item di dalam "bars", "formulaRows", "steps", atau "multiplierBadge", isi properti "triggerWord" dengan frasa 2–3 kata persis seperti yang tertulis di transkrip saat poin tersebut mulai dibahas (contoh: "kurang dari 1", "masa kerja 8", "pertama pastikan", "kedua periksa", "ketiga periksa", "keempat pastikan", "kelima periksa"). JANGAN gunakan angka tunggal saja!
+ATURAN WAJIB DESAIN VISUAL & KEPADATAN INTERAKTIF:
+1. DILARANG ADA LAYAR KOSONG: Setiap scene berdurasi > 8 detik WAJIB memiliki minimal 2–3 kartu poin interaktif ("steps"), atau batang grafik ("bars"), atau baris rumus ("formulaRows") yang muncul bertahap mengikuti ucapan narator. Jangan hanya menampilkan 1 kotak kutipan saja!
+2. PEMBAGIAN SCENE OPTIMAL: Pecah menjadi 13–18 scene (rata-rata 10–22 detik per scene) sesuai transkrip dari 0 detik sampai ${totalAudioSec.toFixed(2)} detik.
+3. VARIASI LAYOUT ("layoutType"):
+  - "hero-hook": Khusus pembuka (Scene 1) dan penutup (Scene terakhir). Wajib isi "quoteBox" DAN 2 kartu sorotan singkat di "steps" ([{"title": "...", "detail": "...", "icon": "sparkles", "triggerWord": "..."}]).
+  - "illustrated-hero": Penjelasan konsep/regulasi. Wajib isi "illustration" ("open-kitab" | "map-journey" | "spiritual-lantern" | "sanad-chain" | "industrial-gears"), "quoteBox" (sorotan utama), DAN 2–3 kartu turunan di "steps" (contoh: Perjanjian Kerja, Peraturan Perusahaan, PKB) lengkap dengan "triggerWord" masing-masing agar kartu muncul bergantian saat disebut!
+  - "bar-chart": Data bertingkat masa kerja vs bulan upah + pengali.
+  - "formula-builder": Rincian rumus penjumlahan atau simulasi perhitungan.
+  - "balance-scale": Perbandingan dua nilai/hak dengan selisih + perisai jaminan.
+  - "checklist-grid": Daftar langkah persiapan atau syarat (jika ada 5 poin, wajib 5 item terpisah).
+  - "split-comparison": Perbandingan dua kondisi berbeda.
+  - "tree-diagram": Struktur komponen utama dan cabang-cabangnya (wajib 3 item di "steps").
+  - "stat-focus": Penekanan satu angka/istilah besar + 2–3 poin kartu penjelasan di "steps".
+4. TRIGGER FRASA KUNCI ("triggerWord"): Setiap item di "bars", "formulaRows", "steps", atau "multiplierBadge" WAJIB diisi frasa 2–3 kata persis dari transkrip saat poin tersebut mulai diucapkan agar animasi muncul tepat waktu (sinkron 100% dengan suara).
 
 Kembalikan HANYA JSON valid dengan struktur:
 {
