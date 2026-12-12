@@ -39,16 +39,16 @@ const Factory:React.FC=()=>{const f=useCurrentFrame();return <AbsoluteFill style
  <div style={{position:"absolute",bottom:330,left:100,right:100}}><Txt size={44}>MASA PENSIUN TIBA</Txt><Txt size={32} color={C.gold}>JANGAN SAMPAI HAK TERLEWAT</Txt></div>
  </AbsoluteFill>};
 
-const Legal:React.FC=()=> <Scene kind={1} title="DASAR HUKUM" subtitle="USIA PENSIUN MENGIKUTI KETENTUAN PERUSAHAAN" from={0} to={900} light>
+const Legal:React.FC=()=> <Scene kind={1} title="DASAR HUKUM" subtitle="USIA PENSIUN MENGIKUTI KETENTUAN PERUSAHAAN" from={0} to={865} light>
  <div style={{display:"grid",gap:28}}>
-  <Panel bg={C.navy}><Txt size={38}>UU NO. 27 TAHUN 2026</Txt><Txt size={28} color={C.gold}>PELINDUNGAN KETENAGAKERJAAN</Txt></Panel>
-  <div style={{display:"flex",gap:18}}>{["PK","PP","PKB"].map((x,i)=><Panel key={x} delay={i*9} accent={C.gold} bg={[C.blue,C.red,C.green][i]} style={{flex:1,textAlign:"center",transform:`translateY(${Math.sin(i+1)*22}px)`}}><Txt size={66}>{x}</Txt></Panel>)}</div>
-  <Panel bg="#E7E1D4"><Txt size={31} color={C.ink}>PERJANJIAN KERJA</Txt><Txt size={31} color={C.ink}>PERATURAN PERUSAHAAN</Txt><Txt size={31} color={C.ink}>PERJANJIAN KERJA BERSAMA</Txt></Panel>
+  <Panel delay={106} bg={C.navy}><Txt size={38}>UU NO. 27 TAHUN 2026</Txt><Txt size={28} color={C.gold}>PELINDUNGAN KETENAGAKERJAAN</Txt></Panel>
+  <div style={{display:"flex",gap:18}}>{["PK","PP","PKB"].map((x,i)=><Panel key={x} delay={391+i*52} accent={C.gold} bg={[C.blue,C.red,C.green][i]} style={{flex:1,textAlign:"center",transform:`translateY(${Math.sin(i+1)*22}px)`}}><Txt size={66}>{x}</Txt></Panel>)}</div>
+  <Panel delay={653} bg="#E7E1D4"><Txt size={31} color={C.ink}>PERJANJIAN KERJA</Txt><Txt size={31} color={C.ink}>PERATURAN PERUSAHAAN</Txt><Txt size={31} color={C.ink}>PERJANJIAN KERJA BERSAMA</Txt></Panel>
  </div>
  </Scene>;
 
-const ThreeRights:React.FC=()=> <Scene kind={2} title="TIGA KOMPONEN HAK" subtitle="PHK KARENA PENSIUN · PASAL 247" from={0} to={810}>
- <div style={{display:"grid",gap:34,marginTop:30}}>{[{n:"2×",t:"UANG PESANGON",c:C.gold},{n:"1×",t:"UPMK",c:C.red},{n:"+",t:"UPH",c:C.green}].map((x,i)=><Panel key={x.t} delay={i*10} accent={C.navy} bg={x.c} style={{display:"flex",alignItems:"center",gap:34,transform:`translateX(${Math.sin(i+1)*18}px)`}}><div style={{width:150,height:150,borderRadius:30,background:C.navy,display:"grid",placeItems:"center"}}><Txt size={62}>{x.n}</Txt></div><Txt size={42} color={C.navy} align="left">{x.t}</Txt></Panel>)}</div>
+const ThreeRights:React.FC=()=> <Scene kind={2} title="TIGA KOMPONEN HAK" subtitle="PHK KARENA PENSIUN · PASAL 247" from={0} to={950}>
+ <div style={{display:"grid",gap:34,marginTop:30}}>{[{n:"2×",t:"UANG PESANGON",c:C.gold},{n:"1×",t:"UPMK",c:C.red},{n:"+",t:"UPH",c:C.green}].map((x,i)=><Panel key={x.t} delay={154+i*70} accent={C.navy} bg={x.c} style={{display:"flex",alignItems:"center",gap:34,transform:`translateX(${Math.sin(i+1)*18}px)`}}><div style={{width:150,height:150,borderRadius:30,background:C.navy,display:"grid",placeItems:"center"}}><Txt size={62}>{x.n}</Txt></div><Txt size={42} color={C.navy} align="left">{x.t}</Txt></Panel>)}</div>
  </Scene>;
 
 const Pesangon:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConfig();return <Scene kind={3} title="PESANGON DASAR" subtitle="MASA KERJA MENENTUKAN BULAN UPAH" from={0} to={1350} light>
@@ -105,9 +105,9 @@ const Closing:React.FC=()=> <AbsoluteFill style={{background:"linear-gradient(14
 
 export const RetirementRightsFull:React.FC=()=> <AbsoluteFill style={{background:C.navy}}>
  <Audio src={staticFile("hak_pensiunclaude.mp3")} volume={1}/>
- <Sequence durationInFrames={690}><Factory/></Sequence>
- <Sequence from={690} durationInFrames={900}><Legal/></Sequence>
- <Sequence from={1590} durationInFrames={810}><ThreeRights/></Sequence>
+ <Sequence durationInFrames={585}><Factory/></Sequence>
+ <Sequence from={585} durationInFrames={865}><Legal/></Sequence>
+ <Sequence from={1450} durationInFrames={950}><ThreeRights/></Sequence>
  <Sequence from={2400} durationInFrames={1350}><Pesangon/></Sequence>
  <Sequence from={3750} durationInFrames={660}><Double/></Sequence>
  <Sequence from={4410} durationInFrames={1200}><Upmk/></Sequence>
