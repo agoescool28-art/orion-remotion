@@ -9,7 +9,7 @@ const OUTPUT_JSON = path.join(SRC_DIR, "materi.json");
 const FPS = 30;
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
-const REQUESTED_AUDIO = (process.env.AUDIO_FILE || "").trim();
+const REQUESTED_AUDIO = (process.env.AUDIO_FILE || process.env.CUSTOM_AUDIO || "").trim();
 const IDE_KONTEN = (process.env.IDE_KONTEN || process.env.NASKAH_TEXT || "").trim();
 const THEME_PRESET = (process.env.THEME || "auto").trim();
 
@@ -53,29 +53,15 @@ function ensureAudioAssets() {
     const cleanName = path.basename(REQUESTED_AUDIO);
     const fullPath = path.join(PUBLIC_DIR, cleanName);
     if (fs.existsSync(fullPath)) {
+      console.log(`Menggunakan file audio yang diminta: ${cleanName}`);
       return cleanName;
+    } else {
+      console.warn(`File ${cleanName} tidak ditemukan di public/, mencari alternatif...`);
     }
   }
 
-  // 2. Cari file audio di folder public/ (selain bgm/sfx)
-  const files = fs.readdirSync(PUBLIC_DIR);
-  const candidates = files.filter((f) => {
-    const lower = f.toLowerCase();
-    return (
-      /\.(wav|mp3|m4a|ogg|aac)$/i.test(lower) &&
-      !lower.startsWith("bgm") &&
-      !lower.startsWith("sfx") &&
-      !lower.includes("whoosh") &&
-      !lower.includes("pop")
-    );
-  });
-
-  if (candidates.length > 0) {
-    return candidates[0];
-  }
-
-  // 3. Jika audio kosong tetapi IDE_KONTEN diisi, buat narasi TTS otomatis
-  if (IDE_KONTEN) {
+  // 2. Jika audio kosong tetapi IDE_KONTEN diisi, buat narasi TTS otomatis
+  if (!REQUESTED_AUDIO && IDE_KONTEN) {
     const generatedAudio = "narasi_auto.mp3";
     const outPath = path.join(PUBLIC_DIR, generatedAudio);
     const txtPath = path.join(ROOT_DIR, ".tmp_tts.txt");
@@ -98,6 +84,23 @@ function ensureAudioAssets() {
         console.warn("Gagal membuat TTS otomatis:", err.message);
       }
     }
+  }
+
+  // 3. Fallback cari file audio di folder public/ (selain bgm/sfx)
+  const files = fs.readdirSync(PUBLIC_DIR);
+  const candidates = files.filter((f) => {
+    const lower = f.toLowerCase();
+    return (
+      /\.(wav|mp3|m4a|ogg|aac)$/i.test(lower) &&
+      !lower.startsWith("bgm") &&
+      !lower.startsWith("sfx") &&
+      !lower.includes("whoosh") &&
+      !lower.includes("pop")
+    );
+  });
+
+  if (candidates.length > 0) {
+    return candidates[0];
   }
 
   throw new Error(
@@ -133,15 +136,48 @@ function runWhisperTranscription(audioFileName) {
 
   const baseName = path.parse(audioFileName).name;
   const jsonOut = path.join(outDir, `${baseName}.json`);
+  const pyScript = path.join(outDir, "transcribe_fw.py");
 
-  console.log(`Menjalankan Whisper word-level transcription untuk ${audioFileName}...`);
+  const pythonCode = `
+import json, sys
+from faster_whisper import WhisperModel
+
+audio_path = sys.argv[1]
+out_path = sys.argv[2]
+
+model = WhisperModel("base", device="cpu", compute_type="int8")
+segments, _ = model.transcribe(audio_path, language="id", word_timestamps=True)
+
+out_segments = []
+for seg in segments:
+    words_list = []
+    if seg.words:
+        for w in seg.words:
+            words_list.append({
+                "word": w.word,
+                "start": round(w.start, 3),
+                "end": round(w.end, 3)
+            })
+    out_segments.append({
+        "start": round(seg.start, 3),
+        "end": round(seg.end, 3),
+        "text": seg.text,
+        "words": words_list
+    })
+
+with open(out_path, "w", encoding="utf-8") as f:
+    json.dump({"segments": out_segments}, f, ensure_ascii=False, indent=2)
+`;
+
+  fs.writeFileSync(pyScript, pythonCode, "utf-8");
+  console.log(`Menjalankan Faster-Whisper word-level transcription untuk ${audioFileName}...`);
+
   try {
-    execSync(
-      `whisper "${audioPath}" --language id --model base --word_timestamps True --output_format json --output_dir "${outDir}"`,
-      { stdio: "inherit" }
-    );
+    execSync(`python3 "${pyScript}" "${audioPath}" "${jsonOut}"`, {
+      stdio: "inherit",
+    });
   } catch (err) {
-    console.warn("Whisper CLI gagal atau tidak tersedia:", err.message);
+    console.warn("Faster-Whisper gagal:", err.message);
     return { fullText: IDE_KONTEN || "", words: [] };
   }
 
@@ -168,10 +204,12 @@ function runWhisperTranscription(audioFileName) {
     }
   }
 
-  const fullText = words.length > 0
-    ? words.map((w) => w.word).join(" ")
-    : cleanWhisperWord(raw.text || IDE_KONTEN || "");
+  const fullText =
+    words.length > 0
+      ? words.map((w) => w.word).join(" ")
+      : cleanWhisperWord(IDE_KONTEN || "");
 
+  console.log(`Berhasil mengekstrak ${words.length} kata ber-timestamp!`);
   return { fullText, words };
 }
 
@@ -232,7 +270,6 @@ function normalizeScenes(rawPlan, totalAudioSec, words) {
     ];
   }
 
-  // Pastikan startTimeInSeconds dan durationInSeconds berurutan rapat tanpa celah atau tumpang tindih
   scenes.sort((a, b) => (Number(a.startTimeInSeconds) || 0) - (Number(b.startTimeInSeconds) || 0));
 
   for (let i = 0; i < scenes.length; i++) {
@@ -262,7 +299,6 @@ function normalizeScenes(rawPlan, totalAudioSec, words) {
     }
   }
 
-  // Petakan wordTimings milik masing-masing scene berdasarkan rentang waktunya
   for (let i = 0; i < scenes.length; i++) {
     const sc = scenes[i];
     const startSec = sc.startTimeInSeconds;
@@ -288,7 +324,6 @@ async function main() {
 
   const { fullText, words } = runWhisperTranscription(audioFileName);
 
-  // Format transkrip ber-timestamp untuk acuan presisi Gemini
   const timestampedTranscript =
     words.length > 0
       ? words.map((w) => `[${w.start.toFixed(2)}s] ${w.word}`).join(" ")
@@ -311,15 +346,15 @@ ${timestampedTranscript}
 ATURAN WAJIB PEMBUATAN SCENE JSON:
 1. PEMBAGIAN SCENE OPTIMAL: Pecah menjadi 12–18 scene (rata-rata 10–25 detik per scene) agar visual selalu segar dan tidak pernah statis terlalu lama. Setiap scene wajib memiliki "startTimeInSeconds" dan "durationInSeconds" yang tepat mengikuti timestamp transkrip dari 0 detik sampai ${totalAudioSec.toFixed(2)} detik.
 2. VARIASI LAYOUT ("layoutType"): Pilih layout yang paling mewakili isi pembicaraan di scene tersebut:
-   - "hero-hook": Pembuka hook atau penutup (visualData: { "quoteBox": "..." }).
-   - "illustrated-hero": Penjelasan dasar hukum/konsep + maks 2 kartu pendukung (visualData: { "illustration": "open-kitab" | "map-journey" | "spiritual-lantern" | "sanad-chain" | "industrial-gears", "quoteBox": "...", "steps": [{"title": "...", "detail": "...", "icon": "book", "triggerWord": "..."}] }).
-   - "bar-chart": Data bertingkat/tabel angka masa kerja vs bulan upah + pengali (visualData: { "yAxisLabel": "BULAN UPAH", "xAxisLabel": "MASA KERJA", "bars": [{"label": "<1 Th", "value": 1, "displayValue": "1", "triggerWord": "..."}], "multiplierBadge": {"text": "× 2 KALI", "sub": "Pesangon Pensiun", "triggerWord": "..."} }).
-   - "formula-builder": Rincian rumus penjumlahan atau simulasi perhitungan angka (visualData: { "formulaRows": [{"label": "...", "expression": "...", "value": "...", "operator": "+", "isTotal": false, "triggerWord": "..."}] }).
-   - "balance-scale": Perbandingan dua nilai/hak dengan selisih + perisai jaminan (visualData: { "leftPan": {"title": "...", "sub": "..."}, "rightPan": {"title": "...", "sub": "..."}, "scaleRuleText": "...", "bottomShield": {"badge": "JAMINAN", "title": "...", "detail": "...", "triggerWord": "..."} }).
-   - "checklist-grid": Daftar langkah persiapan atau syarat (visualData: { "steps": [{"title": "...", "detail": "...", "triggerWord": "..."}] }).
-   - "split-comparison": Perbandingan dua kondisi berbeda (visualData: { "leftSide": {"label": "...", "points": ["..."], "isPositive": false}, "rightSide": {"label": "...", "points": ["..."], "isPositive": true}, "bottomNote": "..." }).
-   - "tree-diagram": Struktur komponen utama dan cabang-cabangnya (visualData: { "rootLabel": "...", "steps": [{"title": "...", "detail": "...", "icon": "key", "triggerWord": "..."}] }).
-   - "stat-focus": Penekanan satu angka/persentase besar + poin penjelasan (visualData: { "bigStat": "15%", "bigStatSub": "...", "steps": [{"title": "...", "detail": "...", "icon": "shield", "triggerWord": "..."}] }).
+  - "hero-hook": Pembuka hook atau penutup (visualData: { "quoteBox": "..." }).
+  - "illustrated-hero": Penjelasan dasar hukum/konsep + maks 2 kartu pendukung (visualData: { "illustration": "open-kitab" | "map-journey" | "spiritual-lantern" | "sanad-chain" | "industrial-gears", "quoteBox": "...", "steps": [{"title": "...", "detail": "...", "icon": "book", "triggerWord": "..."}] }).
+  - "bar-chart": Data bertingkat/tabel angka masa kerja vs bulan upah + pengali (visualData: { "yAxisLabel": "BULAN UPAH", "xAxisLabel": "MASA KERJA", "bars": [{"label": "<1 Th", "value": 1, "displayValue": "1", "triggerWord": "..."}], "multiplierBadge": {"text": "× 2 KALI", "sub": "Pesangon Pensiun", "triggerWord": "..."} }).
+  - "formula-builder": Rincian rumus penjumlahan atau simulasi perhitungan angka (visualData: { "formulaRows": [{"label": "...", "expression": "...", "value": "...", "operator": "+", "isTotal": false, "triggerWord": "..."}] }).
+  - "balance-scale": Perbandingan dua nilai/hak dengan selisih + perisai jaminan (visualData: { "leftPan": {"title": "...", "sub": "..."}, "rightPan": {"title": "...", "sub": "..."}, "scaleRuleText": "...", "bottomShield": {"badge": "JAMINAN", "title": "...", "detail": "...", "triggerWord": "..."} }).
+  - "checklist-grid": Daftar langkah persiapan atau syarat (visualData: { "steps": [{"title": "...", "detail": "...", "triggerWord": "..."}] }).
+  - "split-comparison": Perbandingan dua kondisi berbeda (visualData: { "leftSide": {"label": "...", "points": ["..."], "isPositive": false}, "rightSide": {"label": "...", "points": ["..."], "isPositive": true}, "bottomNote": "..." }).
+  - "tree-diagram": Struktur komponen utama dan cabang-cabangnya (visualData: { "rootLabel": "...", "steps": [{"title": "...", "detail": "...", "icon": "key", "triggerWord": "..."}] }).
+  - "stat-focus": Penekanan satu angka/persentase besar + poin penjelasan (visualData: { "bigStat": "15%", "bigStatSub": "...", "steps": [{"title": "...", "detail": "...", "icon": "shield", "triggerWord": "..."}] }).
 3. ATURAN KHUSUS CHECKLIST 5 LANGKAH: Jika narator menyebutkan 5 poin berurutan (misalnya: Pertama, Kedua, Ketiga, Keempat, Kelima), WAJIB buat 5 item terpisah di dalam "steps" (JANGAN digabung menjadi 4 item) dan pastikan batas akhir scene mencakup kalimat penutup langkah ke-5 sebelum pindah ke scene Closing.
 4. TRIGGER FRASA KUNCI ("triggerWord"): Pada setiap item di dalam "bars", "formulaRows", "steps", atau "multiplierBadge", isi properti "triggerWord" dengan frasa 2–3 kata persis seperti yang tertulis di transkrip saat poin tersebut mulai dibahas (contoh: "kurang dari 1", "masa kerja 8", "pertama pastikan", "kedua periksa", "ketiga periksa", "keempat pastikan", "kelima periksa"). JANGAN gunakan angka tunggal saja!
 
