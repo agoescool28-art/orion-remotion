@@ -6,7 +6,7 @@ on:
       audio_file:
         description: "Nama file audio di public/ (kosongkan jika pakai TTS otomatis)"
         required: false
-        default: "tagihan_listrik.wav"
+        default: "hak_pensi.mp3"
       ide_konten:
         description: "Topik / Naskah / JSON (opsional jika sudah ada audio_file)"
         required: false
@@ -33,55 +33,42 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install FFmpeg & Faster-Whisper
+      - name: Install FFmpeg, Whisper & TTS
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install faster-whisper
+          pip install faster-whisper edge-tts gTTS
 
       - name: Install Node Dependencies
         run: npm install
 
-      - name: Extract Audio Timestamps (Faster-Whisper)
+      - name: Generate Scene JSON
         env:
           AUDIO_FILE: ${{ github.event.inputs.audio_file }}
-        run: |
-          python - << 'EOF'
-          import os, json
-          from faster_whisper import WhisperModel
-
-          audio_name = os.environ.get("AUDIO_FILE", "").strip()
-          audio_path = os.path.join("public", audio_name) if audio_name else ""
-
-          if audio_path and os.path.exists(audio_path):
-              print(f"Memindai timestamp audio: {audio_path}...")
-              model = WhisperModel("base", device="cpu", compute_type="int8")
-              segments, _ = model.transcribe(audio_path, language="id", word_timestamps=True)
-              result = []
-              for seg in segments:
-                  result.append({
-                      "start": round(seg.start, 2),
-                      "end": round(seg.end, 2),
-                      "duration": round(seg.end - seg.start, 2),
-                      "text": seg.text.strip()
-                  })
-              with open("public/audio_timestamps.json", "w", encoding="utf-8") as f:
-                  json.dump({"audioFile": audio_name, "segments": result}, f, ensure_ascii=False, indent=2)
-              print(f"Berhasil mengekstrak {len(result)} segmen waktu!")
-          else:
-              if os.path.exists("public/audio_timestamps.json"):
-                  os.remove("public/audio_timestamps.json")
-              print("Tidak ada audio kustom spesifik, menggunakan mode TTS/Auto.")
-          EOF
-
-      - name: Generate Scene & Render Video
-        env:
           IDE_KONTEN: ${{ github.event.inputs.ide_konten }}
-          CUSTOM_AUDIO: ${{ github.event.inputs.audio_file }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        run: node scripts/generate.mjs
+
+      - name: Render Video Remotion
+        run: |
+          mkdir -p out
+          npx remotion render DynamicMotionVideo out/video_1.mp4 --codec h264
+
+      - name: Send Video to Telegram
+        if: success()
+        env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: node scripts/generate.mjs
+          AUDIO_FILE: ${{ github.event.inputs.audio_file }}
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ] && [ -f "out/video_1.mp4" ]; then
+            curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendVideo" \
+              -F chat_id="${TELEGRAM_CHAT_ID}" \
+              -F video=@"out/video_1.mp4" \
+              -F caption="Render Selesai: ${AUDIO_FILE:-Auto TTS}"
+          else
+            echo "Token/Chat ID Telegram belum diatur atau video_1.mp4 tidak ditemukan."
+          fi
 
       - name: Upload Video Artifact
         uses: actions/upload-artifact@v4
