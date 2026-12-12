@@ -7,7 +7,18 @@ const clamp={extrapolateLeft:"clamp" as const,extrapolateRight:"clamp" as const}
 const fade=(f:number,a:number,b:number)=>interpolate(f,[a,b],[0,1],clamp);
 const Txt:React.FC<{children:React.ReactNode;size?:number;color?:string;align?:"left"|"center"|"right";weight?:number}>=({children,size=48,color=C.white,align="center",weight=900})=><div style={{fontFamily:"Arial,sans-serif",fontSize:size,color,fontWeight:weight,lineHeight:1.08,letterSpacing:-1.4,textAlign:align,textShadow:"0 5px 0 #00000018"}}>{children}</div>;
 const Header:React.FC<{no:string;name:string;light?:boolean}>=({no,name,light=false})=><div style={{position:"absolute",top:58,left:60,right:60,display:"flex",justifyContent:"space-between",fontFamily:"Arial",fontSize:19,fontWeight:900,letterSpacing:3,color:light?C.navy:C.white,opacity:.8}}><span>ORION / PENSIUN</span><span>{no} · {name}</span></div>;
-const Panel:React.FC<{children:React.ReactNode;bg?:string;style?:React.CSSProperties}>=({children,bg=C.white,style={}})=><div style={{background:bg,borderRadius:28,padding:30,boxShadow:"0 18px 0 #07112622",...style}}>{children}</div>;
+const Panel:React.FC<{children:React.ReactNode;bg?:string;style?:React.CSSProperties;delay?:number;accent?:string}>=({children,bg=C.white,style={},delay=0,accent=C.gold})=>{
+ const f=useCurrentFrame(); const {fps}=useVideoConfig();
+ const enter=spring({frame:f-delay,fps,config:{damping:16,stiffness:110,mass:.8}});
+ const y=interpolate(enter,[0,1],[54,0],clamp);
+ const scale=interpolate(enter,[0,1],[.94,1],clamp);
+ return <div style={{opacity:enter,translate:`0px ${y}px`,scale,transformOrigin:"50% 50%"}}>
+  <div style={{position:"relative",overflow:"hidden",background:bg,borderRadius:28,padding:30,boxShadow:"0 18px 0 #07112622",...style}}>
+   <div style={{position:"absolute",left:0,top:0,bottom:0,width:7,background:accent,opacity:.9}}/>
+   {children}
+  </div>
+ </div>;
+};
 
 const Scene:React.FC<{kind:number;title:string;subtitle:string;from:number;to:number;light?:boolean;children?:React.ReactNode}>=({kind,title,subtitle,from,to,light=false,children})=>{
  const f=useCurrentFrame(); const {fps}=useVideoConfig(); const p=spring({frame:f-5,fps,config:{damping:14,stiffness:90}}); const bg=light?C.paper:C.navy; const fg=light?C.navy:C.white;
@@ -31,13 +42,13 @@ const Factory:React.FC=()=>{const f=useCurrentFrame();return <AbsoluteFill style
 const Legal:React.FC=()=> <Scene kind={1} title="DASAR HUKUM" subtitle="USIA PENSIUN MENGIKUTI KETENTUAN PERUSAHAAN" from={0} to={900} light>
  <div style={{display:"grid",gap:28}}>
   <Panel bg={C.navy}><Txt size={38}>UU NO. 27 TAHUN 2026</Txt><Txt size={28} color={C.gold}>PELINDUNGAN KETENAGAKERJAAN</Txt></Panel>
-  <div style={{display:"flex",gap:18}}>{["PK","PP","PKB"].map((x,i)=><Panel key={x} bg={[C.blue,C.red,C.green][i]} style={{flex:1,textAlign:"center",transform:`translateY(${Math.sin(i+1)*22}px)`}}><Txt size={66}>{x}</Txt></Panel>)}</div>
+  <div style={{display:"flex",gap:18}}>{["PK","PP","PKB"].map((x,i)=><Panel key={x} delay={i*9} accent={C.gold} bg={[C.blue,C.red,C.green][i]} style={{flex:1,textAlign:"center",transform:`translateY(${Math.sin(i+1)*22}px)`}}><Txt size={66}>{x}</Txt></Panel>)}</div>
   <Panel bg="#E7E1D4"><Txt size={31} color={C.ink}>PERJANJIAN KERJA</Txt><Txt size={31} color={C.ink}>PERATURAN PERUSAHAAN</Txt><Txt size={31} color={C.ink}>PERJANJIAN KERJA BERSAMA</Txt></Panel>
  </div>
  </Scene>;
 
 const ThreeRights:React.FC=()=> <Scene kind={2} title="TIGA KOMPONEN HAK" subtitle="PHK KARENA PENSIUN · PASAL 247" from={0} to={810}>
- <div style={{display:"grid",gap:34,marginTop:30}}>{[{n:"2×",t:"UANG PESANGON",c:C.gold},{n:"1×",t:"UPMK",c:C.red},{n:"+",t:"UPH",c:C.green}].map((x,i)=><Panel key={x.t} bg={x.c} style={{display:"flex",alignItems:"center",gap:34,transform:`translateX(${Math.sin(i+1)*18}px)`}}><div style={{width:150,height:150,borderRadius:30,background:C.navy,display:"grid",placeItems:"center"}}><Txt size={62}>{x.n}</Txt></div><Txt size={42} color={C.navy} align="left">{x.t}</Txt></Panel>)}</div>
+ <div style={{display:"grid",gap:34,marginTop:30}}>{[{n:"2×",t:"UANG PESANGON",c:C.gold},{n:"1×",t:"UPMK",c:C.red},{n:"+",t:"UPH",c:C.green}].map((x,i)=><Panel key={x.t} delay={i*10} accent={C.navy} bg={x.c} style={{display:"flex",alignItems:"center",gap:34,transform:`translateX(${Math.sin(i+1)*18}px)`}}><div style={{width:150,height:150,borderRadius:30,background:C.navy,display:"grid",placeItems:"center"}}><Txt size={62}>{x.n}</Txt></div><Txt size={42} color={C.navy} align="left">{x.t}</Txt></Panel>)}</div>
  </Scene>;
 
 const Pesangon:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConfig();return <Scene kind={3} title="PESANGON DASAR" subtitle="MASA KERJA MENENTUKAN BULAN UPAH" from={0} to={1350} light>
@@ -54,12 +65,12 @@ const Double:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConfig(
 
 const Upmk:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConfig();const vals=[2,3,4,5,6,7,8,10];return <Scene kind={5} title="UPMK" subtitle="UANG PENGHARGAAN MASA KERJA" from={0} to={1200}>
  <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:18}}>
- {vals.map((v,i)=>{const p=spring({frame:f-10-i*8,fps,config:{damping:14,stiffness:85}});return <Panel key={v} bg={i===7?C.gold:C.blue} style={{height:220,display:"flex",flexDirection:"column",justifyContent:"center",alignItems:"center",transform:`translateY(${(1-p)*180}px)`}}><Txt size={62} color={i===7?C.navy:C.white}>{v}</Txt><Txt size={18} color={i===7?C.navy:C.white}>{["3–<6","6–<9","9–<12","12–<15","15–<18","18–<21","21–<24","≥24"][i]} TH</Txt></Panel>})}
+ {vals.map((v,i)=>{const p=spring({frame:f-10-i*8,fps,config:{damping:14,stiffness:85}});return <Panel key={v} delay={i*7} accent={C.red} bg={i===7?C.gold:C.blue} style={{height:220,display:"flex",flexDirection:"column",justifyContent:"center",alignItems:"center",transform:`translateY(${(1-p)*180}px)`}}><Txt size={62} color={i===7?C.navy:C.white}>{v}</Txt><Txt size={18} color={i===7?C.navy:C.white}>{["3–<6","6–<9","9–<12","12–<15","15–<18","18–<21","21–<24","≥24"][i]} TH</Txt></Panel>})}
  </div><Panel bg={C.gold} style={{marginTop:32}}><Txt size={36} color={C.navy}>HINGGA 10 BULAN UPAH</Txt></Panel>
  </Scene>};
 
 const Uph:React.FC=()=> <Scene kind={6} title="UANG PENGGANTIAN HAK" subtitle="UPH · TIGA UNSUR YANG DIPERIKSA" from={0} to={840} light>
- <div style={{display:"grid",gap:26}}>{[{n:"01",t:"Cuti tahunan belum diambil dan belum gugur",c:C.blue},{n:"02",t:"Ongkos pulang pekerja beserta keluarga",c:C.red},{n:"03",t:"Hak lain dalam PK, PP, atau PKB",c:C.green}].map(x=><Panel key={x.n} bg={x.c} style={{display:"flex",gap:24,alignItems:"center",minHeight:155}}><Txt size={52}>{x.n}</Txt><Txt size={29} align="left">{x.t}</Txt></Panel>)}</div>
+ <div style={{display:"grid",gap:26}}>{[{n:"01",t:"Cuti tahunan belum diambil dan belum gugur",c:C.blue},{n:"02",t:"Ongkos pulang pekerja beserta keluarga",c:C.red},{n:"03",t:"Hak lain dalam PK, PP, atau PKB",c:C.green}].map(x=><Panel key={x.n} delay={i*12} accent={C.gold} bg={x.c} style={{display:"flex",gap:24,alignItems:"center",minHeight:155}}><Txt size={52}>{x.n}</Txt><Txt size={29} align="left">{x.t}</Txt></Panel>)}</div>
  </Scene>;
 
 const Wage:React.FC=()=> <Scene kind={7} title="DASAR PERHITUNGAN UPAH" subtitle="PERIKSA KOMPONEN DI SLIP GAJI" from={0} to={600} light>
@@ -82,12 +93,12 @@ const Jht:React.FC=()=> <Scene kind={9} title="JHT TETAP HAK PEKERJA" subtitle="
  </Scene>;
 
 const Example:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConfig();const items=[{n:"9",t:"PESANGON DASAR"},{n:"× 2",t:"PENGALI PENSIUN"},{n:"18",t:"PESANGON"},{n:"+ 3",t:"UPMK"},{n:"21",t:"SUBTOTAL BULAN UPAH"}];return <Scene kind={10} title="SIMULASI MASA KERJA 8 TAHUN" subtitle="CONTOH SEDERHANA · BUKAN ANGKA FINAL" from={0} to={840} light>
- <div style={{display:"grid",gap:15}}>{items.map((x,i)=>{const p=spring({frame:f-8-i*15,fps,config:{damping:13,stiffness:95}});return <Panel key={x.t} bg={i===4?C.gold:C.navy} style={{display:"flex",alignItems:"center",gap:25,transform:`translateX(${(1-p)*900}px)`}}><Txt size={56} color={i===4?C.navy:C.gold}>{x.n}</Txt><Txt size={27} color={i===4?C.navy:C.white} align="left">{x.t}</Txt></Panel>})}</div>
+ <div style={{display:"grid",gap:15}}>{items.map((x,i)=>{const p=spring({frame:f-8-i*15,fps,config:{damping:13,stiffness:95}});return <Panel key={x.t} delay={i*12} accent={C.green} bg={i===4?C.gold:C.navy} style={{display:"flex",alignItems:"center",gap:25,transform:`translateX(${(1-p)*900}px)`}}><Txt size={56} color={i===4?C.navy:C.gold}>{x.n}</Txt><Txt size={27} color={i===4?C.navy:C.white} align="left">{x.t}</Txt></Panel>})}</div>
  <Txt size={25} color={C.red}>18 + 3 = 21 BULAN UPAH</Txt>
  </Scene>};
 
 const Checklist:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConfig();const list=["Masa kerja tercatat benar","Upah pokok & tunjangan tetap","Pesangon dan UPMK","Uang penggantian hak","Program pensiun dan JHT"];return <Scene kind={11} title="SEBELUM MEMASUKI PENSIUN" subtitle="LIMA HAL YANG PERLU DIPERIKSA" from={0} to={660}>
- <div style={{display:"grid",gap:22}}>{list.map((x,i)=>{const p=spring({frame:f-12-i*17,fps,config:{damping:13,stiffness:100}});return <Panel key={x} bg={i%2?C.blue:C.white} style={{display:"flex",alignItems:"center",gap:25,transform:`translateX(${(1-p)*950}px)`}}><div style={{width:66,height:66,borderRadius:"50%",background:C.green,display:"grid",placeItems:"center",fontSize:44,color:C.white,fontWeight:900}}>✓</div><Txt size={29} color={i%2?C.white:C.navy} align="left">{x}</Txt></Panel>})}</div>
+ <div style={{display:"grid",gap:22}}>{list.map((x,i)=>{const p=spring({frame:f-12-i*17,fps,config:{damping:13,stiffness:100}});return <Panel key={x} delay={i*12} accent={C.gold} bg={i%2?C.blue:C.white} style={{display:"flex",alignItems:"center",gap:25,transform:`translateX(${(1-p)*950}px)`}}><div style={{width:66,height:66,borderRadius:"50%",background:C.green,display:"grid",placeItems:"center",fontSize:44,color:C.white,fontWeight:900}}>✓</div><Txt size={29} color={i%2?C.white:C.navy} align="left">{x}</Txt></Panel>})}</div>
  </Scene>};
 
 const Closing:React.FC=()=> <AbsoluteFill style={{background:"linear-gradient(145deg,#172E4D,#080F20)",overflow:"hidden"}}><Header no="13" name="PENUTUP"/><div style={{position:"absolute",top:350,left:70,right:70}}><Txt size={62}>PULUHAN TAHUN</Txt><Txt size={62} color={C.gold}>PENGABDIAN</Txt><div style={{marginTop:55}}><Txt size={37}>LAYAK DIAKHIRI DENGAN</Txt><Txt size={43} color={C.green}>HAK YANG JELAS & TRANSPARAN</Txt></div></div><div style={{position:"absolute",bottom:420,left:100,right:100}}><Panel bg={C.paper}><Txt size={31} color={C.navy}>PAHAMI HAK · PERIKSA HITUNGAN · SIMPAN DOKUMEN</Txt></Panel></div><div style={{position:"absolute",bottom:200,left:90,right:90}}><Txt size={22} color="#CFD8E6" weight={600}>Informasi umum. Periksa dokumen ketenagakerjaan dan ketentuan yang berlaku.</Txt></div></AbsoluteFill>;
