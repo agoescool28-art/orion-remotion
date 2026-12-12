@@ -70,7 +70,7 @@ const Upmk:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConfig();
  </Scene>};
 
 const Uph:React.FC=()=> <Scene kind={6} title="UANG PENGGANTIAN HAK" subtitle="UPH · TIGA UNSUR YANG DIPERIKSA" from={0} to={840} light>
- <div style={{display:"grid",gap:26}}>{[{n:"01",t:"Cuti tahunan belum diambil dan belum gugur",c:C.blue},{n:"02",t:"Ongkos pulang pekerja beserta keluarga",c:C.red},{n:"03",t:"Hak lain dalam PK, PP, atau PKB",c:C.green}].map(x=><Panel key={x.n} delay={i*12} accent={C.gold} bg={x.c} style={{display:"flex",gap:24,alignItems:"center",minHeight:155}}><Txt size={52}>{x.n}</Txt><Txt size={29} align="left">{x.t}</Txt></Panel>)}</div>
+ <div style={{display:"grid",gap:26}}>{[{n:"01",t:"Cuti tahunan belum diambil dan belum gugur",c:C.blue},{n:"02",t:"Ongkos pulang pekerja beserta keluarga",c:C.red},{n:"03",t:"Hak lain dalam PK, PP, atau PKB",c:C.green}].map((x,i)=><Panel key={x.n} delay={i*12} accent={C.gold} bg={x.c} style={{display:"flex",gap:24,alignItems:"center",minHeight:155}}><Txt size={52}>{x.n}</Txt><Txt size={29} align="left">{x.t}</Txt></Panel>)}</div>
  </Scene>;
 
 const Wage:React.FC=()=> <Scene kind={7} title="DASAR PERHITUNGAN UPAH" subtitle="PERIKSA KOMPONEN DI SLIP GAJI" from={0} to={600} light>
