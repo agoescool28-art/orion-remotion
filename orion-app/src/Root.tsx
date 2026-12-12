@@ -6,6 +6,7 @@ import {V91Composition, V91_CONFIG} from "./v91/V91Composition";
 import {V911Composition, V911_CONFIG} from "./v91/V911Composition";
 import {V92Composition, V92_CONFIG} from "./v91/V92Composition";
 import {RetirementRights70, RETIREMENT_RIGHTS_CONFIG} from "./RetirementRights70";
+import {RetirementRightsFull, RETIREMENT_FULL_CONFIG} from "./RetirementRightsFull";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -15,6 +16,14 @@ const TOTAL_FRAMES = project.scenes.reduce(
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id={RETIREMENT_FULL_CONFIG.id}
+        component={RetirementRightsFull}
+        durationInFrames={RETIREMENT_FULL_CONFIG.durationInFrames}
+        fps={RETIREMENT_FULL_CONFIG.fps}
+        width={RETIREMENT_FULL_CONFIG.width}
+        height={RETIREMENT_FULL_CONFIG.height}
+      />
       <Composition
         id="ORION-FULL-NARRATIVE"
         component={FullNarrative}
