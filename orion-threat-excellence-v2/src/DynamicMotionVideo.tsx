@@ -18,6 +18,24 @@ export interface VisualStep {
   icon?: string;
   strike?: boolean;
   tag?: string;
+  triggerWord?: string;
+}
+
+export interface BarItem {
+  label: string;
+  value: number;
+  displayValue?: string;
+  highlight?: boolean;
+  triggerWord?: string;
+}
+
+export interface FormulaRow {
+  label: string;
+  expression?: string;
+  value: string;
+  operator?: string;
+  isTotal?: boolean;
+  triggerWord?: string;
 }
 
 export interface WordTiming {
@@ -62,6 +80,33 @@ export interface VisualData {
     points?: string[];
     isPositive?: boolean;
   };
+  // Generative Data Visualization Fields
+  xAxisLabel?: string;
+  yAxisLabel?: string;
+  bars?: BarItem[];
+  multiplierBadge?: {
+    text: string;
+    sub?: string;
+    triggerWord?: string;
+  };
+  formulaRows?: FormulaRow[];
+  leftPan?: {
+    title: string;
+    sub?: string;
+    isLower?: boolean;
+  };
+  rightPan?: {
+    title: string;
+    sub?: string;
+    isLower?: boolean;
+  };
+  scaleRuleText?: string;
+  bottomShield?: {
+    badge?: string;
+    title: string;
+    detail?: string;
+    triggerWord?: string;
+  };
   steps?: VisualStep[];
 }
 
@@ -95,9 +140,11 @@ export interface VideoProps {
   audioFile?: string;
   bgmFile?: string;
   sfxWhooshFile?: string;
+  sfxPopFile?: string;
   presenterFile?: string;
   theme?: ThemePreset;
   accentColor?: string;
+  totalDurationInFrames?: number;
   scenes: SceneItem[];
 }
 
@@ -115,6 +162,54 @@ function toSafeStringArray(val: unknown): string[] {
   if (Array.isArray(val)) return val.map((v) => String(v ?? "")).filter(Boolean);
   if (typeof val === "string" && val.trim()) return [val.trim()];
   return [];
+}
+
+/**
+ * Mencari frame kemunculan item berdasarkan kata kunci ucapan narator (Whisper Word-Level Sync).
+ * Jika kata kunci tidak ditemukan, jatuh ke distribusi proporsional yang halus.
+ */
+function resolveTriggerFrame(
+  triggerWord: string | undefined,
+  fallbackIndex: number,
+  totalItems: number,
+  sceneStartSec: number,
+  sceneDurationInFrames: number,
+  wordTimings: WordTiming[] | undefined,
+  fps: number
+): number {
+  const defaultFrame = Math.floor(
+    ((sceneDurationInFrames * 0.76) / Math.max(totalItems, 1)) * fallbackIndex + 4
+  );
+
+  if (!triggerWord || !Array.isArray(wordTimings) || wordTimings.length === 0) {
+    return defaultFrame;
+  }
+
+  const cleanNeedle = triggerWord
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, "")
+    .trim();
+  if (!cleanNeedle) return defaultFrame;
+
+  const tokens = cleanNeedle.split(/\s+/);
+  const firstToken = tokens[0];
+
+  for (let i = 0; i < wordTimings.length; i++) {
+    const wClean = wordTimings[i].word
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+    if (!wClean) continue;
+
+    if (wClean === firstToken || wClean.includes(firstToken) || firstToken.includes(wClean)) {
+      const relSec = Math.max(0, wordTimings[i].start - sceneStartSec);
+      const matchedFrame = Math.round(relSec * fps);
+      if (matchedFrame >= 0 && matchedFrame < sceneDurationInFrames - 8) {
+        return matchedFrame;
+      }
+    }
+  }
+
+  return defaultFrame;
 }
 
 function resolveThemeConfig(
@@ -151,7 +246,7 @@ function resolveThemeConfig(
     ) {
       chosen = "industrial-carbon";
     } else if (
-      /\b(sejarah|biografi|kisah|legenda|psikologi|pensiun|filosofi|buku|cerita|tokoh|budaya|kerajaan|majapahit|pajajaran)\b/.test(
+      /\b(sejarah|biografi|kisah|legenda|filosofi|buku|cerita|tokoh|budaya|kerajaan|majapahit|pajajaran)\b/.test(
         sampleText
       )
     ) {
@@ -199,17 +294,16 @@ function resolveThemeConfig(
     default:
       return {
         id: "claude-blueprint",
-        palettes: ["#0A1730", "#0E2142", "#081226", "#12284F"],
-        defaultAccent: "#E88D67",
+        palettes: ["#07193D", "#0B2454", "#061430", "#0E2B63"],
+        defaultAccent: "#FFB800",
         secondaryGlow: "#38BDF8",
         isLightBg: false,
         patternType: "blueprint-grid",
-        springConfig: { damping: 12, stiffness: 165, mass: 0.85 },
+        springConfig: { damping: 12, stiffness: 175, mass: 0.82 },
       };
   }
 }
 
-// Ilustrasi Vektor Animasi Multi-Lapis agar layar kaya visual & tidak monoton kartu teks
 const SceneIllustration: React.FC<{
   type?: string;
   accentColor: string;
@@ -229,7 +323,7 @@ const SceneIllustration: React.FC<{
       <div
         style={{
           width: "100%",
-          height: 380,
+          height: 360,
           borderRadius: 32,
           background: "rgba(255,255,255,0.06)",
           border: `3px solid ${accentColor}88`,
@@ -240,7 +334,7 @@ const SceneIllustration: React.FC<{
           opacity: pop,
         }}
       >
-        <svg width="920" height="350" viewBox="0 0 860 320">
+        <svg width="920" height="330" viewBox="0 0 860 320">
           <line x1="60" y1="80" x2="800" y2="80" stroke="rgba(255,255,255,0.14)" strokeWidth="2.5" />
           <line x1="60" y1="160" x2="800" y2="160" stroke="rgba(255,255,255,0.14)" strokeWidth="2.5" />
           <line x1="60" y1="240" x2="800" y2="240" stroke="rgba(255,255,255,0.14)" strokeWidth="2.5" />
@@ -254,15 +348,7 @@ const SceneIllustration: React.FC<{
             strokeDashoffset={650 * drawProg}
           />
           <circle cx="170" cy="220" r="20" fill={secondaryGlow} />
-          <circle cx="170" cy="220" r="34" fill="none" stroke={secondaryGlow} strokeWidth="4" opacity="0.65" />
-          <text x="170" y="280" textAnchor="middle" fill="#FFFFFF" fontSize="28" fontWeight="900">
-            BETAWI
-          </text>
           <circle cx="690" cy="120" r="24" fill={accentColor} />
-          <circle cx="690" cy="120" r="42" fill="none" stroke={accentColor} strokeWidth="4.5" opacity="0.75" />
-          <text x="690" y="190" textAnchor="middle" fill={accentColor} fontSize="30" fontWeight="900">
-            HARAMAIN / MEKKAH
-          </text>
         </svg>
       </div>
     );
@@ -273,7 +359,7 @@ const SceneIllustration: React.FC<{
       <div
         style={{
           width: "100%",
-          height: 360,
+          height: 340,
           borderRadius: 32,
           background: "rgba(255,255,255,0.06)",
           border: `3px solid ${accentColor}88`,
@@ -284,7 +370,7 @@ const SceneIllustration: React.FC<{
           opacity: pop,
         }}
       >
-        <svg width="490" height="315" viewBox="0 0 420 270">
+        <svg width="490" height="300" viewBox="0 0 420 270">
           <path
             d="M 210 65 C 165 45, 95 45, 50 65 L 50 220 C 95 200, 165 200, 210 220 Z"
             fill="rgba(255,255,255,0.14)"
@@ -313,7 +399,7 @@ const SceneIllustration: React.FC<{
       <div
         style={{
           width: "100%",
-          height: 360,
+          height: 340,
           borderRadius: 32,
           background: "rgba(255,255,255,0.06)",
           border: `3px solid ${accentColor}88`,
@@ -324,7 +410,7 @@ const SceneIllustration: React.FC<{
           opacity: pop,
         }}
       >
-        <svg width="420" height="335" viewBox="0 0 360 290">
+        <svg width="420" height="320" viewBox="0 0 360 290">
           <circle cx="180" cy="155" r="102" fill={accentColor} opacity="0.2" />
           <line x1="180" y1="15" x2="180" y2="65" stroke={accentColor} strokeWidth="8" />
           <polygon
@@ -346,7 +432,7 @@ const SceneIllustration: React.FC<{
       <div
         style={{
           width: "100%",
-          height: 360,
+          height: 340,
           borderRadius: 32,
           background: "rgba(255,255,255,0.06)",
           border: `3px solid ${accentColor}88`,
@@ -357,7 +443,7 @@ const SceneIllustration: React.FC<{
           opacity: pop,
         }}
       >
-        <svg width="485" height="310" viewBox="0 0 420 270">
+        <svg width="485" height="300" viewBox="0 0 420 270">
           <g transform={`translate(155, 135) rotate(${rot})`}>
             <circle r="56" fill="none" stroke={accentColor} strokeWidth="16" strokeDasharray="24 14" />
             <circle r="26" fill={accentColor} />
@@ -371,12 +457,11 @@ const SceneIllustration: React.FC<{
     );
   }
 
-  // Default: sanad-chain
   return (
     <div
       style={{
         width: "100%",
-        height: 360,
+        height: 340,
         borderRadius: 32,
         background: "rgba(255,255,255,0.06)",
         border: `3px solid ${accentColor}88`,
@@ -387,41 +472,15 @@ const SceneIllustration: React.FC<{
         opacity: pop,
       }}
     >
-      <svg width="780" height="290" viewBox="0 0 680 250">
-        <rect
-          x="95"
-          y="75"
-          width="190"
-          height="100"
-          rx="50"
-          fill="none"
-          stroke={secondaryGlow}
-          strokeWidth="16"
-        />
-        <rect
-          x="245"
-          y="75"
-          width="190"
-          height="100"
-          rx="50"
-          fill="none"
-          stroke={accentColor}
-          strokeWidth="18"
-        />
-        <rect
-          x="395"
-          y="75"
-          width="190"
-          height="100"
-          rx="50"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="16"
-        />
+      <svg width="780" height="280" viewBox="0 0 680 250">
+        <rect x="95" y="75" width="190" height="100" rx="50" fill="none" stroke={secondaryGlow} strokeWidth="16" />
+        <rect x="245" y="75" width="190" height="100" rx="50" fill="none" stroke={accentColor} strokeWidth="18" />
+        <rect x="395" y="75" width="190" height="100" rx="50" fill="none" stroke="#FFFFFF" strokeWidth="16" />
       </svg>
     </div>
   );
 };
+
 const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = ({
   name = "check",
   color = "#0F172A",
@@ -433,7 +492,7 @@ const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = (
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: color,
-    strokeWidth: 2.5,
+    strokeWidth: 2.6,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
   };
@@ -467,13 +526,6 @@ const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = (
           <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
         </svg>
       );
-    case "brain":
-      return (
-        <svg {...props}>
-          <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z" />
-          <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z" />
-        </svg>
-      );
     case "scale":
       return (
         <svg {...props}>
@@ -490,27 +542,12 @@ const VectorIcon: React.FC<{ name?: string; color?: string; size?: number }> = (
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
         </svg>
       );
-    case "alert":
-      return (
-        <svg {...props}>
-          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-          <line x1="12" y1="9" x2="12" y2="13" />
-          <line x1="12" y1="17" x2="12.01" y2="17" />
-        </svg>
-      );
     case "chart":
       return (
         <svg {...props}>
           <line x1="18" y1="20" x2="18" y2="10" />
           <line x1="12" y1="20" x2="12" y2="4" />
           <line x1="6" y1="20" x2="6" y2="14" />
-        </svg>
-      );
-    case "gear":
-      return (
-        <svg {...props}>
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
         </svg>
       );
     case "star":
@@ -542,6 +579,8 @@ export const VisualStage: React.FC<{
   presenterSrc?: string;
   visualData?: VisualData;
   sceneDurationInFrames: number;
+  sceneStartSec: number;
+  wordTimings?: WordTiming[];
 }> = ({
   layoutType,
   themeConfig,
@@ -550,6 +589,8 @@ export const VisualStage: React.FC<{
   presenterSrc,
   visualData,
   sceneDurationInFrames,
+  sceneStartSec,
+  wordTimings,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -599,7 +640,609 @@ export const VisualStage: React.FC<{
     );
   };
 
-  // 0. ILLUSTRATED HERO (Ilustrasi Vektor Animasi Multi-Lapis + Kutipan/Poin)
+  // =========================================================================
+  // NEW 1: BAR-CHART (Diagram Batang Bertingkat + Kotak Pengali 2x ala Claude)
+  // =========================================================================
+  if (layoutType === "bar-chart" && Array.isArray(visualData?.bars) && visualData!.bars!.length > 0) {
+    const bars = visualData!.bars!;
+    const maxVal = Math.max(...bars.map((b) => Number(b.value) || 1), 1);
+    const barTriggers = bars.map((b, i) =>
+      resolveTriggerFrame(
+        b.triggerWord,
+        i,
+        bars.length + (visualData?.multiplierBadge ? 1 : 0),
+        sceneStartSec,
+        sceneDurationInFrames,
+        wordTimings,
+        fps
+      )
+    );
+
+    const multTrigger = visualData?.multiplierBadge
+      ? resolveTriggerFrame(
+          visualData.multiplierBadge.triggerWord,
+          bars.length,
+          bars.length + 1,
+          sceneStartSec,
+          sceneDurationInFrames,
+          wordTimings,
+          fps
+        )
+      : sceneDurationInFrames + 100;
+
+    const multPop = spring({
+      frame: Math.max(0, frame - multTrigger),
+      fps,
+      config: springCfg,
+    });
+
+    return (
+      <div
+        style={{
+          width: "100%",
+          background: isLight ? "#FFFFFF" : "rgba(255,255,255,0.06)",
+          border: borderStyle,
+          boxShadow: shadowStyle,
+          borderRadius: 34,
+          padding: "36px 32px",
+          display: "flex",
+          flexDirection: "column",
+          gap: 20,
+        }}
+      >
+        {/* Multiplier / Callout Banner jika muncul */}
+        {visualData?.multiplierBadge && (
+          <div
+            style={{
+              alignSelf: "center",
+              background: accentColor,
+              color: "#0F172A",
+              border: "4px solid #0F172A",
+              borderRadius: 22,
+              padding: "16px 34px",
+              textAlign: "center",
+              transform: `scale(${interpolate(multPop, [0, 1], [0.6, 1])})`,
+              opacity: multPop,
+            }}
+          >
+            <div style={{ fontSize: 44, fontWeight: 900, lineHeight: 1.1 }}>
+              {visualData.multiplierBadge.text}
+            </div>
+            {visualData.multiplierBadge.sub && (
+              <div style={{ fontSize: 24, fontWeight: 800, marginTop: 4 }}>
+                {visualData.multiplierBadge.sub}
+              </div>
+            )}
+          </div>
+        )}
+
+        {visualData?.yAxisLabel && (
+          <div
+            style={{
+              fontSize: 24,
+              fontWeight: 900,
+              color: isLight ? "#475569" : accentColor,
+              letterSpacing: 1.5,
+            }}
+          >
+            ↑ {visualData.yAxisLabel}
+          </div>
+        )}
+
+        {/* Area Diagram Batang */}
+        <div
+          style={{
+            height: 460,
+            display: "flex",
+            alignItems: "flex-end",
+            justifyContent: "space-between",
+            gap: bars.length > 6 ? 10 : 18,
+            paddingTop: 44,
+            paddingBottom: 12,
+            borderBottom: `4px solid ${isLight ? "#18181B" : "rgba(255,255,255,0.45)"}`,
+          }}
+        >
+          {bars.map((bar, idx) => {
+            const appear = barTriggers[idx];
+            const grow = spring({
+              frame: Math.max(0, frame - appear),
+              fps,
+              config: springCfg,
+            });
+            const isCurrentlyActive =
+              frame >= appear &&
+              (idx === bars.length - 1 || frame < barTriggers[idx + 1]);
+
+            const heightPct = Math.max(14, Math.round((bar.value / maxVal) * 100));
+            const isHighlighted = bar.highlight || isCurrentlyActive;
+
+            return (
+              <div
+                key={idx}
+                style={{
+                  flex: 1,
+                  height: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "flex-end",
+                  alignItems: "center",
+                }}
+              >
+                {/* Angka nilai di atas batang */}
+                <div
+                  style={{
+                    fontSize: bars.length > 6 ? 28 : 34,
+                    fontWeight: 900,
+                    color: isHighlighted
+                      ? isLight
+                        ? "#D97706"
+                        : accentColor
+                      : primaryText,
+                    marginBottom: 8,
+                    opacity: grow,
+                    transform: `translateY(${interpolate(grow, [0, 1], [12, 0])}px)`,
+                  }}
+                >
+                  {bar.displayValue || bar.value}
+                </div>
+
+                {/* Batang utama + efek tumpukan pengali jika multiplier aktif pada bar terakhir */}
+                <div
+                  style={{
+                    width: "100%",
+                    height: `${heightPct * grow}%`,
+                    background: isHighlighted
+                      ? accentColor
+                      : isLight
+                      ? "#CBD5E1"
+                      : "rgba(255,255,255,0.28)",
+                    borderRadius: "14px 14px 4px 4px",
+                    border: isHighlighted
+                      ? "3px solid #0F172A"
+                      : "2px solid rgba(255,255,255,0.2)",
+                    position: "relative",
+                    boxShadow: isHighlighted ? `0 0 24px ${accentColor}66` : "none",
+                  }}
+                >
+                  {idx === bars.length - 1 &&
+                    visualData?.multiplierBadge &&
+                    multPop > 0.05 && (
+                      <div
+                        style={{
+                          position: "absolute",
+                          left: -3,
+                          right: -3,
+                          bottom: "102%",
+                          height: `${45 * multPop}%`,
+                          border: `4px dashed ${accentColor}`,
+                          background: `${accentColor}33`,
+                          borderRadius: "14px 14px 4px 4px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: 24,
+                          fontWeight: 900,
+                          color: primaryText,
+                        }}
+                      >
+                        ×2
+                      </div>
+                    )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Label Sumbu X */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: bars.length > 6 ? 10 : 18,
+          }}
+        >
+          {bars.map((bar, idx) => (
+            <div
+              key={idx}
+              style={{
+                flex: 1,
+                textAlign: "center",
+                fontSize: bars.length > 6 ? 22 : 26,
+                fontWeight: 900,
+                color: primaryText,
+              }}
+            >
+              {bar.label}
+            </div>
+          ))}
+        </div>
+
+        {visualData?.xAxisLabel && (
+          <div
+            style={{
+              textAlign: "center",
+              fontSize: 24,
+              fontWeight: 800,
+              color: isLight ? "#475569" : "#CBD5E1",
+              letterSpacing: 1.5,
+            }}
+          >
+            {visualData.xAxisLabel} →
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // NEW 2: FORMULA-BUILDER (Kalkulator Rumus & Simulasi Bertahap)
+  // =========================================================================
+  if (
+    layoutType === "formula-builder" &&
+    Array.isArray(visualData?.formulaRows) &&
+    visualData!.formulaRows!.length > 0
+  ) {
+    const rows = visualData!.formulaRows!;
+    const rowTriggers = rows.map((r, i) =>
+      resolveTriggerFrame(
+        r.triggerWord,
+        i,
+        rows.length,
+        sceneStartSec,
+        sceneDurationInFrames,
+        wordTimings,
+        fps
+      )
+    );
+
+    return (
+      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 18 }}>
+        {rows.map((row, idx) => {
+          const appear = rowTriggers[idx];
+          const pop = spring({
+            frame: Math.max(0, frame - appear),
+            fps,
+            config: springCfg,
+          });
+          const isCurrent =
+            frame >= appear &&
+            (idx === rows.length - 1 || frame < rowTriggers[idx + 1]);
+
+          return (
+            <React.Fragment key={idx}>
+              {row.operator && (
+                <div
+                  style={{
+                    alignSelf: "center",
+                    background: accentColor,
+                    color: "#0F172A",
+                    border: "3px solid #0F172A",
+                    borderRadius: 999,
+                    padding: "4px 26px",
+                    fontSize: 32,
+                    fontWeight: 900,
+                    transform: `scale(${pop})`,
+                    opacity: pop,
+                  }}
+                >
+                  {row.operator}
+                </div>
+              )}
+
+              <div
+                style={{
+                  background: row.isTotal ? accentColor : "#FFFFFF",
+                  border: row.isTotal
+                    ? "5px solid #0F172A"
+                    : isCurrent
+                    ? `5px solid ${isLight ? "#18181B" : accentColor}`
+                    : borderStyle,
+                  boxShadow: shadowStyle,
+                  borderRadius: 26,
+                  padding: row.isTotal ? "30px 32px" : "24px 28px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 20,
+                  transform: `translateY(${interpolate(pop, [0, 1], [28, 0])}px) scale(${
+                    row.isTotal ? 1.03 : isCurrent ? 1.02 : 0.98
+                  })`,
+                  opacity: pop * (row.isTotal || isCurrent ? 1 : 0.85),
+                }}
+              >
+                <div style={{ flex: 1 }}>
+                  <div
+                    style={{
+                      fontSize: 24,
+                      fontWeight: 900,
+                      color: row.isTotal ? "#0F172A" : "#64748B",
+                      letterSpacing: 1,
+                    }}
+                  >
+                    {row.label}
+                  </div>
+                  {row.expression && (
+                    <div
+                      style={{
+                        fontSize: 32,
+                        fontWeight: 800,
+                        color: "#0F172A",
+                        marginTop: 4,
+                      }}
+                    >
+                      {row.expression}
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  style={{
+                    background: row.isTotal ? "#0F172A" : iconTintBg,
+                    color: row.isTotal ? accentColor : "#0F172A",
+                    fontSize: row.isTotal ? 40 : 36,
+                    fontWeight: 900,
+                    padding: "14px 24px",
+                    borderRadius: 18,
+                    textAlign: "right",
+                    flexShrink: 0,
+                  }}
+                >
+                  {row.value}
+                </div>
+              </div>
+            </React.Fragment>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // NEW 3: BALANCE-SCALE (Neraca Perbandingan / Selisih + Perisai Jaminan)
+  // =========================================================================
+  if (layoutType === "balance-scale" && visualData) {
+    const enter = spring({ frame, fps, config: springCfg });
+    const tiltDeg = interpolate(enter, [0, 1], [0, -7]);
+    const shieldTrigger = resolveTriggerFrame(
+      visualData.bottomShield?.triggerWord,
+      1,
+      2,
+      sceneStartSec,
+      sceneDurationInFrames,
+      wordTimings,
+      fps
+    );
+    const shieldPop = spring({
+      frame: Math.max(0, frame - shieldTrigger),
+      fps,
+      config: springCfg,
+    });
+
+    return (
+      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 24 }}>
+        {/* Visual Neraca SVG */}
+        <div
+          style={{
+            background: isLight ? "#FFFFFF" : "rgba(255,255,255,0.06)",
+            border: borderStyle,
+            boxShadow: shadowStyle,
+            borderRadius: 30,
+            padding: "28px 24px",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            transform: `scale(${enter})`,
+            opacity: enter,
+          }}
+        >
+          <svg width="860" height="250" viewBox="0 0 860 250">
+            {/* Tiang tengah */}
+            <polygon points="430,85 405,220 455,220" fill={accentColor} />
+            <rect x="350" y="215" width="160" height="16" rx="8" fill={accentColor} />
+            {/* Lengan timbangan miring */}
+            <g transform={`translate(430, 95) rotate(${tiltDeg})`}>
+              <line x1="-290" y1="0" x2="290" y2="0" stroke="#FFFFFF" strokeWidth="10" strokeLinecap="round" />
+              <circle cx="0" cy="0" r="16" fill={accentColor} />
+              {/* Piringan Kiri */}
+              <rect x="-390" y="18" width="240" height="86" rx="18" fill="#EF4444" stroke="#FFFFFF" strokeWidth="3" />
+              <text x="-270" y="55" textAnchor="middle" fill="#FFFFFF" fontSize="22" fontWeight="900">
+                {visualData.leftPan?.title || "MANFAAT PENSIUN"}
+              </text>
+              <text x="-270" y="85" textAnchor="middle" fill="#FEE2E2" fontSize="19" fontWeight="700">
+                {visualData.leftPan?.sub || "Jika Lebih Kecil"}
+              </text>
+              {/* Piringan Kanan */}
+              <rect x="150" y="18" width="240" height="86" rx="18" fill="#10B981" stroke="#FFFFFF" strokeWidth="3" />
+              <text x="270" y="55" textAnchor="middle" fill="#0F172A" fontSize="22" fontWeight="900">
+                {visualData.rightPan?.title || "HAK UNDANG-UNDANG"}
+              </text>
+              <text x="270" y="85" textAnchor="middle" fill="#064E3B" fontSize="19" fontWeight="700">
+                {visualData.rightPan?.sub || "Standar Wajib"}
+              </text>
+            </g>
+          </svg>
+
+          {visualData.scaleRuleText && (
+            <div
+              style={{
+                fontSize: 32,
+                fontWeight: 800,
+                color: primaryText,
+                textAlign: "center",
+                lineHeight: 1.35,
+                marginTop: 8,
+              }}
+            >
+              {visualData.scaleRuleText}
+            </div>
+          )}
+        </div>
+
+        {/* Kartu Perisai Bawah (Misal: JHT Tetap Utuh / Terpisah) */}
+        {visualData.bottomShield && (
+          <div
+            style={{
+              background: "#FFFFFF",
+              border: `5px solid ${themeConfig.secondaryGlow}`,
+              boxShadow: shadowStyle,
+              borderRadius: 28,
+              padding: "26px 30px",
+              display: "flex",
+              alignItems: "center",
+              gap: 22,
+              transform: `translateY(${interpolate(shieldPop, [0, 1], [30, 0])}px) scale(${shieldPop})`,
+              opacity: shieldPop,
+            }}
+          >
+            <div
+              style={{
+                width: 84,
+                height: 84,
+                borderRadius: 22,
+                background: themeConfig.secondaryGlow,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <VectorIcon name="shield" color="#0F172A" size={46} />
+            </div>
+            <div style={{ flex: 1 }}>
+              {visualData.bottomShield.badge && (
+                <div
+                  style={{
+                    display: "inline-block",
+                    background: "#0F172A",
+                    color: themeConfig.secondaryGlow,
+                    fontSize: 20,
+                    fontWeight: 900,
+                    padding: "4px 14px",
+                    borderRadius: 99,
+                    marginBottom: 6,
+                  }}
+                >
+                  {visualData.bottomShield.badge}
+                </div>
+              )}
+              <div style={{ fontSize: 36, fontWeight: 900, color: "#0F172A" }}>
+                {visualData.bottomShield.title}
+              </div>
+              {visualData.bottomShield.detail && (
+                <div style={{ fontSize: 27, fontWeight: 700, color: "#334155", marginTop: 4 }}>
+                  {visualData.bottomShield.detail}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // NEW 4: CHECKLIST-GRID (Daftar 3–6 Langkah Sinkron Word-Level)
+  // =========================================================================
+  if (layoutType === "checklist-grid" && safeSteps.length > 0) {
+    const stepTriggers = safeSteps.map((st, idx) =>
+      resolveTriggerFrame(
+        st.triggerWord,
+        idx,
+        safeSteps.length,
+        sceneStartSec,
+        sceneDurationInFrames,
+        wordTimings,
+        fps
+      )
+    );
+
+    const isCompact = safeSteps.length >= 5;
+
+    return (
+      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: isCompact ? 14 : 20 }}>
+        {safeSteps.map((step, idx) => {
+          const appear = stepTriggers[idx];
+          const pop = spring({
+            frame: Math.max(0, frame - appear),
+            fps,
+            config: springCfg,
+          });
+          const checkDone = frame >= appear + 6;
+          const isCurrent =
+            frame >= appear &&
+            (idx === safeSteps.length - 1 || frame < stepTriggers[idx + 1]);
+
+          return (
+            <div
+              key={idx}
+              style={{
+                background: "#FFFFFF",
+                border: isCurrent
+                  ? `5px solid ${isLight ? "#18181B" : accentColor}`
+                  : borderStyle,
+                boxShadow: isCurrent ? shadowStyle : "none",
+                borderRadius: 22,
+                padding: isCompact ? "18px 24px" : "24px 28px",
+                display: "flex",
+                alignItems: "center",
+                gap: 20,
+                transform: `translateX(${interpolate(pop, [0, 1], [-30, 0])}px) scale(${
+                  isCurrent ? 1.02 : 0.98
+                })`,
+                opacity: pop * (isCurrent ? 1 : 0.84),
+              }}
+            >
+              <div
+                style={{
+                  width: isCompact ? 54 : 68,
+                  height: isCompact ? 54 : 68,
+                  borderRadius: 16,
+                  background: checkDone ? "#16A34A" : iconTintBg,
+                  color: checkDone ? "#FFFFFF" : "#0F172A",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: isCompact ? 28 : 34,
+                  fontWeight: 900,
+                  flexShrink: 0,
+                }}
+              >
+                {checkDone ? "✓" : idx + 1}
+              </div>
+
+              <div style={{ flex: 1 }}>
+                <div
+                  style={{
+                    fontSize: isCompact ? 33 : 38,
+                    fontWeight: 900,
+                    color: "#0F172A",
+                    lineHeight: 1.15,
+                  }}
+                >
+                  {step.title}
+                </div>
+                {step.detail && (
+                  <div
+                    style={{
+                      fontSize: isCompact ? 25 : 28,
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginTop: 4,
+                    }}
+                  >
+                    {step.detail}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // 0. ILLUSTRATED HERO
   if (layoutType === "illustrated-hero") {
     const quoteEnter = spring({ frame: Math.max(0, frame - 6), fps, config: springCfg });
     return (
@@ -652,7 +1295,7 @@ export const VisualStage: React.FC<{
 
     const slot = Math.max(
       1,
-      Math.floor((sceneDurationInFrames * 0.65) / Math.max(lines.length, 1))
+      Math.floor((sceneDurationInFrames * 0.6) / Math.max(lines.length, 1))
     );
 
     return (
@@ -667,7 +1310,7 @@ export const VisualStage: React.FC<{
         }}
       >
         {lines.map((line, idx) => {
-          const appear = idx * Math.floor(slot * 0.75);
+          const appear = idx * Math.floor(slot * 0.7);
           const pop = spring({
             frame: Math.max(0, frame - appear),
             fps,
@@ -778,29 +1421,8 @@ export const VisualStage: React.FC<{
 
     const centerPop = spring({ frame, fps, config: springCfg });
 
-    const targetCoord = coords[activeNodeIdx] || { x: 480, y: 470 };
-    const camPanX = interpolate(
-      frame % slot,
-      [0, 12],
-      [0, (480 - targetCoord.x) * 0.06],
-      { extrapolateRight: "clamp" }
-    );
-    const camPanY = interpolate(
-      frame % slot,
-      [0, 12],
-      [0, (470 - targetCoord.y) * 0.06],
-      { extrapolateRight: "clamp" }
-    );
-
     return (
-      <div
-        style={{
-          width: 960,
-          height: 940,
-          position: "relative",
-          transform: `translate(${camPanX}px, ${camPanY}px) scale(1.02)`,
-        }}
-      >
+      <div style={{ width: 960, height: 940, position: "relative" }}>
         <svg
           width="960"
           height="940"
@@ -810,12 +1432,6 @@ export const VisualStage: React.FC<{
           {nodes.slice(0, 4).map((_, idx) => {
             const c = coords[idx];
             const isHighlighted = idx === activeNodeIdx;
-            const lineProgress = interpolate(
-              frame - idx * 8,
-              [0, 16],
-              [1, 0],
-              { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-            );
             return (
               <line
                 key={idx}
@@ -831,8 +1447,6 @@ export const VisualStage: React.FC<{
                     : "rgba(255,255,255,0.25)"
                 }
                 strokeWidth={isHighlighted ? 7 : 4}
-                strokeDasharray="600"
-                strokeDashoffset={600 * lineProgress}
               />
             );
           })}
@@ -860,10 +1474,7 @@ export const VisualStage: React.FC<{
             zIndex: 10,
           }}
         >
-          <div style={{ fontSize: 22, fontWeight: 900, opacity: 0.8 }}>
-            POROS UTAMA
-          </div>
-          <div style={{ fontSize: 38, fontWeight: 900, lineHeight: 1.15, marginTop: 6 }}>
+          <div style={{ fontSize: 38, fontWeight: 900, lineHeight: 1.15 }}>
             {visualData.centerNode || visualData.rootLabel || "TITIK SENTRAL"}
           </div>
         </div>
@@ -923,11 +1534,17 @@ export const VisualStage: React.FC<{
 
   // C. TIMELINE RIBBON
   if (layoutType === "timeline-ribbon" && safeSteps.length > 0) {
-    const slot = Math.max(
-      1,
-      Math.floor((sceneDurationInFrames * 0.74) / safeSteps.length)
+    const stepTriggers = safeSteps.map((st, idx) =>
+      resolveTriggerFrame(
+        st.triggerWord,
+        idx,
+        safeSteps.length,
+        sceneStartSec,
+        sceneDurationInFrames,
+        wordTimings,
+        fps
+      )
     );
-    const activeIdx = Math.min(safeSteps.length - 1, Math.floor(frame / slot));
     const lineHeightPct = interpolate(
       frame,
       [0, sceneDurationInFrames * 0.75],
@@ -943,7 +1560,7 @@ export const VisualStage: React.FC<{
           paddingLeft: 74,
           display: "flex",
           flexDirection: "column",
-          gap: 28,
+          gap: 24,
         }}
       >
         <div
@@ -968,34 +1585,32 @@ export const VisualStage: React.FC<{
         </div>
 
         {safeSteps.map((step, idx) => {
-          const appear = idx * Math.floor(slot * 0.8);
+          const appear = stepTriggers[idx];
           const pop = spring({
             frame: Math.max(0, frame - appear),
             fps,
             config: springCfg,
           });
-          const isFocused = idx === activeIdx;
+          const isFocused =
+            frame >= appear &&
+            (idx === safeSteps.length - 1 || frame < stepTriggers[idx + 1]);
 
           return (
             <div
               key={idx}
               style={{
                 position: "relative",
-                background: isFocused
-                  ? "#FFFFFF"
-                  : isLight
-                  ? "rgba(255,255,255,0.75)"
-                  : "rgba(255,255,255,0.92)",
+                background: "#FFFFFF",
                 border: isFocused
                   ? `5px solid ${isLight ? "#18181B" : accentColor}`
                   : borderStyle,
                 boxShadow: isFocused ? shadowStyle : "none",
                 borderRadius: 24,
-                padding: "26px 30px",
+                padding: "24px 28px",
                 transform: `translateX(${interpolate(pop, [0, 1], [40, 0])}px) scale(${
                   isFocused ? 1.02 : 0.97
                 })`,
-                opacity: pop * (isFocused ? 1 : 0.72),
+                opacity: pop * (isFocused ? 1 : 0.76),
               }}
             >
               <div
@@ -1155,16 +1770,7 @@ export const VisualStage: React.FC<{
     const localFrame = frame - activeIdx * slotFrames;
 
     const morphIn = spring({ frame: localFrame, fps, config: springCfg });
-    const morphOut = interpolate(
-      localFrame,
-      [slotFrames - 8, slotFrames],
-      [1, 0],
-      { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-    );
-
     const currentItem = items[activeIdx];
-    const wordScale = interpolate(morphIn, [0, 1], [0.55, 1]);
-    const wordBlur = interpolate(morphIn, [0, 1], [14, 0]);
     const pillColor = currentItem.color || accentColor;
 
     return (
@@ -1178,25 +1784,6 @@ export const VisualStage: React.FC<{
           gap: 32,
         }}
       >
-        <div style={{ display: "flex", gap: 14 }}>
-          {items.map((_, i) => (
-            <div
-              key={i}
-              style={{
-                width: i === activeIdx ? 54 : 18,
-                height: 18,
-                borderRadius: 99,
-                background:
-                  i === activeIdx
-                    ? pillColor
-                    : isLight
-                    ? "rgba(24,24,27,0.25)"
-                    : "rgba(255,255,255,0.25)",
-              }}
-            />
-          ))}
-        </div>
-
         <div
           style={{
             width: "100%",
@@ -1206,9 +1793,8 @@ export const VisualStage: React.FC<{
             borderRadius: 34,
             padding: "64px 36px",
             textAlign: "center",
-            transform: `scale(${wordScale})`,
-            opacity: morphIn * (activeIdx === items.length - 1 ? 1 : morphOut),
-            filter: `blur(${wordBlur}px)`,
+            transform: `scale(${interpolate(morphIn, [0, 1], [0.65, 1])})`,
+            opacity: morphIn,
           }}
         >
           <div
@@ -1221,35 +1807,17 @@ export const VisualStage: React.FC<{
               padding: "10px 26px",
               borderRadius: 999,
               marginBottom: 24,
-              letterSpacing: 1.5,
             }}
           >
             POIN {activeIdx + 1} DARI {items.length}
           </div>
 
-          <div
-            style={{
-              fontSize: 96,
-              fontWeight: 900,
-              lineHeight: 1.05,
-              color: "#0F172A",
-              letterSpacing: -1,
-              wordBreak: "break-word",
-            }}
-          >
+          <div style={{ fontSize: 92, fontWeight: 900, lineHeight: 1.05, color: "#0F172A" }}>
             {currentItem.word}
           </div>
 
           {currentItem.sub && (
-            <div
-              style={{
-                fontSize: 38,
-                fontWeight: 700,
-                color: "#334155",
-                marginTop: 24,
-                lineHeight: 1.35,
-              }}
-            >
+            <div style={{ fontSize: 38, fontWeight: 700, color: "#334155", marginTop: 24 }}>
               {currentItem.sub}
             </div>
           )}
@@ -1266,8 +1834,17 @@ export const VisualStage: React.FC<{
       extrapolateRight: "clamp",
     });
 
-    const slot = Math.floor((sceneDurationInFrames * 0.72) / safeSteps.length);
-    const activeIdx = Math.min(safeSteps.length - 1, Math.floor(frame / Math.max(slot, 1)));
+    const stepTriggers = safeSteps.map((st, idx) =>
+      resolveTriggerFrame(
+        st.triggerWord,
+        idx,
+        safeSteps.length,
+        sceneStartSec,
+        sceneDurationInFrames,
+        wordTimings,
+        fps
+      )
+    );
 
     return (
       <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center" }}>
@@ -1287,7 +1864,7 @@ export const VisualStage: React.FC<{
             zIndex: 3,
           }}
         >
-          {visualData?.rootLabel || "AKAR KONSEP"}
+          {visualData?.rootLabel || "KOMPONEN UTAMA"}
         </div>
 
         <svg width="860" height="84" viewBox="0 0 860 84" style={{ overflow: "visible" }}>
@@ -1304,13 +1881,15 @@ export const VisualStage: React.FC<{
 
         <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 20 }}>
           {safeSteps.map((step, idx) => {
-            const appearFrame = 10 + idx * Math.floor(slot * 0.85);
+            const appearFrame = stepTriggers[idx];
             const pop = spring({
               frame: Math.max(0, frame - appearFrame),
               fps,
               config: springCfg,
             });
-            const isFocused = idx === activeIdx;
+            const isFocused =
+              frame >= appearFrame &&
+              (idx === safeSteps.length - 1 || frame < stepTriggers[idx + 1]);
 
             return (
               <div
@@ -1322,7 +1901,7 @@ export const VisualStage: React.FC<{
                     : borderStyle,
                   boxShadow: shadowStyle,
                   borderRadius: 26,
-                  padding: "28px 30px",
+                  padding: "26px 30px",
                   display: "flex",
                   alignItems: "center",
                   gap: 24,
@@ -1407,8 +1986,17 @@ export const VisualStage: React.FC<{
         )}
 
         {safeSteps.map((step, idx) => {
+          const appear = resolveTriggerFrame(
+            step.triggerWord,
+            idx,
+            safeSteps.length,
+            sceneStartSec,
+            sceneDurationInFrames,
+            wordTimings,
+            fps
+          );
           const pop = spring({
-            frame: Math.max(0, frame - (10 + idx * 18)),
+            frame: Math.max(0, frame - appear),
             fps,
             config: springCfg,
           });
@@ -1514,10 +2102,6 @@ export const VisualStage: React.FC<{
                   lineHeight: 1.45,
                   color: "#0F172A",
                   textAlign: "center",
-                  borderTop: visualData.arabicText
-                    ? "3px dashed rgba(100,116,139,0.4)"
-                    : "none",
-                  paddingTop: visualData.arabicText ? 26 : 0,
                 }}
               >
                 {visualData.quoteBox}
@@ -1583,24 +2167,20 @@ export const VisualStage: React.FC<{
               {left.isPositive ? "✓ " : "✕ "}
               {left.label || "SISI A"}
             </div>
-            {leftPoints.map((pt, i) => {
-              const ptVis = spring({ frame: Math.max(0, frame - (i * 15 + 6)), fps });
-              return (
-                <div
-                  key={i}
-                  style={{
-                    fontSize: 38,
-                    fontWeight: 800,
-                    color: "#0F172A",
-                    marginTop: 12,
-                    lineHeight: 1.3,
-                    opacity: ptVis,
-                  }}
-                >
-                  • {pt}
-                </div>
-              );
-            })}
+            {leftPoints.map((pt, i) => (
+              <div
+                key={i}
+                style={{
+                  fontSize: 38,
+                  fontWeight: 800,
+                  color: "#0F172A",
+                  marginTop: 12,
+                  lineHeight: 1.3,
+                }}
+              >
+                • {pt}
+              </div>
+            ))}
           </div>
         )}
 
@@ -1633,27 +2213,20 @@ export const VisualStage: React.FC<{
               {right.isPositive ? "✓ " : "✕ "}
               {right.label || "SISI B"}
             </div>
-            {rightPoints.map((pt, i) => {
-              const ptVis = spring({
-                frame: Math.max(0, frame - (midPoint + i * 15 + 6)),
-                fps,
-              });
-              return (
-                <div
-                  key={i}
-                  style={{
-                    fontSize: 38,
-                    fontWeight: 800,
-                    color: "#0F172A",
-                    marginTop: 12,
-                    lineHeight: 1.3,
-                    opacity: ptVis,
-                  }}
-                >
-                  • {pt}
-                </div>
-              );
-            })}
+            {rightPoints.map((pt, i) => (
+              <div
+                key={i}
+                style={{
+                  fontSize: 38,
+                  fontWeight: 800,
+                  color: "#0F172A",
+                  marginTop: 12,
+                  lineHeight: 1.3,
+                }}
+              >
+                • {pt}
+              </div>
+            ))}
           </div>
         )}
 
@@ -1680,21 +2253,24 @@ export const VisualStage: React.FC<{
     );
   }
 
-  // 7. BULLET CARDS / PROCESS FLOW
-  const stepSlot = Math.max(
-    1,
-    Math.floor((sceneDurationInFrames * 0.72) / Math.max(safeSteps.length, 1))
-  );
-  const focusedStepIdx = Math.min(
-    Math.max(0, safeSteps.length - 1),
-    Math.floor(frame / stepSlot)
+  // 7. BULLET CARDS / PROCESS FLOW (Sinkron Word-Level)
+  const stepTriggers = safeSteps.map((st, idx) =>
+    resolveTriggerFrame(
+      st.triggerWord,
+      idx,
+      safeSteps.length,
+      sceneStartSec,
+      sceneDurationInFrames,
+      wordTimings,
+      fps
+    )
   );
 
   return (
-    <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 22 }}>
-      {renderInlineMedia(250)}
+    <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 20 }}>
+      {renderInlineMedia(240)}
       {safeSteps.map((step, index) => {
-        const stepStart = index * Math.floor(stepSlot * 0.85);
+        const stepStart = stepTriggers[index];
         const pop = spring({
           frame: Math.max(0, frame - stepStart),
           fps,
@@ -1702,13 +2278,15 @@ export const VisualStage: React.FC<{
         });
 
         const actionProgress = interpolate(
-          frame - (stepStart + 16),
-          [0, 12],
+          frame - (stepStart + 10),
+          [0, 10],
           [0, 1],
           { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
         );
 
-        const isFocused = index === focusedStepIdx;
+        const isFocused =
+          frame >= stepStart &&
+          (index === safeSteps.length - 1 || frame < stepTriggers[index + 1]);
 
         return (
           <div
@@ -1720,23 +2298,23 @@ export const VisualStage: React.FC<{
                 : borderStyle,
               boxShadow: shadowStyle,
               borderRadius: 28,
-              padding: "30px 30px",
+              padding: "26px 28px",
               display: "flex",
               alignItems: "center",
-              gap: 24,
+              gap: 22,
               position: "relative",
               transform: `translateY(${interpolate(pop, [0, 1], [32, 0])}px) scale(${interpolate(
                 pop,
                 [0, 1],
                 [0.94, isFocused ? 1.03 : 0.98]
               )})`,
-              opacity: pop * (isFocused ? 1 : 0.78),
+              opacity: pop * (isFocused ? 1 : 0.8),
             }}
           >
             <div
               style={{
-                width: 86,
-                height: 86,
+                width: 82,
+                height: 82,
                 borderRadius: 22,
                 background: isFocused ? accentColor : iconTintBg,
                 display: "flex",
@@ -1745,13 +2323,13 @@ export const VisualStage: React.FC<{
                 flexShrink: 0,
               }}
             >
-              <VectorIcon name={step.icon} color="#0F172A" size={48} />
+              <VectorIcon name={step.icon} color="#0F172A" size={46} />
             </div>
 
             <div style={{ flex: 1 }}>
               <div
                 style={{
-                  fontSize: 40,
+                  fontSize: 38,
                   fontWeight: 900,
                   color: "#0F172A",
                   lineHeight: 1.2,
@@ -1780,10 +2358,10 @@ export const VisualStage: React.FC<{
               {step.detail && (
                 <div
                   style={{
-                    fontSize: 30,
+                    fontSize: 28,
                     fontWeight: 700,
                     color: "#334155",
-                    marginTop: 8,
+                    marginTop: 6,
                     lineHeight: 1.3,
                   }}
                 >
@@ -1794,15 +2372,15 @@ export const VisualStage: React.FC<{
 
             <div
               style={{
-                width: 56,
-                height: 56,
+                width: 52,
+                height: 52,
                 borderRadius: "50%",
                 background: step.strike ? "#DC2626" : "#16A34A",
                 color: "#FFFFFF",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: 30,
+                fontSize: 28,
                 fontWeight: 900,
                 flexShrink: 0,
                 transform: `scale(${actionProgress})`,
@@ -1822,6 +2400,8 @@ const SceneView: React.FC<{
   scene: SceneItem;
   index: number;
   totalScenes: number;
+  globalStartFrame: number;
+  totalVideoFrames: number;
   themeConfig: ResolvedThemeConfig;
   defaultAccent: string;
   globalPresenter?: string;
@@ -1829,6 +2409,8 @@ const SceneView: React.FC<{
   scene,
   index,
   totalScenes,
+  globalStartFrame,
+  totalVideoFrames,
   themeConfig,
   defaultAccent,
   globalPresenter,
@@ -1845,21 +2427,30 @@ const SceneView: React.FC<{
   const presenterSrc = scene.presenterFile || globalPresenter;
 
   const enter = spring({ frame, fps, config: themeConfig.springConfig });
-  const enterOpacity = interpolate(frame, [0, 6], [0, 1], {
+  const enterOpacity = interpolate(frame, [0, 5], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
   const exitOpacity = interpolate(
     frame,
-    [durationInFrames - 6, durationInFrames],
+    [durationInFrames - 5, durationInFrames],
     [1, 0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
+  // Sapuan Blok Warna Transisi Cepat ala Claude Explainer (frame 0..9)
+  const wipeTranslate =
+    index > 0
+      ? interpolate(frame, [0, 9], [0, 105], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        })
+      : 105;
+
   const cameraScale = interpolate(
     frame,
     [0, durationInFrames],
-    [1.0, 1.045],
+    [1.0, 1.035],
     { extrapolateRight: "clamp" }
   );
 
@@ -1908,9 +2499,9 @@ const SceneView: React.FC<{
   }
   const currentChunkWords = chunks[activeChunkIdx] || [];
 
-  const sceneProgress = interpolate(
-    frame,
-    [0, durationInFrames],
+  const globalProgress = interpolate(
+    globalStartFrame + frame,
+    [0, Math.max(totalVideoFrames, 1)],
     [0, 100],
     { extrapolateRight: "clamp" }
   );
@@ -1947,7 +2538,7 @@ const SceneView: React.FC<{
       style={{
         backgroundColor: bgColor,
         opacity: enterOpacity * exitOpacity,
-        padding: "70px 52px 175px 52px",
+        padding: "68px 52px 175px 52px",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -2032,7 +2623,7 @@ const SceneView: React.FC<{
             letterSpacing: 1.5,
             padding: "10px 24px",
             borderRadius: 999,
-            marginBottom: 18,
+            marginBottom: 16,
           }}
         >
           {scene.badge || "POIN"} • {index + 1}/{totalScenes}
@@ -2040,7 +2631,7 @@ const SceneView: React.FC<{
 
         <div
           style={{
-            fontSize: 70,
+            fontSize: 68,
             fontWeight: 900,
             lineHeight: 1.12,
             color: primaryText,
@@ -2064,8 +2655,8 @@ const SceneView: React.FC<{
           alignItems: "center",
           justifyContent: "center",
           zIndex: 3,
-          marginTop: 18,
-          marginBottom: 18,
+          marginTop: 16,
+          marginBottom: 16,
           transform: `scale(${cameraScale})`,
         }}
       >
@@ -2077,6 +2668,8 @@ const SceneView: React.FC<{
           presenterSrc={presenterSrc}
           visualData={scene.visualData}
           sceneDurationInFrames={durationInFrames}
+          sceneStartSec={sceneStartSec}
+          wordTimings={scene.wordTimings}
         />
       </div>
 
@@ -2123,7 +2716,7 @@ const SceneView: React.FC<{
         </div>
       )}
 
-      {/* Progress Bar */}
+      {/* Global Video Progress Bar */}
       <div
         style={{
           position: "absolute",
@@ -2139,12 +2732,26 @@ const SceneView: React.FC<{
       >
         <div
           style={{
-            width: `${sceneProgress}%`,
+            width: `${globalProgress}%`,
             height: "100%",
             background: isLight ? "#18181B" : accent,
           }}
         />
       </div>
+
+      {/* Full-Screen Color Wipe Overlay */}
+      {wipeTranslate < 100 && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundColor: accent,
+            transform: `translateX(${wipeTranslate}%)`,
+            zIndex: 20,
+            pointerEvents: "none",
+          }}
+        />
+      )}
     </AbsoluteFill>
   );
 };
@@ -2157,12 +2764,20 @@ export const DynamicMotionVideo: React.FC<VideoProps> = ({
   presenterFile,
   theme = "auto",
   accentColor,
+  totalDurationInFrames,
   scenes = [],
 }) => {
   const { fps } = useVideoConfig();
   const safeScenes = Array.isArray(scenes) ? scenes : [];
   const themeConfig = resolveThemeConfig(theme, title, safeScenes);
   const effectiveAccent = accentColor || themeConfig.defaultAccent;
+
+  const computedTotalFrames =
+    totalDurationInFrames ||
+    safeScenes.reduce(
+      (acc, sc) => acc + Math.max(fps * 2, Math.round((sc.durationInSeconds || 5) * fps)),
+      0
+    );
 
   let currentStartFrame = 0;
 
@@ -2190,13 +2805,15 @@ export const DynamicMotionVideo: React.FC<VideoProps> = ({
             )}
 
             {sfxWhooshFile && idx > 0 && (
-              <Audio src={staticFile(sfxWhooshFile)} volume={0.24} />
+              <Audio src={staticFile(sfxWhooshFile)} volume={0.26} />
             )}
 
             <SceneView
               scene={scene}
               index={idx}
               totalScenes={safeScenes.length}
+              globalStartFrame={from}
+              totalVideoFrames={computedTotalFrames}
               themeConfig={themeConfig}
               defaultAccent={effectiveAccent}
               globalPresenter={presenterFile}
