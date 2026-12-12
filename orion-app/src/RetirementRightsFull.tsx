@@ -61,23 +61,56 @@ const ThreeRights:React.FC=()=> <Scene kind={2} title="TIGA KOMPONEN HAK" subtit
  <div style={{display:"grid",gap:34,marginTop:30}}>{[{n:"2×",t:"UANG PESANGON",c:C.gold},{n:"1×",t:"UPMK",c:C.red},{n:"+",t:"UPH",c:C.green}].map((x,i)=><VoiceCue key={x.t} start={154+i*48} end={950}><Panel delay={0} accent={C.navy} bg={x.c} style={{display:"flex",alignItems:"center",gap:34,transform:`translateX(${Math.sin(i+1)*18}px)`}}><div style={{width:150,height:150,borderRadius:30,background:C.navy,display:"grid",placeItems:"center"}}><Txt size={62}>{x.n}</Txt></div><Txt size={42} color={C.navy} align="left">{x.t}</Txt></Panel></VoiceCue>)}</div>
  </Scene>;
 
-const Pesangon:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConfig();return <Scene kind={3} title="PESANGON DASAR" subtitle="MASA KERJA MENENTUKAN BULAN UPAH" from={0} to={1350} light>
- <div style={{height:800,display:"flex",alignItems:"end",gap:8,padding:"0 4px 40px"}}>
- {Array.from({length:9},(_,i)=>{const h=100+(i+1)*66;const p=spring({frame:f-6-i*5,fps,config:{damping:15,stiffness:85}});return <div key={i} style={{flex:1,height:h,background:i===8?C.gold:C.blue,borderRadius:"14px 14px 4px 4px",transform:`scaleY(${p})`,transformOrigin:"bottom",display:"flex",alignItems:"center",justifyContent:"start",flexDirection:"column",paddingTop:15}}><Txt size={28} color={i===8?C.navy:C.white}>{i+1}</Txt><div style={{fontSize:15,fontWeight:900,color:i===8?C.navy:C.white,marginTop:12,textAlign:"center"}}>{i===0?"<1 th":i===8?"≥8 th":`${i}–<${i+1} th`}</div></div>})}
- </div><Panel bg={C.navy}><Txt size={35}>DASAR MAKSIMUM: 9 BULAN UPAH</Txt></Panel>
- </Scene>};
+const Pesangon:React.FC=()=>{
+ const f=useCurrentFrame(); const {fps}=useVideoConfig();
+ const labels=["<1 th","1–<2 th","2–<3 th","3–<4 th","4–<5 th","5–<6 th","6–<7 th","7–<8 th","≥8 th"];
+ return <Scene kind={3} title="PESANGON DASAR" subtitle="MASA KERJA MEMBENTUK HAK" from={0} to={1350} light>
+  <div style={{position:"relative",height:790,padding:"0 8px"}}>
+   <div style={{position:"absolute",left:10,right:10,bottom:110,height:5,background:"#18243B33"}}/>
+   <div style={{display:"flex",alignItems:"end",gap:8,height:650,paddingBottom:115}}>
+    {labels.map((label,i)=>{const p=spring({frame:f-8-i*8,fps,config:{damping:15,stiffness:78}});const h=90+(i+1)*53;return <div key={label} style={{flex:1,height:h,opacity:p,transform:`scaleY(${p})`,transformOrigin:"bottom",background:i===8?C.gold:C.blue,borderRadius:"13px 13px 3px 3px",display:"flex",flexDirection:"column",alignItems:"center",paddingTop:15,boxShadow:"0 12px 24px #101D3A22"}}>
+      <Txt size={25} color={i===8?C.navy:C.white}>{i+1}</Txt><div style={{fontSize:14,fontWeight:900,color:i===8?C.navy:C.white,marginTop:9,textAlign:"center"}}>{label}</div>
+     </div>})}
+   </div>
+   <div style={{position:"absolute",left:20,right:20,bottom:12,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+    <Txt size={23} color={C.ink}>MASA KERJA</Txt><div style={{background:C.gold,borderRadius:30,padding:"18px 26px"}}><Txt size={27} color={C.navy}>MAKSIMUM 9 BULAN UPAH</Txt></div>
+   </div>
+   <div style={{position:"absolute",top:20,left:0,right:0,display:"flex",justifyContent:"center",opacity:fade(f,75,105)}}><Txt size={25} color={C.blue}>SETIAP TAHUN KERJA MENAMBAH HAK</Txt></div>
+  </div>
+ </Scene>
+};
 
-const Double:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConfig();const p=spring({frame:f-30,fps,config:{damping:12,stiffness:75}});return <Scene kind={4} title="PENGALI PENSIUN" subtitle="PESANGON DASAR DIKALIKAN DUA" from={0} to={660}>
- <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:24,alignItems:"center",height:620}}>
-  {[0,1].map((r)=><div key={r} style={{display:"grid",gap:12,transform:`translateY(${r?40:-40}px)`}}>{Array.from({length:9},(_,i)=><div key={i} style={{height:55,background:r?C.gold:C.blue,borderRadius:10,opacity:p,transform:`scaleX(${p})`,transformOrigin:"left"}}/>)}</div>)}
- </div><Txt size={64} color={C.gold}>9 → 18 BULAN</Txt>
- </Scene>};
+const Double:React.FC=()=>{
+ const f=useCurrentFrame(); const {fps}=useVideoConfig();
+ const duplicate=spring({frame:f-105,fps,config:{damping:13,stiffness:68,mass:1.1}});
+ const blocks=(row:number)=><div style={{display:"grid",gap:10}}>{Array.from({length:9},(_,i)=>{const p=spring({frame:f-(row?105:18)-i*5,fps,config:{damping:15,stiffness:90}});return <div key={i} style={{height:49,borderRadius:9,background:row?C.gold:C.blue,transform:`translateX(${(1-p)*(row?500:-500)}px) scaleX(${p})`,opacity:p,transformOrigin:row?"left":"right",boxShadow:"0 7px 0 #07112622"}}/>})}</div>;
+ return <Scene kind={4} title="PENGALI PENSIUN" subtitle="PESANGON DASAR DIKALIKAN DUA" from={0} to={660}>
+  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:26,alignItems:"center",marginTop:35}}>
+   <div><Txt size={24} color={C.sky}>KELOMPOK PERTAMA</Txt>{blocks(0)}</div>
+   <div style={{opacity:duplicate}}><Txt size={24} color={C.gold}>DUPLIKASI KEDUA</Txt>{blocks(1)}</div>
+  </div>
+  <div style={{marginTop:32,display:"flex",justifyContent:"center",alignItems:"center",gap:20}}>
+   <Txt size={55}>9</Txt><Txt size={52} color={C.gold}>× 2</Txt><Txt size={68} color={C.gold}>18</Txt>
+  </div>
+  <Panel bg={C.gold} style={{marginTop:20}}><Txt size={34} color={C.navy}>9 BULAN MENJADI 18 BULAN UPAH</Txt></Panel>
+ </Scene>
+};
 
-const Upmk:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConfig();const vals=[2,3,4,5,6,7,8,10];return <Scene kind={5} title="UPMK" subtitle="UANG PENGHARGAAN MASA KERJA" from={0} to={1200}>
- <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:18}}>
- {vals.map((v,i)=>{const p=spring({frame:f-10-i*8,fps,config:{damping:14,stiffness:85}});return <Panel key={v} delay={i*7} accent={C.red} bg={i===7?C.gold:C.blue} style={{height:220,display:"flex",flexDirection:"column",justifyContent:"center",alignItems:"center",transform:`translateY(${(1-p)*180}px)`}}><Txt size={62} color={i===7?C.navy:C.white}>{v}</Txt><Txt size={18} color={i===7?C.navy:C.white}>{["3–<6","6–<9","9–<12","12–<15","15–<18","18–<21","21–<24","≥24"][i]} TH</Txt></Panel>})}
- </div><Panel bg={C.gold} style={{marginTop:32}}><Txt size={36} color={C.navy}>HINGGA 10 BULAN UPAH</Txt></Panel>
- </Scene>};
+const Upmk:React.FC=()=>{
+ const f=useCurrentFrame(); const {fps}=useVideoConfig();
+ const vals=[2,3,4,5,6,7,8,10]; const ranges=["3–<6","6–<9","9–<12","12–<15","15–<18","18–<21","21–<24","≥24"];
+ return <Scene kind={5} title="UPMK" subtitle="PENGHARGAAN ATAS MASA KERJA" from={0} to={1200}>
+  <div style={{position:"relative",paddingTop:30}}>
+   <div style={{position:"absolute",left:20,right:20,top:390,height:8,background:"#FFFFFF33",borderRadius:8}}/>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:18}}>
+    {vals.map((v,i)=>{const p=spring({frame:f-18-i*12,fps,config:{damping:14,stiffness:85}});return <div key={v} style={{opacity:p,transform:`translateY(${(1-p)*140}px) scale(${.9+.1*p})`,background:i===7?C.gold:C.blue,borderRadius:24,padding:"28px 10px",height:240,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",boxShadow:"0 16px 0 #07112633",borderBottom:`8px solid ${i===7?"#D69D00":"#142C50"}`}}>
+      <Txt size={65} color={i===7?C.navy:C.white}>{v}</Txt><Txt size={20} color={i===7?C.navy:C.white}>BULAN</Txt><div style={{marginTop:18,fontSize:18,fontWeight:900,color:i===7?C.navy:C.white}}>{ranges[i]} TAHUN</div>
+     </div>})}
+   </div>
+   <div style={{marginTop:42,display:"flex",justifyContent:"center"}}><Panel bg={C.gold}><Txt size={35} color={C.navy}>HINGGA 10 BULAN UPAH</Txt></Panel></div>
+  </div>
+ </Scene>
+};
 
 const Uph:React.FC=()=> <Scene kind={6} title="UANG PENGGANTIAN HAK" subtitle="UPH · TIGA UNSUR YANG DIPERIKSA" from={0} to={840} light>
  <div style={{display:"grid",gap:26}}>{[{n:"01",t:"Cuti tahunan belum diambil dan belum gugur",c:C.blue},{n:"02",t:"Ongkos pulang pekerja beserta keluarga",c:C.red},{n:"03",t:"Hak lain dalam PK, PP, atau PKB",c:C.green}].map((x,i)=><Panel key={x.n} delay={i*12} accent={C.gold} bg={x.c} style={{display:"flex",gap:24,alignItems:"center",minHeight:155}}><Txt size={52}>{x.n}</Txt><Txt size={29} align="left">{x.t}</Txt></Panel>)}</div>
@@ -87,13 +120,24 @@ const Wage:React.FC=()=> <Scene kind={7} title="DASAR PERHITUNGAN UPAH" subtitle
  <div style={{display:"grid",gap:28,marginTop:100}}><Panel bg={C.blue}><Txt size={42}>UPAH POKOK</Txt></Panel><Txt size={68} color={C.red}>+</Txt><Panel bg={C.red}><Txt size={42}>TUNJANGAN TETAP</Txt></Panel><Panel bg={C.gold}><Txt size={43} color={C.navy}>= UPAH DASAR</Txt></Panel></div>
  </Scene>;
 
-const Pension:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConfig();return <Scene kind={8} title="PROGRAM PENSIUN" subtitle="BAGIAN IURAN PEMBERI KERJA YANG DIPERHITUNGKAN" from={0} to={870}>
- <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:22}}>
-  <Panel bg={C.blue}><Txt size={30}>IURAN</Txt><Txt size={26}>PEMBERI KERJA</Txt><div style={{height:210,background:C.gold,borderRadius:18,marginTop:25,transform:`scaleY(${spring({frame:f-20,fps})})`,transformOrigin:"bottom"}}/></Panel>
-  <Panel bg={C.red}><Txt size={30}>IURAN</Txt><Txt size={26}>PEKERJA</Txt><div style={{height:210,background:"#F7A0A0",borderRadius:18,marginTop:25,transform:`scaleY(${spring({frame:f-45,fps})})`,transformOrigin:"bottom"}}/></Panel>
- </div>
- <Panel bg={C.gold} style={{marginTop:35}}><Txt size={34} color={C.navy}>MANFAAT KURANG? PERUSAHAAN BAYAR SELISIH</Txt></Panel>
- </Scene>};
+const Pension:React.FC=()=>{
+ const f=useCurrentFrame(); const {fps}=useVideoConfig();
+ const flow=spring({frame:f-65,fps,config:{damping:16,stiffness:55}});
+ const gap=spring({frame:f-420,fps,config:{damping:14,stiffness:65}});
+ return <Scene kind={8} title="PROGRAM PENSIUN" subtitle="BAGIAN IURAN PEMBERI KERJA DIPERHITUNGKAN" from={0} to={870}>
+  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:24,alignItems:"center"}}>
+   <Panel bg={C.blue}><Txt size={28}>PEMBERI KERJA</Txt><div style={{height:180,marginTop:25,background:C.gold,borderRadius:18,transform:`scaleY(${flow})`,transformOrigin:"bottom"}}/><Txt size={21}>IURAN PERUSAHAAN</Txt></Panel>
+   <Panel bg={C.red}><Txt size={28}>PEKERJA</Txt><div style={{height:180,marginTop:25,background:"#F7A0A0",borderRadius:18,transform:`scaleY(${flow})`,transformOrigin:"bottom"}}/><Txt size={21}>IURAN PEKERJA</Txt></Panel>
+  </div>
+  <div style={{margin:"35px auto",width:150,height:90,display:"grid",placeItems:"center",background:C.gold,borderRadius:24,transform:`translateY(${(1-flow)*70}px) rotate(${(1-flow)*-10}deg)`}}><Txt size={27} color={C.navy}>DANA</Txt></div>
+  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:18,alignItems:"stretch"}}>
+   <Panel bg={C.paper}><Txt size={25} color={C.navy}>MANFAAT PENSIUN</Txt><div style={{height:12,background:C.blue,borderRadius:9,marginTop:20}}/></Panel>
+   <Panel bg={C.paper}><Txt size={25} color={C.navy}>TOTAL HAK</Txt><div style={{height:12,background:C.green,borderRadius:9,marginTop:20}}/></Panel>
+  </div>
+  <div style={{marginTop:25,opacity:gap}}><Panel bg={C.gold}><Txt size={31} color={C.navy}>JIKA KURANG, PERUSAHAAN MEMBAYAR SELISIH</Txt></Panel></div>
+  <div style={{marginTop:18}}><Txt size={22} color={C.sky}>IURAN BERSAMA: HANYA BAGIAN PEMBERI KERJA YANG DIPERHITUNGKAN</Txt></div>
+ </Scene>
+};
 
 const Jht:React.FC=()=> <Scene kind={9} title="JHT TETAP HAK PEKERJA" subtitle="PERIKSA SECARA TERPISAH" from={0} to={450}>
  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:30,marginTop:140}}>
@@ -102,10 +146,19 @@ const Jht:React.FC=()=> <Scene kind={9} title="JHT TETAP HAK PEKERJA" subtitle="
  </div><Txt size={34} color={C.gold}>TIDAK SALING MENGHAPUS</Txt>
  </Scene>;
 
-const Example:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConfig();const items=[{n:"9",t:"PESANGON DASAR"},{n:"× 2",t:"PENGALI PENSIUN"},{n:"18",t:"PESANGON"},{n:"+ 3",t:"UPMK"},{n:"21",t:"SUBTOTAL BULAN UPAH"}];return <Scene kind={10} title="SIMULASI MASA KERJA 8 TAHUN" subtitle="CONTOH SEDERHANA · BUKAN ANGKA FINAL" from={0} to={840} light>
- <div style={{display:"grid",gap:15}}>{items.map((x,i)=>{const p=spring({frame:f-8-i*15,fps,config:{damping:13,stiffness:95}});return <Panel key={x.t} delay={i*12} accent={C.green} bg={i===4?C.gold:C.navy} style={{display:"flex",alignItems:"center",gap:25,transform:`translateX(${(1-p)*900}px)`}}><Txt size={56} color={i===4?C.navy:C.gold}>{x.n}</Txt><Txt size={27} color={i===4?C.navy:C.white} align="left">{x.t}</Txt></Panel>})}</div>
- <Txt size={25} color={C.red}>18 + 3 = 21 BULAN UPAH</Txt>
- </Scene>};
+const Example:React.FC=()=>{
+ const f=useCurrentFrame(); const {fps}=useVideoConfig();
+ const items=[{n:"9",t:"PESANGON DASAR",c:C.blue},{n:"× 2",t:"PENGALI PENSIUN",c:C.red},{n:"18",t:"PESANGON SETELAH PENGALI",c:C.blue},{n:"+ 3",t:"UPMK",c:C.green},{n:"21",t:"SUBTOTAL BULAN UPAH",c:C.gold}];
+ return <Scene kind={10} title="SIMULASI MASA KERJA 8 TAHUN" subtitle="KALKULASI BERTAHAP · SATUAN BULAN UPAH" from={0} to={840} light>
+  <div style={{display:"grid",gap:16}}>
+   {items.map((x,i)=>{const p=spring({frame:f-12-i*22,fps,config:{damping:13,stiffness:90,mass:.9}});return <div key={x.t} style={{display:"flex",alignItems:"center",gap:22,opacity:p,transform:`translateX(${(1-p)*850}px) scale(${.94+.06*p})`,background:x.c,borderRadius:23,padding:"24px 25px",boxShadow:"0 13px 0 #101D3A22"}}>
+    <div style={{width:120,height:100,display:"grid",placeItems:"center",background:i===4?C.navy:C.white,borderRadius:18}}><Txt size={48} color={i===4?C.gold:C.navy}>{x.n}</Txt></div>
+    <div style={{flex:1}}><Txt size={25} align="left" color={i===4?C.navy:C.white}>{x.t}</Txt></div>
+   </div>})}
+  </div>
+  <div style={{marginTop:25,opacity:fade(f,160,205)}}><Txt size={25} color={C.red}>BELUM TERMASUK UPH DAN PENYESUAIAN PROGRAM PENSIUN</Txt></div>
+ </Scene>
+};
 
 const Checklist:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConfig();const list=["Masa kerja tercatat benar","Upah pokok & tunjangan tetap","Pesangon dan UPMK","Uang penggantian hak","Program pensiun dan JHT"];return <Scene kind={11} title="SEBELUM MEMASUKI PENSIUN" subtitle="LIMA HAL YANG PERLU DIPERIKSA" from={0} to={660}>
  <div style={{display:"grid",gap:22}}>{list.map((x,i)=>{const p=spring({frame:f-12-i*17,fps,config:{damping:13,stiffness:100}});return <Panel key={x} delay={i*12} accent={C.gold} bg={i%2?C.blue:C.white} style={{display:"flex",alignItems:"center",gap:25,transform:`translateX(${(1-p)*950}px)`}}><div style={{width:66,height:66,borderRadius:"50%",background:C.green,display:"grid",placeItems:"center",fontSize:44,color:C.white,fontWeight:900}}>✓</div><Txt size={29} color={i%2?C.white:C.navy} align="left">{x}</Txt></Panel>})}</div>
