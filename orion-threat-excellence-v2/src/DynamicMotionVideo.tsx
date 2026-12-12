@@ -224,7 +224,6 @@ function computeSequentialTriggers(
             allMatch = false;
             break;
           }
-          // Untuk angka atau kata pendek <= 2 huruf, wajib cocok persis (exact match)
           if (needle.length <= 2) {
             if (targetWord !== needle) {
               allMatch = false;
@@ -1065,24 +1064,26 @@ export const VisualStage: React.FC<{
             opacity: enter,
           }}
         >
-          <svg width="900" height="290" viewBox="0 0 900 290">
-            <polygon points="450,95 420,255 480,255" fill={accentColor} />
-            <rect x="350" y="250" width="200" height="18" rx="9" fill={accentColor} />
-            <g transform={`translate(450, 105) rotate(${tiltDeg})`}>
+          <svg width="920" height="290" viewBox="0 0 920 290">
+            <polygon points="460,95 430,255 490,255" fill={accentColor} />
+            <rect x="360" y="250" width="200" height="18" rx="9" fill={accentColor} />
+            <g transform={`translate(460, 105) rotate(${tiltDeg})`}>
               <line x1="-310" y1="0" x2="310" y2="0" stroke="#FFFFFF" strokeWidth="11" strokeLinecap="round" />
               <circle cx="0" cy="0" r="18" fill={accentColor} />
-              <rect x="-420" y="20" width="280" height="104" rx="20" fill="#EF4444" stroke="#FFFFFF" strokeWidth="3.5" />
-              <text x="-280" y="64" textAnchor="middle" fill="#FFFFFF" fontSize="25" fontWeight="900">
+              {/* Piringan Kiri (Merah - Lebih Rendah) */}
+              <rect x="-430" y="20" width="320" height="104" rx="20" fill="#EF4444" stroke="#FFFFFF" strokeWidth="3.5" />
+              <text x="-270" y="64" textAnchor="middle" fill="#FFFFFF" fontSize="23" fontWeight="900">
                 {visualData.leftPan?.title || "MANFAAT PENSIUN"}
               </text>
-              <text x="-280" y="98" textAnchor="middle" fill="#FEE2E2" fontSize="22" fontWeight="800">
+              <text x="-270" y="98" textAnchor="middle" fill="#FEE2E2" fontSize="20" fontWeight="800">
                 {visualData.leftPan?.sub || "Jika Lebih Kecil"}
               </text>
-              <rect x="140" y="20" width="280" height="104" rx="20" fill="#10B981" stroke="#FFFFFF" strokeWidth="3.5" />
-              <text x="280" y="64" textAnchor="middle" fill="#0F172A" fontSize="25" fontWeight="900">
+              {/* Piringan Kanan (Hijau - Standar UU) */}
+              <rect x="110" y="20" width="320" height="104" rx="20" fill="#10B981" stroke="#FFFFFF" strokeWidth="3.5" />
+              <text x="270" y="64" textAnchor="middle" fill="#0F172A" fontSize="23" fontWeight="900">
                 {visualData.rightPan?.title || "HAK UNDANG-UNDANG"}
               </text>
-              <text x="280" y="98" textAnchor="middle" fill="#064E3B" fontSize="22" fontWeight="800">
+              <text x="270" y="98" textAnchor="middle" fill="#064E3B" fontSize="20" fontWeight="800">
                 {visualData.rightPan?.sub || "Standar Wajib"}
               </text>
             </g>
