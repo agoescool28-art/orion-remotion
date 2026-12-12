@@ -683,7 +683,20 @@ export const VisualStage: React.FC<{
     : "0 24px 54px rgba(2, 6, 18, 0.72)";
   const iconTintBg = isLight ? accentColor : `${accentColor}38`;
 
-  const safeSteps = Array.isArray(visualData?.steps) ? visualData!.steps! : [];
+  const safeSteps: VisualStep[] = Array.isArray(visualData?.steps)
+    ? visualData!.steps!.map((s: any) =>
+        typeof s === "string"
+          ? { title: s }
+          : {
+              ...s,
+              title: String(s?.title ?? s?.headline ?? s?.label ?? s?.text ?? ""),
+              detail:
+                s?.detail || s?.subtext || s?.sub
+                  ? String(s?.detail ?? s?.subtext ?? s?.sub)
+                  : undefined,
+            }
+      )
+    : [];
 
   const renderInlineMedia = (height = 310) => {
     if (!mediaFile) return null;
