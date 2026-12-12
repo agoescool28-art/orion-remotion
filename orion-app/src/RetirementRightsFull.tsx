@@ -94,7 +94,7 @@ const Closing:React.FC=()=> <AbsoluteFill style={{background:"linear-gradient(14
 
 export const RetirementRightsFull:React.FC=()=> <AbsoluteFill style={{background:C.navy}}>
  <Audio src={staticFile("hak_pensiunclaude.mp3")} volume={1}/>
- <Sequence from={0} durationInFrames={690}><Factory/></Sequence>
+ <Sequence durationInFrames={690}><Factory/></Sequence>
  <Sequence from={690} durationInFrames={900}><Legal/></Sequence>
  <Sequence from={1590} durationInFrames={810}><ThreeRights/></Sequence>
  <Sequence from={2400} durationInFrames={1350}><Pesangon/></Sequence>
