@@ -249,6 +249,7 @@ ATURAN KETAT:
 2. Jangan menghapus atau menambah index baru! Jika satu kata terpecah salah, isi dengan padanan kata per slot atau "" jika sisa pecahan tidak terpakai.
 3. Gabungkan awalan pasif yang terpisah salah kaprah seperti "di hitung" -> "dihitung", "di kali" -> "dikali".
 4. Pertahankan tanda baca akhir kalimat (titik, koma, tanda tanya).
+5. TRIGGER FRASA KUNCI ("triggerWord"): Pada setiap item di dalam "bars", "formulaRows", "steps", atau "multiplierBadge", isi properti "triggerWord" dengan frasa 2–3 kata persis seperti yang tertulis di transkrip saat poin tersebut mulai dibahas (contoh: "kurang dari 1", "8 tahun atau", "dikalikan 2", "masa kerja 8", "UPMK adalah", "subtotal uang", "pertama pastikan", "kedua periksa", "ketiga periksa", "keempat pastikan", "kelima periksa"). JANGAN gunakan angka tunggal saja!
 
 ${referenceScript ? `NASKAH REFERENSI RESMI:\n${referenceScript}\n\n` : ''}DAFTAR KATA ASR:
 ${JSON.stringify(indexedWords)}
@@ -733,9 +734,7 @@ ATURAN SINKRONISASI & PACING WAJIB (SANGAT KRUSIAL!):
   - "editorial-typographic": Tipografi raksasa bertumpuk dengan stabilo warna menyala untuk Hook atau Closing (visualData: { "headlineLines": [{"text": "...", "highlight": true}], "quoteBox": "..." }).
   - "stat-focus": Sorotan 1 angka/kelipatan raksasa + 2 poin pendukung (visualData: { "bigStat": "...", "bigStatSub": "...", "steps": [...] }).
   - "timeline-ribbon": Garis waktu vertikal bercahaya dengan tonggak peristiwa (visualData: { "steps": [{"tag": "...", "title": "...", "detail": "...", "triggerWord": "..."}] }).
-  - "illustrated-hero": Ilustrasi vektor tematik animasi + kutipan kunci (visualData: { "illustration": "open-kitab" | "map-journey" | "spiritual-lantern" | "sanad-chain" | "industrial-gears", "quoteBox": "..." }).
-
-WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
+  - - "illustrated-hero": Ilustrasi vektor tematik animasi + kutipan kunci + maks 2 kartu pendukung (visualData: { "illustration": "open-kitab" | "map-journey" | "spiritual-lantern" | "sanad-chain" | "industrial-gears", "quoteBox": "...", "steps": [{"title": "...", "detail": "...", "triggerWord": "..."}] }).WAJIB keluarkan HANYA valid JSON tanpa markdown fence:
 {
   "title": "Judul Utama Video",
   "theme": "auto",
