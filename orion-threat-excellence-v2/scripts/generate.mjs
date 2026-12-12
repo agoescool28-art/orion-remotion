@@ -20,6 +20,15 @@ const GEMINI_MODELS = [
   "gemini-2.5-flash",
 ];
 
+const LAYOUT_DIRECTOR_RULES = `
+ATURAN WAJIB STRUKTUR VISUAL (ANTI-MONOTON & ANTI-BUG):
+1. DILARANG menggunakan layoutType yang sama pada 2 scene berturut-turut.
+2. Scene 1 (Hook Pembuka) WAJIB menggunakan "editorial-typographic" dengan 3 baris headlineLines singkat (maks 3 kata per baris, 1 baris highlight: true) + "quoteBox".
+3. Setiap scene WAJIB mengisi minimal 2 item di "visualData.steps" (berisi title singkat maks 5 kata + detail maks 8 kata) kecuali untuk "editorial-typographic", "relation-diagram", "big-stat", atau "bar-chart".
+4. Pada "relation-diagram": "relationPositive" dan "relationNegative" WAJIB berupa teks frasa singkat (contoh: "MENGHUBUNGKAN JALUR TIMUR"), DILARANG KERAS mengisi boolean true/false.
+5. Untuk "pixabayQuery": gunakan 2-3 kata kunci bahasa Inggris yang umum dan visual (contoh: "vintage railway station", "carpenter wood workshop", "old historical map", "monument independence indonesia"), hindari nama lokal yang terlalu spesifik agar hasil pencarian selalu ditemukan.
+`;
+
 function cleanWhisperText(text) {
   return String(text || "")
     .replace(/\bpenciun\b/gi, "pensiun")
@@ -41,7 +50,10 @@ function cleanWhisperText(text) {
     .replace(/\bdi perhitungkan\b/gi, "diperhitungkan")
     .replace(/\bkretaapi\b/gi, "kereta api")
     .replace(/\blas karakiat\b/gi, "laskar rakyat")
-    .replace(/\bdinusan tarah\b/gi, "di Nusantara");
+    .replace(/\bdinusan tarah\b/gi, "di Nusantara")
+    .replace(/\bcentra\b/gi, "sentra")
+    .replace(/\bmasakolonial\b/gi, "masa kolonial")
+    .replace(/\bfaktaman\b/gi, "Fakta mana");
 }
 
 function alignWordsWithReferenceScript(whisperWords, referenceScript) {
@@ -85,14 +97,56 @@ function alignWordsWithReferenceScript(whisperWords, referenceScript) {
   });
 }
 
+function alignCleanNarrationTimings(narration, rawWordTimings, sceneStartSec, sceneDurationSec) {
+  const cleanWords = String(narration || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (cleanWords.length === 0) return [];
+
+  if (
+    Array.isArray(rawWordTimings) &&
+    rawWordTimings.length > 0 &&
+    Math.abs(rawWordTimings.length - cleanWords.length) <= Math.ceil(cleanWords.length * 0.35)
+  ) {
+    return cleanWords.map((word, idx) => {
+      const mappedIdx = Math.min(
+        rawWordTimings.length - 1,
+        Math.floor((idx / cleanWords.length) * rawWordTimings.length)
+      );
+      const nextIdx = Math.min(
+        rawWordTimings.length - 1,
+        Math.floor(((idx + 1) / cleanWords.length) * rawWordTimings.length)
+      );
+      return {
+        word,
+        start: rawWordTimings[mappedIdx].start,
+        end: rawWordTimings[nextIdx].end,
+      };
+    });
+  }
+
+  const step = sceneDurationSec / cleanWords.length;
+  return cleanWords.map((word, idx) => ({
+    word,
+    start: Number((sceneStartSec + idx * step).toFixed(2)),
+    end: Number((sceneStartSec + (idx + 1) * step).toFixed(2)),
+  }));
+}
+
 function toCleanStr(val, fallback = "") {
   if (val === null || val === undefined) return fallback;
-  if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
-    return String(val);
+  if (typeof val === "boolean") return fallback;
+  if (typeof val === "string" || typeof val === "number") {
+    const str = String(val).trim();
+    if (str.toLowerCase() === "true" || str.toLowerCase() === "false") return fallback;
+    return str;
   }
   if (typeof val === "object") {
-    return String(
-      val.title || val.headline || val.text || val.label || val.word || fallback
+    return toCleanStr(
+      val.title || val.headline || val.text || val.label || val.word,
+      fallback
     );
   }
   return fallback;
@@ -287,15 +341,25 @@ async function fetchPixabayMediaForScenes(scenes) {
     const query = toCleanStr(sc.visualData?.pixabayQuery, "").trim();
     if (!query || sc.mediaFile) continue;
 
-    // Pasang foto Pixabay pada scene yang cocok agar bervariasi dengan vektor SVG
-    if (!["illustrated-hero", "hero-hook", "stat-focus"].includes(sc.layoutType)) {
+    // Lewati diagram kompleks agar layout grafiknya tetap bersih
+    if (
+      [
+        "network-constellation",
+        "relation-diagram",
+        "tree-diagram",
+        "bar-chart",
+        "formula-builder",
+        "balance-scale",
+        "split-comparison",
+      ].includes(sc.layoutType)
+    ) {
       continue;
     }
 
     try {
       const url = `https://pixabay.com/api/?key=${PIXABAY_API_KEY}&q=${encodeURIComponent(
         query
-      )}&image_type=all&orientation=horizontal&per_page=5&safesearch=true`;
+      )}&image_type=photo&orientation=horizontal&per_page=8&safesearch=true`;
       const res = await fetch(url);
       if (!res.ok) continue;
       const data = await res.json();
@@ -371,6 +435,14 @@ function sanitizeCustomSvg(rawSvg) {
   return trimmed;
 }
 
+function normalizeLayoutName(rawLayout) {
+  const clean = toCleanStr(rawLayout, "illustrated-hero").toLowerCase();
+  if (clean === "kinetic-morph") return "morph-words";
+  if (clean === "stat-focus") return "big-stat";
+  if (clean === "hero-hook") return "illustrated-hero";
+  return clean;
+}
+
 function normalizeVisualData(vd, layoutType) {
   if (!vd || typeof vd !== "object") return {};
   const clean = { ...vd };
@@ -385,8 +457,14 @@ function normalizeVisualData(vd, layoutType) {
   if (clean.nodeB) clean.nodeB = toCleanStr(clean.nodeB);
   if (clean.relationBadgeA) clean.relationBadgeA = toCleanStr(clean.relationBadgeA);
   if (clean.relationBadgeB) clean.relationBadgeB = toCleanStr(clean.relationBadgeB);
-  if (clean.relationPositive) clean.relationPositive = toCleanStr(clean.relationPositive);
-  if (clean.relationNegative) clean.relationNegative = toCleanStr(clean.relationNegative);
+
+  // Anti-boolean "true" / "false" pada relation-diagram
+  clean.relationPositive = toCleanStr(clean.relationPositive, "");
+  clean.relationNegative = toCleanStr(clean.relationNegative, "");
+  if (layoutType === "relation-diagram" && !clean.relationPositive) {
+    clean.relationPositive = clean.quoteBox || "MENGHUBUNGKAN";
+  }
+
   if (clean.bigStat) clean.bigStat = toCleanStr(clean.bigStat);
   if (clean.bigStatSub) clean.bigStatSub = toCleanStr(clean.bigStatSub);
   if (clean.scaleRuleText) clean.scaleRuleText = toCleanStr(clean.scaleRuleText);
@@ -526,7 +604,7 @@ function normalizeScenes(rawPlan, totalAudioSec, words) {
         badge: "INFO UTAMA",
         title: toCleanStr(rawPlan?.title, "Ringkasan Materi"),
         narration: words.map((w) => w.word).join(" ") || IDE_KONTEN || "Materi video",
-        layoutType: "hero-hook",
+        layoutType: "illustrated-hero",
         startTimeInSeconds: 0,
         durationInSeconds: totalAudioSec,
         visualData: { quoteBox: IDE_KONTEN || "Simak penjelasan lengkap berikut ini." },
@@ -541,7 +619,7 @@ function normalizeScenes(rawPlan, totalAudioSec, words) {
     sc.id = i + 1;
     sc.badge = toCleanStr(sc.badge, `POIN ${i + 1}`).toUpperCase();
     sc.title = toCleanStr(sc.title, `Bagian ${i + 1}`);
-    sc.layoutType = toCleanStr(sc.layoutType, "illustrated-hero");
+    sc.layoutType = normalizeLayoutName(sc.layoutType);
     sc.visualData = normalizeVisualData(sc.visualData, sc.layoutType);
 
     if (sc.layoutType === "split-comparison") {
@@ -551,7 +629,7 @@ function normalizeScenes(rawPlan, totalAudioSec, words) {
         sc.layoutType =
           Array.isArray(sc.visualData?.steps) && sc.visualData.steps.length > 0
             ? "checklist-grid"
-            : "hero-hook";
+            : "illustrated-hero";
         if (!sc.visualData.quoteBox) {
           sc.visualData.quoteBox = cleanWhisperText(toCleanStr(sc.narration, sc.title));
         }
@@ -584,12 +662,18 @@ function normalizeScenes(rawPlan, totalAudioSec, words) {
     const endSec = i === scenes.length - 1 ? totalAudioSec + 0.5 : startSec + sc.durationInSeconds;
 
     const sceneWords = words.filter((w) => w.start >= startSec - 0.08 && w.start < endSec - 0.05);
-    sc.wordTimings = sceneWords;
     if (sceneWords.length > 0) {
       sc.narration = sceneWords.map((w) => w.word).join(" ");
     } else {
       sc.narration = cleanWhisperText(toCleanStr(sc.narration, ""));
     }
+
+    sc.wordTimings = alignCleanNarrationTimings(
+      sc.narration,
+      sceneWords,
+      startSec,
+      sc.durationInSeconds
+    );
   }
 
   return scenes;
@@ -622,34 +706,35 @@ TRANSKRIP AUDIO DENGAN TIMESTAMP:
 ${timestampedTranscript}
 """
 
+${LAYOUT_DIRECTOR_RULES}
+
 ATURAN WAJIB DESAIN VISUAL & ANTI-TEMPLATE:
 1. PILIH TEMA OTOMATIS ("theme"):
-   - "editorial-paper": Untuk sejarah, biografi, budaya, asal-usul daerah, kisah tokoh, sastra.
-   - "islamic-emerald": Untuk kajian Islam, fiqih, tauhid, sirah, pesantren, dalil.
-   - "industrial-carbon": Untuk otomotif, mesin, pabrik, TPS/Lean, teknik, teknologi.
-   - "claude-blueprint": Untuk sains, edukasi umum, regulasi/hukum, keuangan, berita, fakta unik.
+  - "editorial-paper": Untuk sejarah, biografi, budaya, asal-usul daerah, kisah tokoh, sastra.
+  - "islamic-emerald": Untuk kajian Islam, fiqih, tauhid, sirah, pesantren, dalil.
+  - "industrial-carbon": Untuk otomotif, mesin, pabrik, TPS/Lean, teknik, teknologi.
+  - "claude-blueprint": Untuk sains, edukasi umum, regulasi/hukum, keuangan, berita, fakta unik.
 2. GAMBAR ILUSTRASI TEMATIK KUSTOM ("customSvg") & PIXABAY ("pixabayQuery"):
-   - Pada setiap scene "illustrated-hero", WAJIB buat properti "customSvg": string SVG lengkap (<svg viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg">...</svg>) yang menggambar objek spesifik sesuai isi scene!
-   - Contoh objek "customSvg": lokomotif/gerbong kereta uap tua, peta rute jalur rel, kursi/lemari mebel kayu, bambu runcing & bendera perjuangan 1945, siluet gedung stasiun klasik, roda gigi transmisi, organ jantung, dll. Gunakan warna kontras cerah (#F59E0B, #38BDF8, #10B981, #EF4444, #FFFFFF, #1E293B) dengan bentuk geometris tegas, bersih, dan artistik.
-   - Isi juga "pixabayQuery" (1–3 kata bahasa Inggris, misal: "vintage steam train", "wooden furniture workshop", "indonesia independence monument") untuk aset foto pendukung bila tersedia.
+  - Pada setiap scene "illustrated-hero", WAJIB buat properti "customSvg": string SVG lengkap (<svg viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg">...</svg>) yang menggambar objek spesifik sesuai isi scene!
+  - Contoh objek "customSvg": lokomotif/gerbong kereta uap tua, peta rute jalur rel, kursi/lemari mebel kayu, bambu runcing & bendera perjuangan 1945, siluet gedung stasiun klasik, roda gigi transmisi, organ jantung, dll. Gunakan warna kontras cerah (#F59E0B, #38BDF8, #10B981, #EF4444, #FFFFFF, #1E293B) dengan bentuk geometris tegas, bersih, dan artistik.
+  - Isi juga "pixabayQuery" (2–3 kata bahasa Inggris umum, misal: "vintage steam train", "wooden furniture workshop", "indonesia independence monument") untuk aset foto pendukung bila tersedia.
 3. VARIASI IKON ("icon" pada setiap item "steps"):
-   - JANGAN selalu memakai "book"! Pilih ikon yang paling sesuai makna poin tersebut dari daftar:
+  - JANGAN selalu memakai "book"! Pilih ikon yang paling sesuai makna poin tersebut dari daftar:
      "train" | "landmark" | "woodcraft" | "compass" | "history" | "users" | "heart" | "warning" | "gear" | "globe" | "award" | "key" | "fire" | "shield" | "book" | "scale" | "bolt" | "chart" | "star" | "sparkles"
 4. DILARANG MONOTON — WAJIB GANTI-GANTI "layoutType" ANTAR-SCENE (Jangan gunakan layoutType yang sama 2 kali berturut-turut!):
-   - "hero-hook": Pembuka (Scene 1) & penutup (Scene terakhir). Wajib isi "quoteBox" dan 2 kartu sorotan di "steps".
-   - "illustrated-hero": Scene visual utama dengan ilustrasi besar. Wajib isi "customSvg", "pixabayQuery", "quoteBox", dan 1–2 kartu detail di "steps".
-   - "timeline-ribbon": Urutan kronologi tahun/era sejarah ("steps" dengan "tag": "1880-an", "1945", "Era Modern", dll.).
-   - "network-constellation": Hubungan 1 pusat dengan 3–4 cabang wilayah/budaya/faktor ("centerNode" + 3–4 item di "orbitNodes": [{"label": "...", "sub": "..."}]).
-   - "relation-diagram": Hubungan sebab-akibat atau jalur perpindahan A ke B ("nodeALabel", "nodeA", "relationBadgeA", "nodeBLabel", "nodeB", "relationPositive").
-   - "editorial-typographic": Kutipan/fakta penting dengan tipografi besar & sorotan stabilo ("headlineLines": [{"text": "...", "highlight": false}, {"text": "...", "highlight": true}], "quoteBox").
-   - "kinetic-morph": Sorotan 3 kata/istilah kunci bergantian di tengah layar ("morphWords": [{"word": "...", "sub": "..."}]).
-   - "stat-focus": Penekanan satu tahun/angka/fakta besar ("bigStat", "bigStatSub") + 2 poin di "steps".
-   - "split-comparison": Perbandingan 2 era/kondisi ("leftSide": {"label": "...", "points": [...], "isPositive": false}, "rightSide": {"label": "...", "points": [...], "isPositive": true}, "bottomNote").
-   - "tree-diagram": Struktur komponen utama dan cabang-cabangnya ("rootLabel" + 3 item di "steps").
-   - "checklist-grid": Daftar fakta/syarat/langkah ("steps" tanpa nomor urut di awal "title").
-   - "bar-chart": HANYA jika ada data angka/statistik bertingkat ("bars" dengan "value" angka murni + "displayValue").
-   - "formula-builder": HANYA jika ada rumus perhitungan ("formulaRows").
-   - "balance-scale": HANYA jika membandingkan 2 hak/beban yang ditimbang ("leftPan": {"title": "...", "sub": "..."}, "rightPan": {"title": "...", "sub": "..."}, "scaleRuleText", "bottomShield"). JANGAN pakai untuk tema budaya/sejarah!
+  - "editorial-typographic": Pembuka (Scene 1) atau penekanan fakta besar ("headlineLines": [{"text": "...", "highlight": false}, {"text": "...", "highlight": true}], "quoteBox").
+  - "illustrated-hero": Scene visual utama dengan ilustrasi/foto besar. Wajib isi "customSvg", "pixabayQuery", "quoteBox", dan 1–2 kartu detail di "steps".
+  - "timeline-ribbon": Urutan kronologi tahun/era sejarah ("steps" dengan "tag": "1880-an", "1945", "Era Modern", dll.).
+  - "network-constellation": Hubungan 1 pusat dengan 3–4 cabang wilayah/budaya/faktor ("centerNode" + 3–4 item di "orbitNodes": [{"label": "...", "sub": "..."}]).
+  - "relation-diagram": Hubungan sebab-akibat atau jalur perpindahan A ke B ("nodeALabel", "nodeA", "relationBadgeA", "nodeBLabel", "nodeB", "relationPositive" — WAJIB teks frasa, BUKAN boolean).
+  - "morph-words": Sorotan 3 kata/istilah kunci bergantian di tengah layar ("morphWords": [{"word": "...", "sub": "..."}]).
+  - "big-stat": Penekanan satu tahun/angka/fakta besar ("bigStat", "bigStatSub", "quoteBox").
+  - "split-comparison": Perbandingan 2 era/kondisi ("leftSide": {"label": "...", "points": [...], "isPositive": false}, "rightSide": {"label": "...", "points": [...], "isPositive": true}, "bottomNote").
+  - "tree-diagram": Struktur komponen utama dan cabang-cabangnya ("rootLabel" + 3 item di "steps").
+  - "checklist-grid": Daftar fakta/syarat/langkah ("steps" tanpa nomor urut di awal "title").
+  - "bar-chart": HANYA jika ada data angka/statistik bertingkat ("bars" dengan "value" angka murni + "displayValue").
+  - "formula-builder": HANYA jika ada rumus perhitungan ("formulaRows").
+  - "balance-scale": HANYA jika membandingkan 2 hak/beban yang ditimbang ("leftPan": {"title": "...", "sub": "..."}, "rightPan": {"title": "...", "sub": "..."}, "scaleRuleText", "bottomShield"). JANGAN pakai untuk tema budaya/sejarah!
 5. TRIGGER FRASA KUNCI ("triggerWord"): Setiap item di "steps", "bars", "formulaRows", atau "bottomShield" WAJIB diisi frasa 2–3 kata persis dari transkrip saat poin tersebut mulai diucapkan.
 6. PEMBAGIAN SCENE OPTIMAL: Pecah menjadi 12–16 scene sesuai transkrip dari 0 detik sampai ${totalAudioSec.toFixed(2)} detik.
 
@@ -663,7 +748,7 @@ Kembalikan HANYA JSON valid dengan struktur:
       "badge": "HOOK",
       "title": "Judul Scene",
       "narration": "Teks narasi scene ini",
-      "layoutType": "hero-hook",
+      "layoutType": "editorial-typographic",
       "startTimeInSeconds": 0,
       "durationInSeconds": 10.5,
       "visualData": {}
