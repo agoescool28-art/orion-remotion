@@ -93,7 +93,7 @@ const Checklist:React.FC=()=>{const f=useCurrentFrame();const {fps}=useVideoConf
 const Closing:React.FC=()=> <AbsoluteFill style={{background:"linear-gradient(145deg,#172E4D,#080F20)",overflow:"hidden"}}><Header no="13" name="PENUTUP"/><div style={{position:"absolute",top:350,left:70,right:70}}><Txt size={62}>PULUHAN TAHUN</Txt><Txt size={62} color={C.gold}>PENGABDIAN</Txt><div style={{marginTop:55}}><Txt size={37}>LAYAK DIAKHIRI DENGAN</Txt><Txt size={43} color={C.green}>HAK YANG JELAS & TRANSPARAN</Txt></div></div><div style={{position:"absolute",bottom:420,left:100,right:100}}><Panel bg={C.paper}><Txt size={31} color={C.navy}>PAHAMI HAK · PERIKSA HITUNGAN · SIMPAN DOKUMEN</Txt></Panel></div><div style={{position:"absolute",bottom:200,left:90,right:90}}><Txt size={22} color="#CFD8E6" weight={600}>Informasi umum. Periksa dokumen ketenagakerjaan dan ketentuan yang berlaku.</Txt></div></AbsoluteFill>;
 
 export const RetirementRightsFull:React.FC=()=> <AbsoluteFill style={{background:C.navy}}>
- <Audio src={staticFile("audio/hak_pensiunclaude.mp3")} volume={1}/>
+ <Audio src={staticFile("hak_pensiunclaude.mp3")} volume={1}/>
  <Sequence from={0} durationInFrames={690}><Factory/></Sequence>
  <Sequence from={690} durationInFrames={900}><Legal/></Sequence>
  <Sequence from={1590} durationInFrames={810}><ThreeRights/></Sequence>
