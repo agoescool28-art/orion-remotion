@@ -200,17 +200,17 @@ function computeSequentialTriggers(
 
   for (let idx = 0; idx < count; idx++) {
     const remaining = count - idx;
-    const maxAllowedFrame = Math.max(
-      minAllowedFrame,
-      sceneDurationInFrames - Math.max(24, remaining * 18)
-    );
-    const fallbackFrame = Math.min(
-      maxAllowedFrame,
-      Math.max(
-        minAllowedFrame,
-        Math.floor(((sceneDurationInFrames * 0.72) / count) * idx + 4)
-      )
-    );
+ const maxAllowedFrame = Math.max(
+   minAllowedFrame,
+   sceneDurationInFrames - Math.max(42, remaining * 22)
+ );
+ const fallbackFrame = Math.min(
+   maxAllowedFrame,
+   Math.max(
+     minAllowedFrame,
+     Math.floor(((sceneDurationInFrames * 0.65) / count) * idx + 4)
+   )
+ );
 
     const rawTrigger = triggerWords[idx];
     const needleTokens = rawTrigger ? cleanTokens(rawTrigger) : [];
@@ -739,8 +739,18 @@ export const VisualStage: React.FC<{
   // 1. BAR-CHART (Diagram Batang Bertingkat + Kotak Pengali)
   // =========================================================================
   if (layoutType === "bar-chart" && Array.isArray(visualData?.bars) && visualData!.bars!.length > 0) {
-    const bars = visualData!.bars!;
-    const maxVal = Math.max(...bars.map((b) => Number(b.value) || 1), 1);
+    const bars = visualData!.bars!.map((b) => {
+      const num =
+        typeof b.value === "number" && Number.isFinite(b.value) && b.value > 0
+          ? b.value
+          : parseFloat(String(b.value ?? b.displayValue ?? "").replace(/[^0-9.]/g, "")) || 1;
+      return {
+        ...b,
+        numericValue: num,
+        shownLabel: b.displayValue ? String(b.displayValue) : `${num} Bln`,
+      };
+    });
+    const maxVal = Math.max(...bars.map((b) => b.numericValue), 1);
     const triggers = computeSequentialTriggers(
       [
         ...bars.map((b) => b.triggerWord),
@@ -837,7 +847,7 @@ export const VisualStage: React.FC<{
               frame >= appear &&
               (idx === bars.length - 1 || frame < barTriggers[idx + 1]);
 
-            const heightPct = Math.max(14, Math.round((bar.value / maxVal) * 100));
+            const heightPct = Math.max(14, Math.round((bar.numericValue / maxVal) * 100));
             const isHighlighted = bar.highlight || isCurrentlyActive;
 
             return (
