@@ -33,6 +33,19 @@ function cleanWhisperWord(w) {
     .replace(/\bdi perhitungkan\b/gi, "diperhitungkan");
 }
 
+function toCleanStr(val, fallback = "") {
+  if (val === null || val === undefined) return fallback;
+  if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
+    return String(val);
+  }
+  if (typeof val === "object") {
+    return String(
+      val.title || val.headline || val.text || val.label || val.word || fallback
+    );
+  }
+  return fallback;
+}
+
 function getAudioDuration(filePath) {
   try {
     const out = execSync(
@@ -238,6 +251,67 @@ async function callGeminiWithFallback(prompt) {
   throw lastErr || new Error("Semua model Gemini gagal merespons.");
 }
 
+function normalizeVisualData(vd) {
+  if (!vd || typeof vd !== "object") return {};
+  const clean = { ...vd };
+
+  if (clean.quoteBox) clean.quoteBox = toCleanStr(clean.quoteBox);
+  if (clean.bottomNote) clean.bottomNote = toCleanStr(clean.bottomNote);
+  if (clean.rootLabel) clean.rootLabel = toCleanStr(clean.rootLabel);
+  if (clean.bigStat) clean.bigStat = toCleanStr(clean.bigStat);
+  if (clean.bigStatSub) clean.bigStatSub = toCleanStr(clean.bigStatSub);
+  if (clean.scaleRuleText) clean.scaleRuleText = toCleanStr(clean.scaleRuleText);
+
+  if (Array.isArray(clean.steps)) {
+    clean.steps = clean.steps.map((st) => {
+      if (typeof st === "string") return { title: st };
+      if (!st || typeof st !== "object") return { title: "" };
+      return {
+        title: toCleanStr(st.title || st.headline || st.label || st.text, "Poin Penting"),
+        detail: toCleanStr(st.detail || st.subtext || st.sub || st.description || ""),
+        icon: toCleanStr(st.icon, "check"),
+        strike: Boolean(st.strike),
+        tag: st.tag ? toCleanStr(st.tag) : undefined,
+        triggerWord: st.triggerWord ? toCleanStr(st.triggerWord) : undefined,
+      };
+    });
+  }
+
+  if (clean.leftSide && Array.isArray(clean.leftSide.points)) {
+    clean.leftSide.points = clean.leftSide.points.map((p) =>
+      toCleanStr(typeof p === "object" ? p.title || p.headline || p.text : p)
+    );
+  }
+  if (clean.rightSide && Array.isArray(clean.rightSide.points)) {
+    clean.rightSide.points = clean.rightSide.points.map((p) =>
+      toCleanStr(typeof p === "object" ? p.title || p.headline || p.text : p)
+    );
+  }
+
+  if (Array.isArray(clean.bars)) {
+    clean.bars = clean.bars.map((b) => ({
+      label: toCleanStr(b?.label, "-"),
+      value: Number(b?.value) || 1,
+      displayValue: b?.displayValue ? toCleanStr(b.displayValue) : undefined,
+      highlight: Boolean(b?.highlight),
+      triggerWord: b?.triggerWord ? toCleanStr(b.triggerWord) : undefined,
+    }));
+  }
+
+  if (Array.isArray(clean.formulaRows)) {
+    clean.formulaRows = clean.formulaRows.map((r) => ({
+      label: toCleanStr(r?.label || r?.title || r?.headline, "Komponen"),
+      expression: r?.expression ? toCleanStr(r.expression) : undefined,
+      value: toCleanStr(r?.value, "-"),
+      operator: r?.operator ? toCleanStr(r.operator) : undefined,
+      isTotal: Boolean(r?.isTotal),
+      triggerWord: r?.triggerWord ? toCleanStr(r.triggerWord) : undefined,
+    }));
+  }
+
+  return clean;
+}
+
 function normalizeScenes(rawPlan, totalAudioSec, words) {
   let scenes = Array.isArray(rawPlan?.scenes) ? rawPlan.scenes : [];
   if (scenes.length === 0) {
@@ -245,7 +319,7 @@ function normalizeScenes(rawPlan, totalAudioSec, words) {
       {
         id: 1,
         badge: "INFO UTAMA",
-        title: rawPlan?.title || "Ringkasan Materi",
+        title: toCleanStr(rawPlan?.title, "Ringkasan Materi"),
         narration: words.map((w) => w.word).join(" ") || IDE_KONTEN || "Materi video",
         layoutType: "hero-hook",
         startTimeInSeconds: 0,
@@ -260,9 +334,10 @@ function normalizeScenes(rawPlan, totalAudioSec, words) {
   for (let i = 0; i < scenes.length; i++) {
     const sc = scenes[i];
     sc.id = i + 1;
-    sc.badge = String(sc.badge || `POIN ${i + 1}`).toUpperCase();
-    sc.title = String(sc.title || `Bagian ${i + 1}`);
-    sc.layoutType = String(sc.layoutType || "checklist-grid");
+    sc.badge = toCleanStr(sc.badge, `POIN ${i + 1}`).toUpperCase();
+    sc.title = toCleanStr(sc.title, `Bagian ${i + 1}`);
+    sc.layoutType = toCleanStr(sc.layoutType, "checklist-grid");
+    sc.visualData = normalizeVisualData(sc.visualData);
 
     if (i === 0) {
       sc.startTimeInSeconds = 0;
@@ -294,7 +369,7 @@ function normalizeScenes(rawPlan, totalAudioSec, words) {
     if (sceneWords.length > 0) {
       sc.narration = sceneWords.map((w) => w.word).join(" ");
     } else {
-      sc.narration = cleanWhisperWord(sc.narration || "");
+      sc.narration = cleanWhisperWord(toCleanStr(sc.narration, ""));
     }
   }
 
@@ -318,7 +393,7 @@ async function main() {
     ? `\nNASKAH ASLI REFERENSI (Gunakan ejaan istilah resmi dari naskah ini):\n"""\n${IDE_KONTEN}\n"""\n`
     : "";
 
-  const systemPrompt = `Anda adalah Sutradara Motion Graphic Edukasi Vertikal (9:16, 1080x1920) kelas premium (gaya Vox / Kurzgesagt / Claude Explainer).
+  const systemPrompt = `Anda adalah Sutradara Motion Graphic Edukasi Vertikal (9:16, 1080x1920) kelas premium.
 Tugas Anda mengubah transkrip audio ber-timestamp menjadi rangkaian scene visual yang PADAT INFORMASI, INTERAKTIF, DAN DINAMIS tanpa ruang kosong statis.
 
 TOTAL DURASI AUDIO: ${totalAudioSec.toFixed(2)} detik.
@@ -328,20 +403,21 @@ TRANSKRIP AUDIO DENGAN TIMESTAMP:
 ${timestampedTranscript}
 """
 
-ATURAN WAJIB DESAIN VISUAL & KEPADATAN INTERAKTIF:
-1. DILARANG ADA LAYAR KOSONG: Setiap scene berdurasi > 8 detik WAJIB memiliki minimal 2–3 kartu poin interaktif ("steps"), atau batang grafik ("bars"), atau baris rumus ("formulaRows") yang muncul bertahap mengikuti ucapan narator. Jangan hanya menampilkan 1 kotak kutipan saja!
-2. PEMBAGIAN SCENE OPTIMAL: Pecah menjadi 13–18 scene (rata-rata 10–22 detik per scene) sesuai transkrip dari 0 detik sampai ${totalAudioSec.toFixed(2)} detik.
-3. VARIASI LAYOUT ("layoutType"):
-  - "hero-hook": Khusus pembuka (Scene 1) dan penutup (Scene terakhir). Wajib isi "quoteBox" DAN 2 kartu sorotan singkat di "steps" ([{"title": "...", "detail": "...", "icon": "sparkles", "triggerWord": "..."}]).
-  - "illustrated-hero": Penjelasan konsep/regulasi. Wajib isi "illustration" ("open-kitab" | "map-journey" | "spiritual-lantern" | "sanad-chain" | "industrial-gears"), "quoteBox" (sorotan utama), DAN 2–3 kartu turunan di "steps" (contoh: Perjanjian Kerja, Peraturan Perusahaan, PKB) lengkap dengan "triggerWord" masing-masing agar kartu muncul bergantian saat disebut!
-  - "bar-chart": Data bertingkat masa kerja vs bulan upah + pengali.
-  - "formula-builder": Rincian rumus penjumlahan atau simulasi perhitungan.
-  - "balance-scale": Perbandingan dua nilai/hak dengan selisih + perisai jaminan.
-  - "checklist-grid": Daftar langkah persiapan atau syarat (jika ada 5 poin, wajib 5 item terpisah).
-  - "split-comparison": Perbandingan dua kondisi berbeda.
-  - "tree-diagram": Struktur komponen utama dan cabang-cabangnya (wajib 3 item di "steps").
-  - "stat-focus": Penekanan satu angka/istilah besar + 2–3 poin kartu penjelasan di "steps".
-4. TRIGGER FRASA KUNCI ("triggerWord"): Setiap item di "bars", "formulaRows", "steps", atau "multiplierBadge" WAJIB diisi frasa 2–3 kata persis dari transkrip saat poin tersebut mulai diucapkan agar animasi muncul tepat waktu (sinkron 100% dengan suara).
+ATURAN WAJIB STRUKTUR & KEPADATAN VISUAL:
+1. NAMA PROPERTI WAJIB PERSIS: Untuk setiap item di dalam array "steps", HANYA gunakan properti {"title": "...", "detail": "...", "icon": "book", "triggerWord": "..."}. DILARANG menggunakan nama properti lain seperti "headline" atau "subtext".
+2. DILARANG ADA LAYAR KOSONG: Setiap scene berdurasi > 8 detik WAJIB memiliki minimal 2–3 kartu poin interaktif ("steps"), atau batang grafik ("bars"), atau baris rumus ("formulaRows") yang muncul bertahap mengikuti ucapan narator.
+3. PEMBAGIAN SCENE OPTIMAL: Pecah menjadi 13–18 scene (rata-rata 10–22 detik per scene) sesuai transkrip dari 0 detik sampai ${totalAudioSec.toFixed(2)} detik.
+4. VARIASI LAYOUT ("layoutType"):
+  - "hero-hook": Pembuka (Scene 1) & penutup (Scene terakhir). Wajib isi "quoteBox" dan 2 kartu sorotan di "steps" ({"title": "...", "detail": "...", "icon": "sparkles", "triggerWord": "..."}).
+  - "illustrated-hero": Penjelasan konsep/regulasi. Wajib isi "illustration" ("open-kitab" | "map-journey" | "spiritual-lantern" | "sanad-chain" | "industrial-gears"), "quoteBox", dan 2–3 kartu turunan di "steps" lengkap dengan "triggerWord".
+  - "bar-chart": Data bertingkat masa kerja vs bulan upah + pengali ("bars" + "multiplierBadge").
+  - "formula-builder": Rincian rumus penjumlahan atau simulasi perhitungan ("formulaRows").
+  - "balance-scale": Perbandingan dua nilai/hak dengan selisih + perisai jaminan ("leftPan", "rightPan", "scaleRuleText", "bottomShield").
+  - "checklist-grid": Daftar langkah persiapan atau syarat (jika ada 5 poin, wajib 5 item terpisah di "steps").
+  - "split-comparison": Perbandingan dua kondisi berbeda ("leftSide", "rightSide", "bottomNote").
+  - "tree-diagram": Struktur komponen utama dan cabang-cabangnya ("rootLabel" + 3 item di "steps").
+  - "stat-focus": Penekanan satu angka/istilah besar ("bigStat", "bigStatSub") + 2–3 poin kartu penjelasan di "steps".
+5. TRIGGER FRASA KUNCI ("triggerWord"): Setiap item di "bars", "formulaRows", "steps", atau "multiplierBadge" WAJIB diisi frasa 2–3 kata persis dari transkrip saat poin tersebut mulai diucapkan.
 
 Kembalikan HANYA JSON valid dengan struktur:
 {
@@ -366,11 +442,11 @@ Kembalikan HANYA JSON valid dengan struktur:
   const totalDurationInFrames = Math.ceil(totalAudioSec * FPS);
 
   const finalMateri = {
-    title: rawPlan.title || "Video Edukasi",
+    title: toCleanStr(rawPlan.title, "Video Edukasi"),
     audioFile: audioFileName,
     ...(bgmFile ? { bgmFile } : {}),
     ...(sfxWhooshFile ? { sfxWhooshFile } : {}),
-    theme: THEME_PRESET || rawPlan.theme || "auto",
+    theme: THEME_PRESET || toCleanStr(rawPlan.theme, "auto"),
     totalDurationInFrames,
     scenes,
   };
