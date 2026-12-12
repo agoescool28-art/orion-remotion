@@ -876,7 +876,7 @@ export const VisualStage: React.FC<{
                     transform: `translateY(${interpolate(grow, [0, 1], [12, 0])}px)`,
                   }}
                 >
-                  {bar.displayValue || bar.value}
+                  {bar.shownLabel}
                 </div>
 
                 <div
