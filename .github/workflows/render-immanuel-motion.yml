@@ -49,10 +49,10 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: node scripts/generate.mjs
 
-      - name: Render Video Remotion
+      - - name: Render Video Remotion
         run: |
           mkdir -p out
-          npx remotion render DynamicMotionVideo out/video_1.mp4 --codec h264
+          npx remotion render DynamicMotionVideo out/video_1.mp4 --props=./src/materi.json --codec h264
 
       - name: Send Video to Telegram
         if: success()
