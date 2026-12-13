@@ -12,3 +12,6 @@ export type {
   SmartSceneBrief,
   SmartScenePlan
 } from "./types";
+
+export { filterDiscoveryCandidates } from "./discovery";
+export type { RepositoryDiscoveryProvider, RepositoryDiscoveryResult, RepositoryReviewDecision } from "./discovery";
