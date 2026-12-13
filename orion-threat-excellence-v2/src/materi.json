@@ -1,5 +1,209 @@
 {
-  "title": "SISTEM AKAL",
-  "subtitle": "Proses Pemikiran Dinamis",
-  "insight": "Memahami dan Menemukan Pola"
+  "title": "Tutorial Rumus Excel Dasar & Wajib Kerja",
+  "theme": "claude-blueprint",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "durationInFrames": 4950,
+  "audioFile": "rumus_excel.mp3",
+  "scenes": [
+    {
+      "id": 1,
+      "startFrame": 0,
+      "endFrame": 300,
+      "durationInFrames": 300,
+      "layoutType": "generic",
+      "stepBadge": "INTRO",
+      "title": "Stop Hitung Manual di Excel!",
+      "subtitle": "Masih sering menghitung ratusan baris data di Excel secara manual satu per satu? Saatnya biarkan Excel yang bekerja untukmu.",
+      "highlightWords": [
+        "manual",
+        "Excel"
+      ],
+      "bullets": [
+        "Ratusan baris data selesai otomatis",
+        "Hemat waktu kerja harian",
+        "Minim kesalahan hitung manual"
+      ]
+    },
+    {
+      "id": 2,
+      "startFrame": 300,
+      "endFrame": 660,
+      "durationInFrames": 360,
+      "layoutType": "generic",
+      "stepBadge": "ATURAN EMAS",
+      "title": "Wajib Diawali Tanda Sama Dengan (=)",
+      "codeSnippet": "=NAMA_RUMUS(sel_awal:sel_akhir)",
+      "subtitle": "Setiap rumus di Excel wajib diawali dengan tanda sama dengan. Tanpa tanda ini, Excel hanya menganggap tulisanmu sebagai teks biasa.",
+      "highlightWords": [
+        "sama dengan",
+        "teks biasa"
+      ],
+      "bullets": [
+        "Selalu mulai dengan karakter =",
+        "Tanpa = hanya terbaca sebagai teks biasa"
+      ]
+    },
+    {
+      "id": 3,
+      "startFrame": 660,
+      "endFrame": 1020,
+      "durationInFrames": 360,
+      "layoutType": "generic",
+      "stepBadge": "STATISTIK 01 • SUM",
+      "title": "Menjumlahkan Data dengan SUM",
+      "codeSnippet": "=SUM(B2:B8)",
+      "subtitle": "Untuk menjumlahkan seluruh angka dalam satu rentang, ketik sama dengan SUM, buka kurung, lalu blok sel dari B2 sampai B8.",
+      "highlightWords": [
+        "SUM",
+        "B2 sampai B8"
+      ],
+      "bullets": [
+        "Ketik =SUM( lalu blok rentang sel",
+        "Otomatis menjumlahkan total angka"
+      ]
+    },
+    {
+      "id": 4,
+      "startFrame": 1020,
+      "endFrame": 1260,
+      "durationInFrames": 240,
+      "layoutType": "generic",
+      "stepBadge": "STATISTIK 02 • AVERAGE",
+      "title": "Mencari Nilai Rata-Rata",
+      "codeSnippet": "=AVERAGE(B2:B8)",
+      "subtitle": "Ingin tahu nilai rata-ratanya? Cukup ganti kata SUM menjadi AVERAGE.",
+      "highlightWords": [
+        "rata-ratanya",
+        "AVERAGE"
+      ],
+      "bullets": [
+        "Ganti SUM dengan AVERAGE",
+        "Langsung menghitung rata-rata rentang sel"
+      ]
+    },
+    {
+      "id": 5,
+      "startFrame": 1260,
+      "endFrame": 1860,
+      "durationInFrames": 600,
+      "layoutType": "generic",
+      "stepBadge": "STATISTIK 03 • MAX, MIN, COUNT",
+      "title": "Nilai Tertinggi, Terendah & Jumlah Sel",
+      "codeSnippet": "=MAX(B2:B8)  |  =MIN(B2:B8)  |  =COUNT(B2:B8)",
+      "subtitle": "Cari angka tertinggi pakai MAX, terendah pakai MIN, dan hitung banyak sel berisi angka pakai rumus COUNT.",
+      "highlightWords": [
+        "MAX",
+        "MIN",
+        "COUNT"
+      ],
+      "bullets": [
+        "=MAX(B2:B8) → Mencari angka tertinggi",
+        "=MIN(B2:B8) → Mencari angka terendah",
+        "=COUNT(B2:B8) → Menghitung sel berisi angka"
+      ]
+    },
+    {
+      "id": 6,
+      "startFrame": 1860,
+      "endFrame": 2640,
+      "durationInFrames": 780,
+      "layoutType": "generic",
+      "stepBadge": "LOGIKA 01 • IF",
+      "title": "Keputusan Otomatis dengan IF",
+      "codeSnippet": "=IF(B2>=75; \"Lulus\"; \"Remedial\")",
+      "subtitle": "Jika nilai di sel B2 lebih besar atau sama dengan 75, tampilkan teks Lulus. Jika tidak, tampilkan Remedial.",
+      "highlightWords": [
+        "IF",
+        "75",
+        "Lulus",
+        "Remedial"
+      ],
+      "bullets": [
+        "Syarat uji: B2 >= 75",
+        "Benar (True) → Tampilkan 'Lulus'",
+        "Salah (False) → Tampilkan 'Remedial'"
+      ]
+    },
+    {
+      "id": 7,
+      "startFrame": 2640,
+      "endFrame": 3150,
+      "durationInFrames": 510,
+      "layoutType": "generic",
+      "stepBadge": "LOGIKA 02 • COUNTIF & SUMIF",
+      "title": "Hitung & Jumlahkan Bersyarat",
+      "codeSnippet": "=COUNTIF(C2:C10; \"Lulus\")\n=SUMIF(A2:A10; \"Kopi\"; B2:B10)",
+      "subtitle": "Hitung jumlah data dengan kriteria tertentu memakai COUNTIF, atau jumlahkan angka berdasarkan kategori menggunakan SUMIF.",
+      "highlightWords": [
+        "COUNTIF",
+        "SUMIF"
+      ],
+      "bullets": [
+        "COUNTIF → Hitung jumlah sel sesuai kriteria",
+        "SUMIF → Jumlahkan angka pada kategori spesifik"
+      ]
+    },
+    {
+      "id": 8,
+      "startFrame": 3150,
+      "endFrame": 3780,
+      "durationInFrames": 630,
+      "layoutType": "generic",
+      "stepBadge": "PENCARIAN DATA • VLOOKUP",
+      "title": "Gabungkan Data Antar Tabel",
+      "codeSnippet": "=VLOOKUP(nilai_cari; tabel_referensi; nomor_kolom; FALSE)",
+      "subtitle": "Masukkan kode yang dicari, blok tabel referensi, tentukan nomor kolom, lalu akhiri dengan FALSE agar mencari data yang persis sama.",
+      "highlightWords": [
+        "VLOOKUP",
+        "FALSE",
+        "persis sama"
+      ],
+      "bullets": [
+        "Cari kode dari tabel utama ke tabel referensi",
+        "Akhiri dengan FALSE untuk kecocokan persis"
+      ]
+    },
+    {
+      "id": 9,
+      "startFrame": 3780,
+      "endFrame": 4350,
+      "durationInFrames": 570,
+      "layoutType": "generic",
+      "stepBadge": "ERROR HANDLING • IFERROR",
+      "title": "Hilangkan Tampilan Error #N/A",
+      "codeSnippet": "=IFERROR(VLOOKUP(...); \"Data Tidak Ditemukan\")",
+      "subtitle": "Supaya laporan tetap rapi dan tidak memunculkan error #N/A, bungkus rumus dengan IFERROR dan ganti pesannya.",
+      "highlightWords": [
+        "#N/A",
+        "IFERROR"
+      ],
+      "bullets": [
+        "Bungkus rumus VLOOKUP di dalam IFERROR",
+        "Ubah #N/A menjadi 'Data Tidak Ditemukan'"
+      ]
+    },
+    {
+      "id": 10,
+      "startFrame": 4350,
+      "endFrame": 4950,
+      "durationInFrames": 600,
+      "layoutType": "generic",
+      "stepBadge": "TIPS REGIONAL & PENUTUP",
+      "title": "Perhatikan Pemisah (;) atau (,)",
+      "codeSnippet": "=IF(B2>=75; \"Lulus\"; \"Remedial\")   atau   =IF(B2>=75, \"Lulus\", \"Remedial\")",
+      "subtitle": "Perhatikan pemisah antar bagian rumus: titik koma (;) atau koma (,). Simpan video ini sebagai panduan dan mulai praktikkan langsung!",
+      "highlightWords": [
+        "titik koma",
+        "koma",
+        "Simpan"
+      ],
+      "bullets": [
+        "Cek petunjuk kecil saat mengetik rumus",
+        "Gunakan titik koma (;) atau koma (,) sesuai komputer",
+        "Simpan video ini & praktikkan sekarang!"
+      ]
+    }
+  ]
 }
