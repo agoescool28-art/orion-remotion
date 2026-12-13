@@ -6,6 +6,8 @@ on:
       - feature/orion-smart-mode
     paths:
       - "orion-app/src/smart-mode/**"
+      - "orion-app/src/adapters/**"
+      - "orion-app/src/adapters/**"
       - "orion-app/src/Root.tsx"
       - "orion-app/package.json"
       - "orion-app/package-lock.json"
