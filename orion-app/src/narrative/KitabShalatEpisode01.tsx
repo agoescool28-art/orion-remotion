@@ -295,15 +295,45 @@ const QuranVerseCard: React.FC = () => {
   );
 };
 
+const AbilityPoses: React.FC = () => {
+  const frame = useCurrentFrame();
+  const poses = [
+    { label: "BERDIRI", delay: 0, kind: "standing" },
+    { label: "DUDUK", delay: 22, kind: "sitting" },
+    { label: "BERBARING", delay: 44, kind: "lying" },
+  ];
+  return (
+    <div style={{ position: "absolute", left: 10, right: 10, bottom: 0, display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 14 }}>
+      {poses.map((pose) => {
+        const p = spring({ frame: Math.max(0, frame - pose.delay), fps: 30, config: { damping: 16, stiffness: 125 } });
+        return (
+          <div key={pose.kind} style={{ padding: "12px 8px", textAlign: "center", background: "rgba(4,27,25,.9)", border: "1px solid rgba(216,182,106,.45)", opacity: p, translate: `0 ${(1-p)*24}px` }}>
+            <svg viewBox="0 0 140 100" width="100%" height="86">
+              <g fill="none" stroke={PALETTE.gold} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx={pose.kind === "lying" ? 28 : 70} cy={pose.kind === "lying" ? 49 : 15} r="10" fill={PALETTE.gold} stroke="none"/>
+                {pose.kind === "standing" ? <><path d="M70 28V64M70 39L43 55M70 39L97 55M70 64L48 91M70 64L92 91"/></> : null}
+                {pose.kind === "sitting" ? <><path d="M70 28L70 57L43 70L92 70M70 57L98 88M43 70L30 88"/></> : null}
+                {pose.kind === "lying" ? <><path d="M43 49L83 49L112 49M62 49L50 76M84 49L106 76M62 49L45 35"/></> : null}
+              </g>
+            </svg>
+            <div style={{ color: PALETTE.ivory, fontSize: 16, fontWeight: 900, letterSpacing: 1 }}>{pose.label}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 const PillarScene: React.FC = () => {
   const frame = useCurrentFrame();
   const lift = interpolate(frame, [20, 100], [120, 0], clamp);
   return (
-    <div style={{ position: "relative", width: 600, height: 700 }}>
-      <div style={{ position: "absolute", left: 80, right: 80, bottom: 30, height: 100, background: "#0B4B40", border: `3px solid ${PALETTE.gold}`, transform: "skewY(-8deg)", boxShadow: "0 30px 60px rgba(0,0,0,.4)" }} />
-      <div style={{ position: "absolute", left: 220, bottom: 120, width: 160, height: 450, background: "linear-gradient(90deg,#947B48,#E3C77D,#9E854E)", border: "4px solid #E9D59E", translate: `0 ${lift}px`, boxShadow: "0 0 55px rgba(216,182,106,.2)" }} />
-      <div style={{ position: "absolute", left: 155, bottom: 560, width: 290, height: 48, background: PALETTE.gold, transform: "skewY(-8deg)", boxShadow: "0 15px 40px rgba(0,0,0,.4)" }} />
+    <div style={{ position: "relative", width: 620, height: 700 }}>
+      <div style={{ position: "absolute", left: 110, right: 110, bottom: 205, height: 72, background: "#0B4B40", border: `3px solid ${PALETTE.gold}`, transform: "skewY(-8deg)", boxShadow: "0 30px 60px rgba(0,0,0,.4)" }} />
+      <div style={{ position: "absolute", left: 240, bottom: 270, width: 140, height: 340, background: "linear-gradient(90deg,#947B48,#E3C77D,#9E854E)", border: "4px solid #E9D59E", translate: `0 ${lift}px`, boxShadow: "0 0 55px rgba(216,182,106,.2)" }} />
+      <div style={{ position: "absolute", left: 185, bottom: 595, width: 250, height: 42, background: PALETTE.gold, transform: "skewY(-8deg)", boxShadow: "0 15px 40px rgba(0,0,0,.4)" }} />
       <div style={{ position: "absolute", top: 0, width: "100%", textAlign: "center", color: PALETTE.gold, fontSize: 22, fontWeight: 900, letterSpacing: 3 }}>FONDASI YANG MENOPANG</div>
+      <AbilityPoses />
     </div>
   );
 };
