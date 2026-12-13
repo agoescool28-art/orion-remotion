@@ -64,3 +64,16 @@ export const SpriteSequence: React.FC<{
   const index = loop ? raw % frames.length : Math.min(frames.length - 1, raw);
   return <>{frames[index]}</>;
 };
+
+/** Secondary motion lags behind the main action, then settles with a soft spring. */
+export const MotionFollowThrough: React.FC<{
+  children: React.ReactNode;
+  delay?: number;
+  distance?: number;
+}> = ({ children, delay = 5, distance = 12 }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const settle = spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 9, stiffness: 85, mass: 0.7 } });
+  const sway = Math.sin(Math.max(0, frame - delay) * 0.22) * (1 - Math.min(1, settle)) * distance;
+  return <div style={{ position: "absolute", inset: 0, transform: `translate3d(${sway}px,0,0) rotate(${sway * 0.035}deg)`, transformOrigin: "center", pointerEvents: "none" }}>{children}</div>;
+};
