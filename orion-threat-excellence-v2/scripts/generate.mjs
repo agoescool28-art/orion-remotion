@@ -1,149 +1,63 @@
-import fs from 'fs';
-import path from 'path';
-import { execSync } from 'child_process';
-import { GoogleGenAI } from '@google/genai';
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { GoogleGenAI } from "@google/genai";
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const PIXABAY_API_KEY = process.env.PIXABAY_API_KEY || '';
-const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
 const FPS = 30;
+const ROOT_DIR = process.cwd();
+const PUBLIC_DIR = path.join(ROOT_DIR, "public");
+const SRC_DIR = path.join(ROOT_DIR, "src");
+const OUTPUT_JSON = path.join(SRC_DIR, "materi.json");
 
-const PUBLIC_DIR = path.resolve('public');
-const SRC_DIR = path.resolve('src');
-if (!fs.existsSync(PUBLIC_DIR)) fs.mkdirSync(PUBLIC_DIR, { recursive: true });
-if (!fs.existsSync(SRC_DIR)) fs.mkdirSync(SRC_DIR, { recursive: true });
+const GEMINI_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash"
+];
 
-// ---------------------------------------------------------
-// 1. SMART MODE DIRECTOR & LAYOUT RULES
-// ---------------------------------------------------------
-const SMART_DIRECTOR_PROMPT = `
-Anda adalah Sutradara Motion Graphic & Art Director Senior untuk video vertikal 9:16 (1080x1920, 30 FPS).
-Tugas Anda: membaca transkrip narasi dan timestamp per-kata dari audio, lalu merancang JSON storyboard lengkap untuk Remotion.
-
-ATURAN SMART MODE (DETEKSI GAYA OTOMATIS DARI TOPIK NARASI):
-Analisis topik, emosi, dan kata kunci dari narasi untuk memilih SATU "theme" yang paling sesuai:
-1. "tech-window" -> Pilih jika topik membahas: coding, AI, software, aplikasi, tutorial digital, GitHub, otomasi, algoritma, atau teknologi.
-2. "noir-spotlight" -> Pilih jika topik membahas: keuangan/gaji/investasi, psikologi kerja, filosofi hidup, manajemen/kepemimpinan, masalah-solusi mendalam, atau kisah inspiratif.
-3. "industrial-carbon" -> Pilih jika topik membahas: manufaktur, otomotif, teknik mesin, Lean TPS, Kaizen, OEE, pabrik, atau keselamatan kerja.
-4. "islamic-emerald" -> Pilih jika topik membahas: kajian Islam, Al-Qur'an, hadis, sejarah Islam, atau ibadah.
-5. "editorial-paper" -> Pilih jika topik membahas: regulasi/hukum, kebijakan publik, sejarah umum, edukasi sekolah, atau berita umum.
-
-ATURAN VARIASI LAYOUT SCENE (WAJIB BERAGAM ANTAR ADEGAN, JANGAN MONOTON):
-Pilih "layoutType" yang paling cocok dengan makna setiap segmen narasi:
-- "terminal-code": Mockup jendela macOS berisi kode/perintah/langkah teknis ketikan otomatis (Sangat disarankan untuk tema tech-window). Isi field "codeSnippet" dan "windowTitle".
-- "line-chart": Grafik garis kurva SVG animasi (1 atau 2 seri data perbandingan tren, misal GAJI vs PENGELUARAN). Isi field "lineSeries".
-- "spotlight-figure": Siluet karakter minimalis bercahaya di bawah sorotan lampu panggung + headline besar (Sangat disarankan untuk tema noir-spotlight).
-- "hero-stat": Angka besar animasi counter untuk nominal Rupiah, persentase, durasi, atau tahun penting. Isi field "statValue", "statPrefix", "statSuffix".
-- "comparison-cards": Dua kartu perbandingan kontras (Sebelum vs Sesudah, Level 2 vs Level 4, Masalah vs Solusi). Isi field "cards" (maksimal 2 item).
-- "bar-chart": Grafik batang vertikal untuk perbandingan 3-5 angka/kategori. Isi field "chartData".
-- "timeline": Alur 3-4 langkah berurutan atau kronologi. Isi field "steps".
-- "split-media": Teks kunci dipadukan dengan ilustrasi ikon SVG atau foto/video latar.
-
-ATURAN STRUKTUR & KETELITIAN:
-- Pecah narasi menjadi 10 sampai 16 scene yang ritmis (sekitar 3-6 detik per scene) mengikuti alur napas & kalimat di timestamp.
-- Jangan mengubah urutan kalimat narasi. Setiap scene harus mencakup rentang kata yang berurutan dari awal hingga akhir transkrip.
-- Semua nilai numerik untuk grafik atau counter HARUS berupa angka murni (number), bukan string.
-- Untuk "svgIcon", tulis kode SVG bersih sederhana (viewBox="0 0 100 100") tanpa tag <script> atau event handler.
-- Output WAJIB berupa JSON valid murni tanpa markdown fence.
-
-SKEMA JSON TARGET:
-{
-  "theme": "noir-spotlight",
-  "projectTitle": "Judul Utama Video",
-  "accentColor": "#38BDF8",
-  "scenes": [
-    {
-      "id": 1,
-      "startSec": 0.0,
-      "endSec": 4.5,
-      "layoutType": "spotlight-figure",
-      "kicker": "LABEL KECIL DI ATAS",
-      "title": "HEADLINE SINGKAT 2-5 KATA",
-      "highlightWord": "KATA KUNCI",
-      "narration": "Teks narasi utuh pada segmen ini...",
-      "visualKeyword": "minimalist spotlight stage",
-      "statValue": 0,
-      "statPrefix": "",
-      "statSuffix": "",
-      "windowTitle": "terminal — bash",
-      "codeSnippet": "",
-      "lineSeries": [
-        { "label": "SERI A", "color": "#4ADE80", "points": [20, 35, 50, 65, 80] }
-      ],
-      "chartData": [
-        { "label": "Item 1", "value": 45 }
-      ],
-      "cards": [
-        { "badge": "SEBELUM", "title": "Kondisi Awal", "desc": "Penjelasan singkat" },
-        { "badge": "SESUDAH", "title": "Kondisi Baru", "desc": "Penjelasan singkat" }
-      ],
-      "steps": [
-        { "step": "01", "title": "Langkah Pertama", "desc": "Detail singkat" }
-      ],
-      "svgIcon": "<svg viewBox='0 0 100 100' fill='none' stroke='currentColor' stroke-width='4'><circle cx='50' cy='50' r='35'/></svg>"
-    }
-  ]
-}
-`;
-
-// ---------------------------------------------------------
-// 2. AUDIO & WHISPER TIMESTAMP EXTRACTION
-// ---------------------------------------------------------
-function findInputAudio() {
-  const candidates = ['input.mp3', 'input.wav', 'input.m4a', 'audio.mp3', 'audio.wav', 'suara.mp3'];
-  for (const file of candidates) {
-    if (fs.existsSync(file)) return file;
-  }
-  const files = fs.readdirSync('.').filter((f) => /\.(mp3|wav|m4a|ogg)$/i.test(f));
-  return files.length > 0 ? files[0] : null;
+function ensureDir(dir) {
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
 
-function getAudioDuration(filePath) {
+function cleanText(str = "") {
+  return String(str)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function getAudioDurationSeconds(audioPath) {
   try {
-    const out = execSync(
-      `ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${filePath}"`,
-      { encoding: 'utf8' }
+    const out = execFileSync(
+      "ffprobe",
+      [
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration",
+        "-of",
+        "default=noprint_wrappers=1:nokey=1",
+        audioPath
+      ],
+      { encoding: "utf8" }
     ).trim();
-    const dur = parseFloat(out);
-    return Number.isFinite(dur) && dur > 0 ? dur : 60;
-  } catch {
-    return 60;
+    const sec = parseFloat(out);
+    if (Number.isFinite(sec) && sec > 0) return sec;
+  } catch (err) {
+    console.warn("ffprobe gagal membaca durasi, fallback ke estimasi:", err.message);
   }
+  return 60;
 }
 
-async function prepareAudioAndTranscript() {
-  const rawNarrative = fs.existsSync('naskah.txt')
-    ? fs.readFileSync('naskah.txt', 'utf8').trim()
-    : (process.env.NARRATION_TEXT || '').trim();
-
-  let audioFile = findInputAudio();
-  const targetAudio = path.join(PUBLIC_DIR, 'narration.mp3');
-
-  if (!audioFile) {
-    if (!rawNarrative) {
-      throw new Error('Tidak ditemukan file audio maupun teks narasi (naskah.txt / NARRATION_TEXT).');
-    }
-    console.log('Audio tidak ditemukan, membuat TTS otomatis dari teks narasi...');
-    fs.writeFileSync('tts_input.txt', rawNarrative, 'utf8');
-    try {
-      execSync(`edge-tts --voice id-ID-ArdiNeural --file tts_input.txt --write-media "${targetAudio}"`, { stdio: 'inherit' });
-    } catch {
-      execSync(`python3 -c "from gtts import gTTS; gTTS(open('tts_input.txt').read(), lang='id').save('${targetAudio}')"`, { stdio: 'inherit' });
-    }
-  } else {
-    console.log(`Mengonversi audio input (${audioFile}) ke ${targetAudio}...`);
-    execSync(`ffmpeg -y -i "${audioFile}" -ar 44100 -ac 2 -b:a 192k "${targetAudio}"`, { stdio: 'ignore' });
-  }
-
-  const durationSec = getAudioDuration(targetAudio);
-  console.log(`Durasi audio: ${durationSec.toFixed(2)} detik. Mengekstrak timestamp kata dengan Whisper...`);
-
-  const whisperScript = `
+function runWhisperTimestamps(audioPath) {
+  const pyScript = `
 import json, sys
 from faster_whisper import WhisperModel
 
-model = WhisperModel("small", device="cpu", compute_type="int8")
-segments, _ = model.transcribe("${targetAudio}", language="id", word_timestamps=True)
+audio_path = sys.argv[1]
+model = WhisperModel("base", device="cpu", compute_type="int8")
+segments, info = model.transcribe(audio_path, language="id", word_timestamps=True)
+
 words = []
 full_text = []
 for seg in segments:
@@ -155,75 +69,158 @@ for seg in segments:
                 "start": round(float(w.start), 3),
                 "end": round(float(w.end), 3)
             })
-with open("whisper_out.json", "w", encoding="utf-8") as f:
-    json.dump({"text": " ".join(full_text), "words": words}, f, ensure_ascii=False, indent=2)
+
+print(json.dumps({
+    "text": " ".join(full_text).strip(),
+    "words": words
+}, ensure_ascii=False))
 `;
-  fs.writeFileSync('run_whisper.py', whisperScript, 'utf8');
-  let whisperData = { text: rawNarrative, words: [] };
+  const tmpPy = path.join(ROOT_DIR, ".tmp_whisper.py");
+  fs.writeFileSync(tmpPy, pyScript, "utf8");
   try {
-    execSync('python3 run_whisper.py', { stdio: 'inherit' });
-    if (fs.existsSync('whisper_out.json')) {
-      whisperData = JSON.parse(fs.readFileSync('whisper_out.json', 'utf8'));
-    }
-  } catch (err) {
-    console.warn('Whisper gagal dijalankan, memakai estimasi waktu merata:', err.message);
+    const raw = execFileSync("python3", [tmpPy, audioPath], {
+      encoding: "utf8",
+      maxBuffer: 20 * 1024 * 1024
+    });
+    const lastLine = raw.trim().split("\n").pop();
+    return JSON.parse(lastLine);
+  } finally {
+    if (fs.existsSync(tmpPy)) fs.unlinkSync(tmpPy);
   }
-
-  const finalNarration = rawNarrative || whisperData.text;
-  const alignedWords = alignWordsWithReference(finalNarration, whisperData.words, durationSec);
-
-  return { durationSec, finalNarration, alignedWords };
 }
 
-function alignWordsWithReference(referenceText, whisperWords, durationSec) {
-  const refTokens = referenceText
-    .replace(/\s+/g, ' ')
-    .trim()
-    .split(' ')
+function generateTtsAudio(text, outMp3Path) {
+  const clean = cleanText(text);
+  try {
+    execFileSync(
+      "edge-tts",
+      ["--voice", "id-ID-ArdiNeural", "--text", clean, "--write-media", outMp3Path],
+      { stdio: "inherit" }
+    );
+    return;
+  } catch {
+    console.warn("edge-tts gagal, beralih ke gTTS...");
+  }
+  const pyTts = `
+import sys
+from gtts import gTTS
+tts = gTTS(text=sys.argv[1], lang="id")
+tts.save(sys.argv[2])
+`;
+  const tmpTts = path.join(ROOT_DIR, ".tmp_gtts.py");
+  fs.writeFileSync(tmpTts, pyTts, "utf8");
+  try {
+    execFileSync("python3", [tmpTts, clean, outMp3Path], { stdio: "inherit" });
+  } finally {
+    if (fs.existsSync(tmpTts)) fs.unlinkSync(tmpTts);
+  }
+}
+
+function alignWordsWithReferenceScript(whisperWords, referenceScript, totalDuration) {
+  const refTokens = cleanText(referenceScript)
+    .split(/\s+/)
     .filter(Boolean);
 
-  if (refTokens.length === 0) return whisperWords;
-
-  if (!whisperWords || whisperWords.length === 0) {
-    const step = durationSec / refTokens.length;
+  if (!refTokens.length) return whisperWords;
+  if (!whisperWords || !whisperWords.length) {
+    const step = totalDuration / refTokens.length;
     return refTokens.map((w, i) => ({
       word: w,
-      start: Number((i * step).toFixed(3)),
-      end: Number(((i + 1) * step).toFixed(3)),
+      start: +(i * step).toFixed(3),
+      end: +((i + 1) * step).toFixed(3)
     }));
   }
 
-  // Pemetaan proporsional yang menjaga teks referensi bebas typo namun tetap mengunci timing Whisper
-  return refTokens.map((token, idx) => {
-    const ratioStart = idx / refTokens.length;
-    const ratioEnd = (idx + 1) / refTokens.length;
-    const wIdxStart = Math.min(whisperWords.length - 1, Math.floor(ratioStart * whisperWords.length));
-    const wIdxEnd = Math.min(whisperWords.length - 1, Math.max(wIdxStart, Math.floor(ratioEnd * whisperWords.length) - 1));
-    return {
-      word: token,
-      start: whisperWords[wIdxStart].start,
-      end: Math.max(whisperWords[wIdxStart].end, whisperWords[wIdxEnd].end),
-    };
-  });
+  const aligned = [];
+  const wLen = whisperWords.length;
+  const rLen = refTokens.length;
+
+  for (let i = 0; i < rLen; i++) {
+    const startIdx = Math.min(wLen - 1, Math.floor((i / rLen) * wLen));
+    const endIdx = Math.min(wLen - 1, Math.max(startIdx, Math.floor(((i + 1) / rLen) * wLen) - 1));
+    const start = whisperWords[startIdx].start;
+    const end = Math.max(start + 0.08, whisperWords[endIdx].end);
+    aligned.push({
+      word: refTokens[i],
+      start,
+      end
+    });
+  }
+  return aligned;
 }
 
-// ---------------------------------------------------------
-// 3. PIXABAY MEDIA FETCHER & SVG SANITIZER
-// ---------------------------------------------------------
-async function fetchPixabayImage(keyword, sceneId) {
-  if (!PIXABAY_API_KEY || !keyword) return null;
+async function prepareAudioAndTranscript() {
+  ensureDir(PUBLIC_DIR);
+
+  const requestedAudio = (process.env.AUDIO_FILE || "").trim();
+  const narrationInput = (process.env.NARRATION_TEXT || process.env.IDE_KONTEN || "").trim();
+
+  let activeAudioFilename = "";
+  let activeAudioPath = "";
+
+  // PRIORITAS 1: Gunakan file audio eksternal (misal ElevenLabs) jika ada di public/
+  if (requestedAudio) {
+    const candidate1 = path.join(PUBLIC_DIR, requestedAudio);
+    const candidate2 = path.join(PUBLIC_DIR, "audio", requestedAudio);
+    if (fs.existsSync(candidate1)) {
+      activeAudioFilename = requestedAudio;
+      activeAudioPath = candidate1;
+      console.log(`[AUDIO OK] Menggunakan audio eksternal dari public/${requestedAudio}`);
+    } else if (fs.existsSync(candidate2)) {
+      activeAudioFilename = `audio/${requestedAudio}`;
+      activeAudioPath = candidate2;
+      console.log(`[AUDIO OK] Menggunakan audio eksternal dari public/audio/${requestedAudio}`);
+    } else {
+      console.warn(`[AUDIO WARN] File '${requestedAudio}' tidak ditemukan di public/.`);
+    }
+  }
+
+  // PRIORITAS 2: Jika tidak ada audio eksternal, generate via TTS dari teks
+  if (!activeAudioPath) {
+    if (!narrationInput) {
+      throw new Error("Tidak ditemukan file audio di public/ maupun teks narasi (NARRATION_TEXT / IDE_KONTEN).");
+    }
+    activeAudioFilename = "narasi_auto.mp3";
+    activeAudioPath = path.join(PUBLIC_DIR, activeAudioFilename);
+    console.log("[TTS] Membuat audio narasi otomatis dari teks...");
+    generateTtsAudio(narrationInput, activeAudioPath);
+  }
+
+  const durationSec = getAudioDurationSeconds(activeAudioPath);
+  console.log(`[DURATION] Durasi audio: ${durationSec.toFixed(2)} detik`);
+
+  const whisper = runWhisperTimestamps(activeAudioPath);
+  const transcriptText = narrationInput ? cleanText(narrationInput) : whisper.text;
+  const words = narrationInput
+    ? alignWordsWithReferenceScript(whisper.words, narrationInput, durationSec)
+    : whisper.words;
+
+  return {
+    audioFile: activeAudioFilename,
+    durationSec,
+    transcriptText,
+    words
+  };
+}
+
+function isExcelOrSpreadsheetTopic(text = "") {
+  return /(excel|spreadsheet|datevalue|sequence|weekday|conditional formatting|rumus|kalender|sel\s+[a-h]\d+|worksheet)/i.test(
+    text
+  );
+}
+
+async function fetchPixabayImage(query) {
+  const apiKey = process.env.PIXABAY_API_KEY;
+  if (!apiKey || !query) return null;
   try {
-    const q = encodeURIComponent(keyword.split(' ').slice(0, 3).join(' '));
-    const url = `https://pixabay.com/api/?key=${PIXABAY_API_KEY}&q=${q}&image_type=photo&orientation=vertical&per_page=3&safesearch=true`;
+    const url = `https://pixabay.com/api/?key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(
+      query
+    )}&image_type=photo&orientation=vertical&per_page=3&safesearch=true`;
     const res = await fetch(url);
+    if (!res.ok) return null;
     const data = await res.json();
     if (data.hits && data.hits.length > 0) {
-      const imgUrl = data.hits[0].largeImageURL;
-      const imgRes = await fetch(imgUrl);
-      const buf = Buffer.from(await imgRes.arrayBuffer());
-      const filename = `bg_scene_${sceneId}.jpg`;
-      fs.writeFileSync(path.join(PUBLIC_DIR, filename), buf);
-      return filename;
+      return data.hits[0].largeImageURL || data.hits[0].webformatURL || null;
     }
   } catch {
     return null;
@@ -231,199 +228,193 @@ async function fetchPixabayImage(keyword, sceneId) {
   return null;
 }
 
-function sanitizeSvg(rawSvg) {
-  if (!rawSvg || typeof rawSvg !== 'string') {
-    return `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4"><circle cx="50" cy="50" r="36"/><path d="M35 50l10 10 20-20"/></svg>`;
-  }
-  let clean = rawSvg
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-    .replace(/on\w+="[^"]*"/gi, '')
-    .replace(/on\w+='[^']*'/gi, '');
-  if (!clean.includes('<svg')) {
-    return `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4"><rect x="20" y="20" width="60" height="60" rx="12"/></svg>`;
-  }
-  return clean;
+async function generateScenesWithGemini(transcriptText, durationSec, isExcelMode) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error("GEMINI_API_KEY belum diatur.");
+
+  const ai = new GoogleGenAI({ apiKey });
+
+  const excelRules = isExcelMode
+    ? `
+KHUSUS TOPIK TUTORIAL EXCEL / KALENDER SPREADSHEET:
+- Gunakan theme: "excel-light"
+- Hampir seluruh scene (minimal 10 dari 12-15 scene) WAJIB menggunakan layoutType: "excel-grid".
+- JANGAN isi imageQuery (selalu kosongkan "") karena video ini harus menampilkan simulasi antarmuka Microsoft Excel asli, BUKAN foto stok.
+- Setiap scene "excel-grid" wajib memiliki objek "excelState" yang progresif mengikuti alur narasi:
+  * stage: pilih salah satu sesuai urutan narasi:
+    1. "dropdown-demo" (kalender sudah jadi, dropdown bulan terbuka mengganti bulan)
+    2. "select-d11" (grid kosong B4:H9, fokus pada sel D11 "Tanggal 1:")
+    3. "formula-datevalue" (mengetik =DATEVALUE("1 "&D1&" "&B1) di D11, tampil kartu rumus)
+    4. "result-datevalue" (sel D11 terisi "01/09/2027")
+    5. "formula-sequence" (fokus sel B4, mengetik =SEQUENCE(6;7;D11-WEEKDAY(D11;2)+1), tampil kartu rumus)
+    6. "serial-numbers" (42 kotak B4:H9 terisi angka seri 46629 sampai 46670)
+    7. "format-custom" (blok B4:H9 hijau, dialog/badge Ctrl+1 -> Custom -> d)
+    8. "calendar-dates" (42 kotak berubah menjadi tanggal 30, 31, 1..31, 1..10)
+    9. "conditional-rule" (dialog/kartu Conditional Formatting: =MONTH(B4)<>$D$11)
+    10. "dimmed-final" (tanggal bulan lain 30, 31 & 1..10 meredup abu-abu, bulan berganti otomatis)
+  * activeMonth: nama bulan Inggris misal "May", "September", "December", "February"
+  * activeCell: misal "D1", "D11", "B4", "B4:H9"
+  * formulaBar: teks persis pada formula bar Excel di bagian atas
+  * formulaCard: rumus yang disorot pada kartu putih di atas subtitle (atau "" jika tidak ada)
+  * stepBadge: label kapsul kecil di atas subtitle, misal "LANGKAH 1", "LANGKAH 2", "LANGKAH 3", "LANGKAH 4", "RUMUS", "RUMUS RULE", atau ""
+`
+    : `
+- Pilih theme yang sesuai topik: "editorial-paper" | "industrial-carbon" | "islamic-emerald" | "claude-blueprint"
+- Variasikan layoutType: "hero" | "step-list" | "comparison" | "stats" | "timeline" | "code-block" | "quote"
+`;
+
+  const prompt = `
+Anda adalah Sutradara Motion Graphic Remotion 9:16 (30 FPS).
+Pecah transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi 12 sampai 15 scene yang sinkron secara kronologis dari detik 0 sampai ${durationSec.toFixed(2)}.
+
+TRANSKRIP NARASI:
+"""
+${transcriptText}
+"""
+
+${excelRules}
+
+ATURAN UMUM:
+1. Total durasi seluruh scene harus tepat sama dengan ${durationSec.toFixed(2)} detik (startSec scene pertama = 0, endSec scene terakhir = ${durationSec.toFixed(2)}, dan setiap scene menyambung rapat tanpa celah).
+2. "subtitle" adalah potongan kalimat narasi yang diucapkan pada rentang waktu scene tersebut (maksimal 12 kata per scene agar terbaca jelas di layar HP).
+3. "highlightWords" adalah 1-3 kata kunci penting dari subtitle untuk diberi sorotan warna kuning/emas.
+4. Kembalikan HANYA JSON valid dengan struktur berikut:
+{
+  "title": "Judul Video",
+  "theme": "${isExcelMode ? "excel-light" : "editorial-paper"}",
+  "scenes": [
+    {
+      "id": 1,
+      "startSec": 0,
+      "endSec": 5.5,
+      "layoutType": "${isExcelMode ? "excel-grid" : "hero"}",
+      "stepBadge": "LANGKAH 1",
+      "title": "Judul Singkat Scene",
+      "subtitle": "Teks narasi di layar",
+      "highlightWords": ["kalender dinding"],
+      "bullets": ["Poin 1", "Poin 2"],
+      "codeSnippet": "",
+      "imageQuery": "",
+      "excelState": {
+        "stage": "dropdown-demo",
+        "activeMonth": "May",
+        "activeCell": "D1",
+        "formulaBar": "May",
+        "formulaCard": ""
+      }
+    }
+  ]
 }
+`;
 
-// ---------------------------------------------------------
-// 4. GEMINI STORYBOARD GENERATOR WITH FALLBACK
-// ---------------------------------------------------------
-async function callGeminiWithFallback(promptText) {
-  if (!GEMINI_API_KEY) {
-    throw new Error('GEMINI_API_KEY belum diatur di environment variables.');
-  }
-  const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
-  let lastError = null;
-
+  let lastErr = null;
   for (const model of GEMINI_MODELS) {
     try {
-      console.log(`Menghubungi model Gemini: ${model}...`);
+      console.log(`[GEMINI] Menghasilkan struktur scene menggunakan ${model}...`);
       const response = await ai.models.generateContent({
         model,
-        contents: promptText,
+        contents: prompt,
         config: {
-          temperature: 0.4,
-          responseMimeType: 'application/json',
-        },
+          responseMimeType: "application/json",
+          temperature: 0.35
+        }
       });
-      const text = response.text || '';
-      const cleaned = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-      return JSON.parse(cleaned);
+      const rawText = response.text || "";
+      const parsed = JSON.parse(rawText);
+      if (parsed && Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
+        return parsed;
+      }
     } catch (err) {
-      console.warn(`Model ${model} gagal: ${err.message}`);
-      lastError = err;
+      lastErr = err;
+      console.warn(`[GEMINI WARN] Model ${model} gagal:`, err.message);
     }
   }
-  throw lastError || new Error('Semua model Gemini gagal merespons.');
+  throw lastErr || new Error("Semua model Gemini gagal menghasilkan JSON.");
 }
 
-// ---------------------------------------------------------
-// 5. NORMALIZATION & TIMING LOCK
-// ---------------------------------------------------------
-function normalizeStoryboard(rawPlan, durationSec, alignedWords) {
-  const validThemes = ['tech-window', 'noir-spotlight', 'industrial-carbon', 'islamic-emerald', 'editorial-paper'];
-  const theme = validThemes.includes(rawPlan.theme) ? rawPlan.theme : 'noir-spotlight';
+async function main() {
+  console.log("=== ORION SMART MODE GENERATOR START ===");
+  ensureDir(SRC_DIR);
 
-  const defaultAccentByTheme = {
-    'tech-window': '#38BDF8',
-    'noir-spotlight': '#F8FAFC',
-    'industrial-carbon': '#F59E0B',
-    'islamic-emerald': '#10B981',
-    'editorial-paper': '#2563EB',
-  };
+  const { audioFile, durationSec, transcriptText, words } = await prepareAudioAndTranscript();
+  const isExcelMode = isExcelOrSpreadsheetTopic(transcriptText);
+  console.log(`[MODE] Excel/Spreadsheet Visual Mode: ${isExcelMode ? "AKTIF" : "NON-AKTIF"}`);
 
-  const accentColor = rawPlan.accentColor || defaultAccentByTheme[theme];
-  const rawScenes = Array.isArray(rawPlan.scenes) && rawPlan.scenes.length > 0 ? rawPlan.scenes : [];
+  const generated = await generateScenesWithGemini(transcriptText, durationSec, isExcelMode);
 
-  const totalScenes = rawScenes.length;
-  const normalizedScenes = rawScenes.map((sc, idx) => {
-    const fallbackStart = Number(((idx / totalScenes) * durationSec).toFixed(2));
-    const fallbackEnd = Number((((idx + 1) / totalScenes) * durationSec).toFixed(2));
+  const totalFrames = Math.max(FPS * 3, Math.ceil(durationSec * FPS));
+  const rawScenes = generated.scenes;
 
-    let startSec = typeof sc.startSec === 'number' ? sc.startSec : fallbackStart;
-    let endSec = typeof sc.endSec === 'number' ? sc.endSec : fallbackEnd;
-    if (idx === 0) startSec = 0;
-    if (idx === totalScenes - 1) endSec = durationSec;
-    if (endSec <= startSec) endSec = Math.min(durationSec, startSec + 3);
+  // Normalisasi waktu scene agar presisi ke frame 30 FPS
+  const normalizedScenes = [];
+  let cursorFrame = 0;
 
-    const startFrame = Math.round(startSec * FPS);
-    const endFrame = Math.max(startFrame + 30, Math.round(endSec * FPS));
+  for (let i = 0; i < rawScenes.length; i++) {
+    const s = rawScenes[i];
+    const isLast = i === rawScenes.length - 1;
+    const rawDurationSec = Math.max(1.8, (Number(s.endSec) || 0) - (Number(s.startSec) || 0));
+    let durationInFrames = isLast
+      ? Math.max(30, totalFrames - cursorFrame)
+      : Math.max(45, Math.round(rawDurationSec * FPS));
 
-    // Ambil kata-kata Whisper yang masuk rentang waktu scene ini
-    const sceneWords = alignedWords.filter((w) => w.start >= startSec - 0.15 && w.start <= endSec + 0.15);
+    if (!isLast && cursorFrame + durationInFrames >= totalFrames - 30) {
+      durationInFrames = Math.max(30, Math.floor((totalFrames - cursorFrame) / (rawScenes.length - i)));
+    }
 
-    const chartData = Array.isArray(sc.chartData)
-      ? sc.chartData.map((d) => ({
-          label: String(d.label || 'Item'),
-          value: Number(String(d.value || 0).replace(/[^0-9.-]/g, '')) || 0,
-        }))
-      : [];
+    const startFrame = cursorFrame;
+    const endFrame = isLast ? totalFrames : Math.min(totalFrames, startFrame + durationInFrames);
+    cursorFrame = endFrame;
 
-    const lineSeries = Array.isArray(sc.lineSeries)
-      ? sc.lineSeries.map((s, sIdx) => ({
-          label: String(s.label || `Seri ${sIdx + 1}`),
-          color: s.color || (sIdx === 0 ? '#4ADE80' : '#F87171'),
-          points: Array.isArray(s.points)
-            ? s.points.map((p) => Number(String(p).replace(/[^0-9.-]/g, '')) || 0)
-            : [20, 40, 60, 80],
-        }))
-      : [];
+    let imageUrl = "";
+    if (!isExcelMode && s.imageQuery) {
+      imageUrl = (await fetchPixabayImage(s.imageQuery)) || "";
+    }
 
-    const cards = Array.isArray(sc.cards)
-      ? sc.cards.slice(0, 2).map((c) => ({
-          badge: String(c.badge || ''),
-          title: String(c.title || ''),
-          desc: String(c.desc || ''),
-        }))
-      : [];
+    const sceneWords = words.filter(
+      (w) => w.start >= startFrame / FPS - 0.15 && w.start < endFrame / FPS + 0.1
+    );
 
-    const steps = Array.isArray(sc.steps)
-      ? sc.steps.slice(0, 4).map((st, sIdx) => ({
-          step: String(st.step || `0${sIdx + 1}`),
-          title: String(st.title || ''),
-          desc: String(st.desc || ''),
-        }))
-      : [];
-
-    return {
-      id: idx + 1,
-      startSec,
-      endSec,
+    normalizedScenes.push({
+      id: i + 1,
       startFrame,
-      durationInFrames: endFrame - startFrame,
-      layoutType: sc.layoutType || 'split-media',
-      kicker: String(sc.kicker || '').toUpperCase(),
-      title: String(sc.title || 'POIN UTAMA'),
-      highlightWord: String(sc.highlightWord || ''),
-      narration: String(sc.narration || ''),
-      visualKeyword: String(sc.visualKeyword || ''),
-      mediaFile: null,
-      statValue: Number(String(sc.statValue || 0).replace(/[^0-9.-]/g, '')) || 0,
-      statPrefix: String(sc.statPrefix || ''),
-      statSuffix: String(sc.statSuffix || ''),
-      windowTitle: String(sc.windowTitle || 'terminal — zsh'),
-      codeSnippet: String(sc.codeSnippet || ''),
-      lineSeries,
-      chartData,
-      cards,
-      steps,
-      svgIcon: sanitizeSvg(sc.svgIcon),
+      endFrame,
+      durationInFrames: Math.max(15, endFrame - startFrame),
+      layoutType: isExcelMode ? "excel-grid" : s.layoutType || "step-list",
+      stepBadge: s.stepBadge || "",
+      title: s.title || "",
+      subtitle: s.subtitle || "",
+      highlightWords: Array.isArray(s.highlightWords) ? s.highlightWords : [],
+      bullets: Array.isArray(s.bullets) ? s.bullets.map(String) : [],
+      codeSnippet: s.codeSnippet || "",
+      imageUrl,
       words: sceneWords,
-    };
-  });
+      excelState: s.excelState || {
+        stage: "calendar-dates",
+        activeMonth: "September",
+        activeCell: "B4:H9",
+        formulaBar: "=SEQUENCE(6;7;D11-WEEKDAY(D11;2)+1)",
+        formulaCard: ""
+      }
+    });
+  }
 
-  return {
+  const finalJson = {
+    title: generated.title || "Tutorial Kalender Otomatis Excel",
+    theme: isExcelMode ? "excel-light" : generated.theme || "editorial-paper",
     fps: FPS,
     width: 1080,
     height: 1920,
-    durationInFrames: Math.max(90, Math.round(durationSec * FPS)),
-    durationSec,
-    theme,
-    projectTitle: String(rawPlan.projectTitle || 'Orion Motion Graphic'),
-    accentColor,
-    audioFile: 'narration.mp3',
-    words: alignedWords,
-    scenes: normalizedScenes,
+    durationInFrames: totalFrames,
+    audioFile,
+    transcript: transcriptText,
+    scenes: normalizedScenes
   };
-}
 
-// ---------------------------------------------------------
-// MAIN EXECUTION
-// ---------------------------------------------------------
-async function main() {
-  console.log('=== ORION SMART MODE GENERATOR START ===');
-  const { durationSec, finalNarration, alignedWords } = await prepareAudioAndTranscript();
-
-  const compactTimeline = alignedWords
-    .map((w) => `[${w.start.toFixed(1)}s] ${w.word}`)
-    .join(' ');
-
-  const prompt = `${SMART_DIRECTOR_PROMPT}
-
-TOTAL DURASI AUDIO: ${durationSec.toFixed(2)} detik.
-TEKS NARASI UTUH:
-"${finalNarration}"
-
-TIMELINE KATA (REFERENSI WAKTU):
-${compactTimeline}
-`;
-
-  const rawStoryboard = await callGeminiWithFallback(prompt);
-  const finalMateri = normalizeStoryboard(rawStoryboard, durationSec, alignedWords);
-
-  // Unduh gambar pendukung dari Pixabay hanya untuk scene split-media jika API key tersedia
-  for (const sc of finalMateri.scenes) {
-    if (sc.layoutType === 'split-media' && sc.visualKeyword) {
-      sc.mediaFile = await fetchPixabayImage(sc.visualKeyword, sc.id);
-    }
-  }
-
-  const outPath = path.join(SRC_DIR, 'materi.json');
-  fs.writeFileSync(outPath, JSON.stringify(finalMateri, null, 2), 'utf8');
-  console.log(`Berhasil menulis ${outPath} | Tema Terpilih (Smart Mode): ${finalMateri.theme} | Total Scene: ${finalMateri.scenes.length}`);
+  fs.writeFileSync(OUTPUT_JSON, JSON.stringify(finalJson, null, 2), "utf8");
+  console.log(`[SUCCESS] src/materi.json berhasil ditulis (${normalizedScenes.length} scenes, audio: ${audioFile})`);
 }
 
 main().catch((err) => {
-  console.error('ERROR FATAL generate.mjs:', err);
+  console.error("ERROR FATAL generate.mjs:", err);
   process.exit(1);
 });
