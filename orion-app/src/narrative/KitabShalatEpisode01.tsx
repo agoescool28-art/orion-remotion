@@ -320,7 +320,7 @@ const FiqhSplit: React.FC = () => {
         <div style={{ padding: 22, background: "rgba(141,175,145,.12)", border: `2px solid ${PALETTE.sage}` }}>
           <div style={{ color: PALETTE.sage, fontSize: 21, fontWeight: 950, letterSpacing: 2 }}>02 / KEMALASAN</div>
           <div style={{ color: PALETTE.ivory, fontSize: 29, fontWeight: 900, marginTop: 24 }}>Malas, tetapi meyakini kewajiban</div>
-          <div style={{ color: PALETTE.sage, fontSize: 27, fontWeight: 950, marginTop: 28 }}>DOSa BESAR</div>
+          <div style={{ color: PALETTE.sage, fontSize: 27, fontWeight: 950, marginTop: 28 }}>DOSA BESAR</div>
         </div>
       </div>
       <div style={{ padding: 20, borderLeft: `7px solid ${PALETTE.gold}`, background: "rgba(216,182,106,.1)", color: PALETTE.ivory, fontSize: 22, lineHeight: 1.3 }}>
