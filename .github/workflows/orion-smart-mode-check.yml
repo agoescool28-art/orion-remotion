@@ -23,7 +23,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: orion-app
@@ -38,5 +38,9 @@ jobs:
           cache-dependency-path: orion-app/package-lock.json
       - name: Install locked dependencies
         run: npm ci
-      - name: TypeScript and ESLint validation
-        run: npm run lint
+      - name: Lint Smart Mode modules
+        run: npx eslint src/smart-mode
+      - name: TypeScript validation
+        run: npx tsc --noEmit
+      - name: Remotion bundle validation
+        run: npm run build
