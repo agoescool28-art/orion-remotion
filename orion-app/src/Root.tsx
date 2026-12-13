@@ -3,6 +3,7 @@ import {Composition} from "remotion";
 import {project} from "./project";
 import {FullNarrative} from "./FullNarrative";
 import {MotionInfographic} from "./MotionInfographic";
+import {OrionSmartModePrototype} from "./OrionSmartModePrototype";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -19,6 +20,14 @@ export const RemotionRoot: React.FC = () => {
         fps={project.fps}
         width={project.width}
         height={project.height}
+      />
+      <Composition
+        id="ORION-SMART-MODE-PROTOTYPE"
+        component={OrionSmartModePrototype}
+        durationInFrames={540}
+        fps={30}
+        width={1080}
+        height={1920}
       />
       <Composition
         id="ORION-MOTION-INFOGRAPHIC"
