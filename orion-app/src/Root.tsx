@@ -4,6 +4,7 @@ import {project} from "./project";
 import {FullNarrative} from "./FullNarrative";
 import {MotionInfographic} from "./MotionInfographic";
 import {OrionSmartModePrototype} from "./OrionSmartModePrototype";
+import {ExcelTutorialAdaptive} from "./compositions/ExcelTutorialAdaptive";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -25,6 +26,14 @@ export const RemotionRoot: React.FC = () => {
         id="ORION-SMART-MODE-PROTOTYPE"
         component={OrionSmartModePrototype}
         durationInFrames={540}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="ORION-REFERENCE-ADAPTIVE-TUTORIAL"
+        component={ExcelTutorialAdaptive}
+        durationInFrames={2400}
         fps={30}
         width={1080}
         height={1920}
