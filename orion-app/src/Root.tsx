@@ -10,6 +10,10 @@ import {
   AdaptiveDirectorShowcase,
   ADAPTIVE_DIRECTOR_DURATION,
 } from "./narrative/AdaptiveDirectorShowcase";
+import {
+  KitabShalatEpisode01,
+  KITAB_SHALAT_EPISODE_01_DURATION,
+} from "./narrative/KitabShalatEpisode01";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -42,6 +46,14 @@ export const RemotionRoot: React.FC = () => {
         fps={project.fps}
         width={project.width}
         height={project.height}
+      />
+      <Composition
+        id="RUBU-IBADAT-KITAB-SHALAT-EP01"
+        component={KitabShalatEpisode01}
+        durationInFrames={KITAB_SHALAT_EPISODE_01_DURATION}
+        fps={30}
+        width={1080}
+        height={1920}
       />
     </>
   );
