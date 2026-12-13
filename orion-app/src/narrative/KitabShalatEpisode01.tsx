@@ -22,7 +22,6 @@ type Chapter = {
   beats: { text: string; at: number; length: number }[];
 };
 
-const FPS = 30;
 const TOTAL_FRAMES = 6299;
 const PALETTE = {
   emerald: "#062C27",
@@ -299,7 +298,7 @@ const HadithPanel: React.FC = () => {
   const p = interpolate(frame, [35, 90], [0, 1], clamp);
   return (
     <div style={{ width: "100%", padding: 34, border: `2px solid ${PALETTE.coral}`, background: "rgba(16,26,23,.86)", boxShadow: "0 30px 90px rgba(0,0,0,.4)", opacity: p }}>
-      <div dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic',serif", fontSize: 46, lineHeight: 1.8, color: PALETTE.ivory, textAlign: "center" }}>بَيْنَ الرَّجُلِ وَبَيْنَ الشِّرْكِ وَالْكُفْرِ تَرْكُ الصَّلَاةِ</div>
+      <div dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic',serif", fontSize: 46, lineHeight: 1.8, color: PALETTE.ivory, textAlign: "center" }}>تَرْكُ الصَّلَاةِ</div>
       <div style={{ height: 3, background: PALETTE.coral, margin: "28px 0" }} />
       <div style={{ color: PALETTE.ivory, fontSize: 30, lineHeight: 1.25, fontWeight: 850, textAlign: "center" }}>“Batas antara seseorang dengan kesyirikan dan kekafiran adalah meninggalkan salat.”</div>
       <div style={{ marginTop: 24, color: PALETTE.muted, fontSize: 20, textAlign: "center", letterSpacing: 2 }}>HR. MUSLIM · JABIR BIN ABDILLAH</div>
