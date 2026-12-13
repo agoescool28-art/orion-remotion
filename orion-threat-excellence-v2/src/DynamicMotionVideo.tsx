@@ -580,7 +580,13 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
                           : isWarnVal
                           ? "#B45309"
                           : "#111827",
-                        fontSize: isHeaderRow ? 23 : cellContent.length > 14 ? 20 : 24,
+                        fontSize: isHeaderRow
+                          ? 22
+                          : cellContent.length > 22
+                          ? 16
+                          : cellContent.length > 14
+                          ? 18
+                          : 23,
                         fontWeight: isHeaderRow || isActive ? 800 : 600,
                         display: "flex",
                         alignItems: "center",
