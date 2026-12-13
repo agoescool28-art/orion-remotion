@@ -16,13 +16,14 @@ const scoreRepository = (
   repository: RepositoryCapability,
   request: SmartModeRequest
 ): CapabilityMatch | null => {
-  const matchedTags = scene.tags.filter((tag) => repository.tags.includes(tag));
+  const matchedTags = scene.tags.filter((tag) => repository.tags.indexOf(tag) !== -1);
   if (matchedTags.length === 0) return null;
 
-  const rendererMatch = repository.renderers.includes(request.renderer);
+  const rendererMatch = repository.renderers.indexOf(request.renderer) !== -1;
   const isExternal =
-    repository.compatibility === "external-runtime" ||
-    repository.integrationMode === "external-renderer-prototype";
+    repository.integrationMode === "workflow-reference-only" ||
+    repository.integrationMode === "external-renderer-prototype" ||
+    (repository.compatibility === "external-runtime" && !rendererMatch);
 
   if (isExternal && !request.allowExternalRenderers) return null;
 
