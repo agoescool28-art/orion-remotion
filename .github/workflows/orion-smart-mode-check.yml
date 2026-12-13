@@ -7,6 +7,8 @@ on:
     paths:
       - "orion-app/src/smart-mode/**"
       - "orion-app/src/adapters/**"
+      - "orion-app/src/compositions/**"
+      - "orion-app/src/compositions/**"
       - "orion-app/src/Root.tsx"
       - "orion-app/package.json"
       - "orion-app/package-lock.json"
