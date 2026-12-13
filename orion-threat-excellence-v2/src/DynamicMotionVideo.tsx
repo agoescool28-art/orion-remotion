@@ -18,7 +18,8 @@ export interface WordTiming {
 }
 
 export interface ExcelState {
-  stage:
+  mode?: "calendar" | "spreadsheet";
+  stage?:
     | "dropdown-demo"
     | "select-d11"
     | "formula-datevalue"
@@ -29,10 +30,16 @@ export interface ExcelState {
     | "calendar-dates"
     | "conditional-rule"
     | "dimmed-final";
+  sheetName?: string;
   activeMonth?: string;
   activeCell?: string;
   formulaBar?: string;
   formulaCard?: string;
+  isTyping?: boolean;
+  highlightRange?: string[];
+  headers?: string[];
+  rows?: string[][];
+  proTipBanner?: string;
 }
 
 export interface SceneItem {
@@ -52,13 +59,14 @@ export interface SceneItem {
   excelState?: ExcelState;
 }
 
-export interface VideoMateriProps {
+export interface DynamicMotionVideoProps {
   title?: string;
   theme?: string;
   fps?: number;
   width?: number;
   height?: number;
   durationInFrames?: number;
+  totalDurationInFrames?: number;
   audioFile?: string;
   scenes?: SceneItem[];
 }
@@ -68,7 +76,7 @@ const MONTH_CONFIG: Record<
   {
     num: string;
     dateStr: string;
-    startOffset: number; // 0 = Mon
+    startOffset: number;
     daysInMonth: number;
     prevMonthDays: number;
   }
@@ -164,7 +172,7 @@ const ReferenceSubtitleOverlay: React.FC<{
         position: "absolute",
         left: 44,
         right: 44,
-        bottom: 185,
+        bottom: 140,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -173,7 +181,6 @@ const ReferenceSubtitleOverlay: React.FC<{
         opacity: interpolate(pop, [0, 1], [0, 1])
       }}
     >
-      {/* Kartu Rumus Putih di Atas Subtitle (seperti video contoh) */}
       {formulaCard ? (
         <div
           style={{
@@ -181,7 +188,7 @@ const ReferenceSubtitleOverlay: React.FC<{
             backgroundColor: "#FFFFFF",
             border: "4px solid #107C41",
             borderRadius: 24,
-            padding: "26px 32px 22px 32px",
+            padding: "24px 30px 20px 30px",
             marginBottom: 18,
             boxShadow: "0 14px 32px rgba(0,0,0,0.16)",
             position: "relative"
@@ -201,12 +208,12 @@ const ReferenceSubtitleOverlay: React.FC<{
               letterSpacing: 1
             }}
           >
-            {stepBadge && stepBadge.includes("RULE") ? "RUMUS RULE" : "RUMUS"}
+            {stepBadge || "RUMUS EXCEL"}
           </div>
           <div
             style={{
               fontFamily: "Consolas, 'Courier New', monospace",
-              fontSize: 34,
+              fontSize: 32,
               fontWeight: 800,
               color: "#0F5132",
               wordBreak: "break-word"
@@ -217,7 +224,6 @@ const ReferenceSubtitleOverlay: React.FC<{
         </div>
       ) : null}
 
-      {/* Badge Langkah Kuning di Atas Kapsul Hijau */}
       {stepBadge && !formulaCard ? (
         <div
           style={{
@@ -238,17 +244,16 @@ const ReferenceSubtitleOverlay: React.FC<{
         </div>
       ) : null}
 
-      {/* Kapsul Subtitle Hijau Tua Khas Tutorial Excel */}
       {subtitle ? (
         <div
           style={{
             backgroundColor: "#0E6B3A",
             color: "#FFFFFF",
-            fontSize: 40,
+            fontSize: 38,
             fontWeight: 800,
-            lineHeight: 1.38,
+            lineHeight: 1.36,
             textAlign: "center",
-            padding: "28px 36px",
+            padding: "26px 34px",
             borderRadius: 28,
             boxShadow: "0 16px 36px rgba(6, 78, 59, 0.35)",
             border: "3px solid #15803D",
@@ -262,16 +267,422 @@ const ReferenceSubtitleOverlay: React.FC<{
   );
 };
 
+// ============================================================================
+// DYNAMIC EXCEL SPREADSHEET ENGINE (MENDUKUNG TABEL DATA & KALENDER)
+// ============================================================================
 const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const state: ExcelState = scene.excelState || {
-    stage: "calendar-dates",
-    activeMonth: "September",
-    activeCell: "B4:H9",
-    formulaBar: "=SEQUENCE(6;7;D11-WEEKDAY(D11;2)+1)"
+    mode: "spreadsheet",
+    activeCell: "B2",
+    formulaBar: "",
+    headers: ["Item", "Nilai"],
+    rows: [["Data", "100"]]
   };
 
-  const stage = state.stage;
+  const isCalendarMode =
+    state.mode === "calendar" ||
+    Boolean(
+      state.stage &&
+        [
+          "dropdown-demo",
+          "select-d11",
+          "formula-datevalue",
+          "result-datevalue",
+          "formula-sequence",
+          "serial-numbers",
+          "format-custom",
+          "calendar-dates",
+          "conditional-rule",
+          "dimmed-final"
+        ].includes(state.stage) &&
+        (!state.headers || state.headers.length === 0)
+    );
+
+  const rawFormula = state.formulaBar || "";
+  const typedLen = Math.min(
+    rawFormula.length,
+    Math.max(2, Math.floor((frame / Math.max(1, scene.durationInFrames * 0.55)) * rawFormula.length))
+  );
+  const animatedFormula =
+    state.isTyping ||
+    state.stage === "formula-datevalue" ||
+    state.stage === "formula-sequence"
+      ? rawFormula.slice(0, typedLen)
+      : rawFormula;
+
+  const renderRibbonAndFormulaBar = (nameBoxText: string, fxText: string) => (
+    <>
+      <div
+        style={{
+          height: 112,
+          backgroundColor: "#F3F4F6",
+          borderBottom: "2px solid #D1D5DB",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: "12px 24px"
+        }}
+      >
+        <div style={{ display: "flex", gap: 26, fontSize: 22, fontWeight: 600, color: "#374151" }}>
+          <span style={{ color: "#107C41", fontWeight: 800 }}>File</span>
+          <span style={{ borderBottom: "4px solid #107C41", paddingBottom: 4, color: "#111827" }}>
+            Home
+          </span>
+          <span>Insert</span>
+          <span>Formulas</span>
+          <span>Data</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 21, color: "#4B5563" }}>
+          <div
+            style={{
+              backgroundColor: "#FFFFFF",
+              border: "1px solid #D1D5DB",
+              borderRadius: 6,
+              padding: "4px 14px",
+              width: 190
+            }}
+          >
+            Aptos Narrow
+          </div>
+          <div
+            style={{
+              backgroundColor: "#FFFFFF",
+              border: "1px solid #D1D5DB",
+              borderRadius: 6,
+              padding: "4px 12px"
+            }}
+          >
+            11
+          </div>
+          <span style={{ fontWeight: 800 }}>B</span>
+          <span style={{ fontStyle: "italic" }}>I</span>
+          <span style={{ textDecoration: "underline" }}>U</span>
+          <span
+            style={{
+              marginLeft: "auto",
+              backgroundColor: "#DCFCE7",
+              color: "#166534",
+              padding: "4px 14px",
+              borderRadius: 8,
+              fontWeight: 700,
+              fontSize: 19
+            }}
+          >
+            fx AutoSum ▾
+          </span>
+        </div>
+      </div>
+
+      <div
+        style={{
+          height: 66,
+          backgroundColor: "#FFFFFF",
+          borderBottom: "2px solid #D1D5DB",
+          display: "flex",
+          alignItems: "center",
+          padding: "0 18px",
+          gap: 14
+        }}
+      >
+        <div
+          style={{
+            minWidth: 120,
+            height: 44,
+            border: "2px solid #107C41",
+            borderRadius: 6,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 23,
+            fontWeight: 800,
+            color: "#064E3B",
+            backgroundColor: "#F0FDF4",
+            padding: "0 10px"
+          }}
+        >
+          {nameBoxText}
+        </div>
+        <div
+          style={{
+            fontSize: 26,
+            fontStyle: "italic",
+            fontWeight: 800,
+            color: "#107C41",
+            padding: "0 6px"
+          }}
+        >
+          fx
+        </div>
+        <div
+          style={{
+            flex: 1,
+            height: 44,
+            border: "1px solid #D1D5DB",
+            borderRadius: 6,
+            display: "flex",
+            alignItems: "center",
+            padding: "0 16px",
+            fontFamily: "Consolas, monospace",
+            fontSize: 23,
+            fontWeight: 700,
+            color: "#111827",
+            backgroundColor: "#FAFAFA",
+            overflow: "hidden",
+            whiteSpace: "nowrap"
+          }}
+        >
+          {fxText}
+        </div>
+      </div>
+    </>
+  );
+
+  // ==========================================================================
+  // RENDER MODE A: DYNAMIC SPREADSHEET DATA (RUMUS, TABEL, LOGIKA, VLOOKUP)
+  // ==========================================================================
+  if (!isCalendarMode) {
+    const colLetters = ["A", "B", "C", "D", "E"];
+    const headers =
+      state.headers && state.headers.length > 0
+        ? state.headers.slice(0, 5)
+        : ["Kategori", "Nilai", "Status"];
+    const rows =
+      state.rows && state.rows.length > 0
+        ? state.rows.slice(0, 8)
+        : [
+            ["Data 1", "85", "Lulus"],
+            ["Data 2", "60", "Remedial"],
+            ["Data 3", "92", "Lulus"]
+          ];
+
+    const activeCell = (state.activeCell || "B2").toUpperCase();
+    const highlightSet = new Set((state.highlightRange || []).map((c) => c.toUpperCase()));
+    const totalGridRows = Math.max(9, rows.length + 2);
+
+    return (
+      <AbsoluteFill
+        style={{
+          backgroundColor: "#FFFFFF",
+          fontFamily: "'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+          color: "#1F2937"
+        }}
+      >
+        {renderRibbonAndFormulaBar(activeCell, animatedFormula || scene.title || "")}
+
+        {/* Column Header Letters A - E */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "60px repeat(5, 1fr)",
+            backgroundColor: "#F3F4F6",
+            borderBottom: "2px solid #CBD5E1",
+            height: 46,
+            alignItems: "center",
+            textAlign: "center",
+            fontSize: 22,
+            fontWeight: 700,
+            color: "#4B5563"
+          }}
+        >
+          <div style={{ borderRight: "1px solid #CBD5E1", height: "100%" }} />
+          {colLetters.map((col) => (
+            <div
+              key={col}
+              style={{
+                borderRight: "1px solid #CBD5E1",
+                height: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center"
+              }}
+            >
+              {col}
+            </div>
+          ))}
+        </div>
+
+        {/* Dynamic Spreadsheet Rows */}
+        <div style={{ position: "relative", flex: 1 }}>
+          {Array.from({ length: totalGridRows }).map((_, rIdx) => {
+            const excelRowNum = rIdx + 1;
+            const isHeaderRow = rIdx === 0;
+            const dataRow = !isHeaderRow ? rows[rIdx - 1] : null;
+
+            return (
+              <div
+                key={excelRowNum}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "60px repeat(5, 1fr)",
+                  height: 76,
+                  borderBottom: "1px solid #CBD5E1"
+                }}
+              >
+                {/* Row Number */}
+                <div
+                  style={{
+                    backgroundColor: "#F3F4F6",
+                    borderRight: "1px solid #CBD5E1",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 21,
+                    fontWeight: 700,
+                    color: "#4B5563"
+                  }}
+                >
+                  {excelRowNum}
+                </div>
+
+                {/* Cells A..E */}
+                {colLetters.map((colLetter, cIdx) => {
+                  const coord = `${colLetter}${excelRowNum}`;
+                  const isActive = activeCell === coord || activeCell.includes(coord);
+                  const isHighlighted = highlightSet.has(coord);
+
+                  let cellContent = "";
+                  if (isHeaderRow && headers[cIdx]) {
+                    cellContent = headers[cIdx];
+                  } else if (dataRow && dataRow[cIdx] !== undefined) {
+                    cellContent = String(dataRow[cIdx]);
+                  }
+
+                  if (isActive && state.isTyping && animatedFormula) {
+                    cellContent = animatedFormula;
+                  }
+
+                  const isErrorVal = cellContent.includes("#N/A") || cellContent.includes("#ERROR");
+                  const isSuccessVal =
+                    cellContent.toLowerCase() === "lulus" ||
+                    cellContent.toLowerCase() === "valid";
+                  const isWarnVal = cellContent.toLowerCase() === "remedial";
+
+                  return (
+                    <div
+                      key={coord}
+                      style={{
+                        backgroundColor: isHeaderRow
+                          ? "#107C41"
+                          : isActive
+                          ? "#DCFCE7"
+                          : isHighlighted
+                          ? "#FEF9C3"
+                          : isErrorVal
+                          ? "#FEE2E2"
+                          : "#FFFFFF",
+                        color: isHeaderRow
+                          ? "#FFFFFF"
+                          : isErrorVal
+                          ? "#DC2626"
+                          : isSuccessVal
+                          ? "#15803D"
+                          : isWarnVal
+                          ? "#B45309"
+                          : "#111827",
+                        fontSize: isHeaderRow ? 23 : cellContent.length > 14 ? 20 : 24,
+                        fontWeight: isHeaderRow || isActive ? 800 : 600,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: isHeaderRow ? "center" : "flex-start",
+                        padding: "0 12px",
+                        borderRight: "1px solid #CBD5E1",
+                        border: isActive ? "4px solid #107C41" : undefined,
+                        overflow: "hidden",
+                        whiteSpace: "nowrap",
+                        position: "relative"
+                      }}
+                    >
+                      {cellContent}
+                      {isActive ? (
+                        <div
+                          style={{
+                            position: "absolute",
+                            right: -4,
+                            bottom: -4,
+                            width: 12,
+                            height: 12,
+                            backgroundColor: "#107C41",
+                            border: "2px solid #FFFFFF"
+                          }}
+                        />
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+
+          {/* Pro-Tip Banner (misal perbandingan ; vs ,) */}
+          {state.proTipBanner ? (
+            <div
+              style={{
+                position: "absolute",
+                top: 260,
+                left: 60,
+                right: 60,
+                backgroundColor: "#FFFBEB",
+                border: "4px solid #F59E0B",
+                borderRadius: 20,
+                padding: "26px 32px",
+                boxShadow: "0 20px 40px rgba(0,0,0,0.18)",
+                textAlign: "center",
+                zIndex: 20
+              }}
+            >
+              <div style={{ fontSize: 22, fontWeight: 900, color: "#B45309", marginBottom: 8 }}>
+                TIPS PENTING EXCEL
+              </div>
+              <div style={{ fontSize: 32, fontWeight: 800, color: "#1E293B" }}>
+                {state.proTipBanner}
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Bottom Sheet Tab */}
+        <div
+          style={{
+            height: 66,
+            backgroundColor: "#F3F4F6",
+            borderTop: "2px solid #D1D5DB",
+            display: "flex",
+            alignItems: "center",
+            padding: "0 28px",
+            gap: 24
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "#FFFFFF",
+              color: "#107C41",
+              fontWeight: 800,
+              fontSize: 22,
+              padding: "10px 26px",
+              borderBottom: "4px solid #107C41",
+              borderRadius: "6px 6px 0 0"
+            }}
+          >
+            {state.sheetName || "Sheet1"}
+          </div>
+          <div style={{ fontSize: 26, color: "#6B7280", fontWeight: 700 }}>+</div>
+        </div>
+
+        <ReferenceSubtitleOverlay
+          stepBadge={scene.stepBadge}
+          subtitle={scene.subtitle}
+          highlightWords={scene.highlightWords}
+          formulaCard={state.formulaCard}
+        />
+      </AbsoluteFill>
+    );
+  }
+
+  // ==========================================================================
+  // RENDER MODE B: CALENDAR STAGE (KHUSUS TUTORIAL KALENDER OTOMATIS)
+  // ==========================================================================
+  const stage = state.stage || "calendar-dates";
   const availableMonths = ["May", "February", "August", "December", "March"];
   const cycleIndex = Math.floor(frame / 28) % availableMonths.length;
 
@@ -283,17 +694,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
   const { cfg, cells } = buildCalendarMatrix(activeMonth);
   const cols = ["A", "B", "C", "D", "E", "F", "G", "H"];
   const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-  // Animasi ketikan rumus bertahap
-  const rawFormula = state.formulaBar || "";
-  const typedLen = Math.min(
-    rawFormula.length,
-    Math.max(3, Math.floor((frame / Math.max(1, scene.durationInFrames * 0.65)) * rawFormula.length))
-  );
-  const animatedFormula =
-    stage === "formula-datevalue" || stage === "formula-sequence"
-      ? rawFormula.slice(0, typedLen)
-      : rawFormula;
 
   const showEmptyGrid =
     stage === "select-d11" ||
@@ -321,130 +721,8 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
         color: "#1F2937"
       }}
     >
-      {/* Top Excel Ribbon Bar */}
-      <div
-        style={{
-          height: 120,
-          backgroundColor: "#F3F4F6",
-          borderBottom: "2px solid #D1D5DB",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          padding: "14px 24px"
-        }}
-      >
-        <div style={{ display: "flex", gap: 28, fontSize: 23, fontWeight: 600, color: "#374151" }}>
-          <span style={{ color: "#107C41", fontWeight: 800 }}>File</span>
-          <span style={{ borderBottom: "4px solid #107C41", paddingBottom: 4, color: "#111827" }}>
-            Home
-          </span>
-          <span>Insert</span>
-          <span>Page Layout</span>
-          <span>Formulas</span>
-          <span>Data</span>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 22, color: "#4B5563" }}>
-          <div
-            style={{
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #D1D5DB",
-              borderRadius: 6,
-              padding: "4px 16px",
-              width: 210
-            }}
-          >
-            Aptos Narrow
-          </div>
-          <div
-            style={{
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #D1D5DB",
-              borderRadius: 6,
-              padding: "4px 14px"
-            }}
-          >
-            11
-          </div>
-          <span style={{ fontWeight: 800 }}>B</span>
-          <span style={{ fontStyle: "italic" }}>I</span>
-          <span style={{ textDecoration: "underline" }}>U</span>
-          <span
-            style={{
-              marginLeft: "auto",
-              backgroundColor: "#DCFCE7",
-              color: "#166534",
-              padding: "4px 14px",
-              borderRadius: 8,
-              fontWeight: 700,
-              fontSize: 20
-            }}
-          >
-            Conditional Formatting ▾
-          </span>
-        </div>
-      </div>
+      {renderRibbonAndFormulaBar(state.activeCell || "D1", animatedFormula || activeMonth)}
 
-      {/* Name Box & Formula Bar (fx) */}
-      <div
-        style={{
-          height: 68,
-          backgroundColor: "#FFFFFF",
-          borderBottom: "2px solid #D1D5DB",
-          display: "flex",
-          alignItems: "center",
-          padding: "0 18px",
-          gap: 14
-        }}
-      >
-        <div
-          style={{
-            width: 130,
-            height: 46,
-            border: "1px solid #D1D5DB",
-            borderRadius: 6,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 24,
-            fontWeight: 700,
-            color: "#111827"
-          }}
-        >
-          {state.activeCell || "D1"}
-        </div>
-        <div
-          style={{
-            fontSize: 26,
-            fontStyle: "italic",
-            fontWeight: 700,
-            color: "#107C41",
-            padding: "0 8px"
-          }}
-        >
-          fx
-        </div>
-        <div
-          style={{
-            flex: 1,
-            height: 46,
-            border: "1px solid #D1D5DB",
-            borderRadius: 6,
-            display: "flex",
-            alignItems: "center",
-            padding: "0 16px",
-            fontFamily: "Consolas, monospace",
-            fontSize: 24,
-            color: "#111827",
-            backgroundColor: "#FAFAFA",
-            overflow: "hidden",
-            whiteSpace: "nowrap"
-          }}
-        >
-          {animatedFormula || activeMonth}
-        </div>
-      </div>
-
-      {/* Excel Column Headers (A - H) */}
       <div
         style={{
           display: "grid",
@@ -476,9 +754,7 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
         ))}
       </div>
 
-      {/* Spreadsheet Rows (1 - 15) */}
       <div style={{ position: "relative", flex: 1 }}>
-        {/* Row 1: Header Tahun (B1:C1) & Bulan (D1:H1) */}
         <div
           style={{
             display: "grid",
@@ -501,7 +777,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
             1
           </div>
           <div style={{ borderRight: "1px solid #E5E7EB" }} />
-          {/* B1:C1 Tahun */}
           <div
             style={{
               gridColumn: "3 / 5",
@@ -517,7 +792,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
           >
             2027
           </div>
-          {/* D1:H1 Bulan */}
           <div
             style={{
               gridColumn: "5 / 10",
@@ -528,8 +802,7 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              border:
-                state.activeCell === "D1" ? "4px solid #107C41" : "2px solid #1E3A5F",
+              border: state.activeCell === "D1" ? "4px solid #107C41" : "2px solid #1E3A5F",
               position: "relative"
             }}
           >
@@ -550,7 +823,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
           </div>
         </div>
 
-        {/* Row 2: Spacer */}
         <div
           style={{
             display: "grid",
@@ -576,7 +848,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
           ))}
         </div>
 
-        {/* Row 3: Header Hari (Mon - Sun) */}
         <div
           style={{
             display: "grid",
@@ -621,7 +892,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
           })}
         </div>
 
-        {/* Rows 4 - 9: Grid Kalender 6 Minggu x 7 Hari (B4:H9) */}
         {[0, 1, 2, 3, 4, 5].map((rowIdx) => (
           <div
             key={rowIdx}
@@ -692,7 +962,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
           </div>
         ))}
 
-        {/* Row 10: Spacer */}
         <div
           style={{
             display: "grid",
@@ -718,7 +987,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
           ))}
         </div>
 
-        {/* Row 11: Tanggal 1 (D11:E11) */}
         <div
           style={{
             display: "grid",
@@ -741,7 +1009,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
             11
           </div>
           <div style={{ borderRight: "1px solid #E5E7EB" }} />
-          {/* B11:C11 Label "Tanggal 1:" */}
           <div
             style={{
               gridColumn: "3 / 5",
@@ -756,7 +1023,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
           >
             Tanggal 1:
           </div>
-          {/* D11:E11 Hasil Tanggal 1 */}
           <div
             style={{
               gridColumn: "5 / 7",
@@ -780,12 +1046,8 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
           >
             {d11Value}
           </div>
-          <div style={{ borderRight: "1px solid #E5E7EB" }} />
-          <div style={{ borderRight: "1px solid #E5E7EB" }} />
-          <div style={{ borderRight: "1px solid #E5E7EB" }} />
         </div>
 
-        {/* Dropdown Menu Bulan (Muncul saat stage dropdown-demo) */}
         {stage === "dropdown-demo" ? (
           <div
             style={{
@@ -821,7 +1083,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
           </div>
         ) : null}
 
-        {/* Modal Format Cells Custom (Muncul saat stage format-custom) */}
         {stage === "format-custom" ? (
           <div
             style={{
@@ -899,10 +1160,9 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
         ) : null}
       </div>
 
-      {/* Bottom Excel Sheet Tab Bar */}
       <div
         style={{
-          height: 68,
+          height: 66,
           backgroundColor: "#F3F4F6",
           borderTop: "2px solid #D1D5DB",
           display: "flex",
@@ -916,7 +1176,7 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
             backgroundColor: "#FFFFFF",
             color: "#107C41",
             fontWeight: 800,
-            fontSize: 23,
+            fontSize: 22,
             padding: "10px 26px",
             borderBottom: "4px solid #107C41",
             borderRadius: "6px 6px 0 0"
@@ -924,10 +1184,9 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
         >
           Kalender
         </div>
-        <div style={{ fontSize: 28, color: "#6B7280", fontWeight: 700 }}>+</div>
+        <div style={{ fontSize: 26, color: "#6B7280", fontWeight: 700 }}>+</div>
       </div>
 
-      {/* Overlay Kartu Rumus & Subtitle Kapsul Hijau-Kuning */}
       <ReferenceSubtitleOverlay
         stepBadge={scene.stepBadge}
         subtitle={scene.subtitle}
@@ -938,6 +1197,9 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
   );
 };
 
+// ============================================================================
+// CLAUDE-STYLE ADAPTIVE MOTION EXPLAINER (MULTI-LAYOUT ENGINE)
+// ============================================================================
 const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene, theme }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -948,28 +1210,42 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
     config: { damping: 16, stiffness: 120 }
   });
 
-  const isDark = theme === "industrial-carbon" || theme === "claude-blueprint";
-  const bg = isDark ? "#0F172A" : "#FAF8F5";
-  const fg = isDark ? "#F8FAFC" : "#1E293B";
-  const accent =
-    theme === "islamic-emerald"
-      ? "#059669"
+  const palette =
+    theme === "industrial-carbon"
+      ? { bg: "#0F172A", fg: "#F8FAFC", card: "rgba(30, 41, 59, 0.9)", accent: "#F59E0B", sub: "#94A3B8" }
       : theme === "claude-blueprint"
-      ? "#38BDF8"
-      : "#D97706";
+      ? { bg: "#0B1120", fg: "#F1F5F9", card: "rgba(15, 23, 42, 0.92)", accent: "#38BDF8", sub: "#94A3B8" }
+      : theme === "islamic-emerald"
+      ? { bg: "#064E3B", fg: "#ECFDF5", card: "rgba(6, 95, 70, 0.88)", accent: "#FACC15", sub: "#A7F3D0" }
+      : { bg: "#FAF8F5", fg: "#1E293B", card: "#FFFFFF", accent: "#D97706", sub: "#64748B" };
+
+  const layout = scene.layoutType || "step-list";
+  const bullets = scene.bullets || [];
 
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: bg,
-        color: fg,
-        padding: "110px 64px 260px 64px",
+        backgroundColor: palette.bg,
+        color: palette.fg,
+        padding: "96px 56px 360px 56px",
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
-        fontFamily: "'Segoe UI', Roboto, sans-serif"
+        fontFamily: "'Segoe UI', Roboto, sans-serif",
+        overflow: "hidden"
       }}
     >
+      {/* Decorative Subtle Grid Pattern */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage: `radial-gradient(${palette.accent}22 2px, transparent 2px)`,
+          backgroundSize: "40px 40px",
+          opacity: 0.55
+        }}
+      />
+
       {scene.imageUrl ? (
         <Img
           src={scene.imageUrl}
@@ -979,7 +1255,8 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
             width: "100%",
             height: "100%",
             objectFit: "cover",
-            opacity: 0.2
+            opacity: 0.22,
+            transform: `scale(${interpolate(frame, [0, scene.durationInFrames], [1, 1.08])})`
           }}
         />
       ) : null}
@@ -987,7 +1264,7 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
       <div
         style={{
           zIndex: 2,
-          transform: `translateY(${interpolate(enter, [0, 1], [36, 0])}px)`,
+          transform: `translateY(${interpolate(enter, [0, 1], [32, 0])}px)`,
           opacity: interpolate(enter, [0, 1], [0, 1])
         }}
       >
@@ -995,13 +1272,14 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
           <div
             style={{
               display: "inline-block",
-              backgroundColor: accent,
-              color: "#FFFFFF",
-              fontSize: 26,
-              fontWeight: 800,
+              backgroundColor: palette.accent,
+              color: "#0F172A",
+              fontSize: 24,
+              fontWeight: 900,
               padding: "8px 22px",
               borderRadius: 12,
-              marginBottom: 24
+              marginBottom: 22,
+              letterSpacing: 1
             }}
           >
             {scene.stepBadge}
@@ -1010,10 +1288,10 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
 
         <h1
           style={{
-            fontSize: 62,
+            fontSize: layout === "hero" ? 68 : 56,
             fontWeight: 900,
-            lineHeight: 1.2,
-            marginBottom: 32
+            lineHeight: 1.18,
+            marginBottom: 30
           }}
         >
           {scene.title}
@@ -1024,34 +1302,121 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
             style={{
               backgroundColor: "#1E293B",
               color: "#38BDF8",
-              padding: 32,
+              padding: 30,
               borderRadius: 20,
               fontFamily: "Consolas, monospace",
-              fontSize: 32,
+              fontSize: 30,
               marginBottom: 28,
-              border: "2px solid #334155"
+              border: "2px solid #334155",
+              whiteSpace: "pre-wrap"
             }}
           >
             {scene.codeSnippet}
           </div>
         ) : null}
 
-        {scene.bullets && scene.bullets.length > 0 ? (
+        {/* LAYOUT: STATS CARDS */}
+        {layout === "stats" && bullets.length > 0 ? (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 22 }}>
+            {bullets.map((b, i) => {
+              const [metric, desc] = b.includes("|") ? b.split("|").map((x) => x.trim()) : [b, ""];
+              return (
+                <div
+                  key={i}
+                  style={{
+                    backgroundColor: palette.card,
+                    padding: "28px 34px",
+                    borderRadius: 24,
+                    borderTop: `8px solid ${palette.accent}`,
+                    boxShadow: "0 14px 30px rgba(0,0,0,0.14)"
+                  }}
+                >
+                  <div style={{ fontSize: 54, fontWeight: 900, color: palette.accent }}>
+                    {metric}
+                  </div>
+                  {desc ? (
+                    <div style={{ fontSize: 30, fontWeight: 600, color: palette.fg, marginTop: 6 }}>
+                      {desc}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {/* LAYOUT: COMPARISON (2 SIDE-BY-SIDE CARDS) */}
+        {layout === "comparison" && bullets.length >= 2 ? (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+            {bullets.slice(0, 2).map((b, i) => {
+              const [head, body] = b.includes("|") ? b.split("|").map((x) => x.trim()) : [`Opsi ${i + 1}`, b];
+              const isRight = i === 1;
+              return (
+                <div
+                  key={i}
+                  style={{
+                    backgroundColor: palette.card,
+                    padding: "28px 24px",
+                    borderRadius: 22,
+                    borderTop: `8px solid ${isRight ? "#22C55E" : "#EF4444"}`,
+                    boxShadow: "0 14px 28px rgba(0,0,0,0.14)"
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: 28,
+                      fontWeight: 900,
+                      color: isRight ? "#22C55E" : "#EF4444",
+                      marginBottom: 14
+                    }}
+                  >
+                    {head}
+                  </div>
+                  <div style={{ fontSize: 28, fontWeight: 600, lineHeight: 1.35 }}>{body}</div>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {/* LAYOUT: TIMELINE / STEP-LIST / HERO / QUOTE */}
+        {layout !== "stats" && layout !== "comparison" && bullets.length > 0 ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-            {scene.bullets.map((b, i) => (
+            {bullets.map((b, i) => (
               <div
                 key={i}
                 style={{
-                  backgroundColor: isDark ? "rgba(30,41,59,0.85)" : "#FFFFFF",
+                  backgroundColor: palette.card,
                   padding: "24px 30px",
                   borderRadius: 20,
-                  fontSize: 34,
+                  fontSize: 33,
                   fontWeight: 700,
-                  borderLeft: `10px solid ${accent}`,
-                  boxShadow: "0 10px 25px rgba(0,0,0,0.08)"
+                  borderLeft: `10px solid ${palette.accent}`,
+                  boxShadow: "0 10px 25px rgba(0,0,0,0.1)",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 18
                 }}
               >
-                {b}
+                {layout === "timeline" ? (
+                  <span
+                    style={{
+                      minWidth: 46,
+                      height: 46,
+                      borderRadius: "50%",
+                      backgroundColor: palette.accent,
+                      color: "#0F172A",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 24,
+                      fontWeight: 900
+                    }}
+                  >
+                    {i + 1}
+                  </span>
+                ) : null}
+                <span>{b}</span>
               </div>
             ))}
           </div>
@@ -1066,13 +1431,13 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
   );
 };
 
-export const DynamicMotionVideo: React.FC<VideoMateriProps> = (props) => {
+export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => {
   const scenes = Array.isArray(props.scenes) ? props.scenes : [];
-  const theme = props.theme || "excel-light";
+  const theme = props.theme || "claude-blueprint";
   const audioFile = (props.audioFile || "").trim();
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#FFFFFF" }}>
+    <AbsoluteFill style={{ backgroundColor: "#0B1120" }}>
       {audioFile ? <Audio src={staticFile(audioFile)} /> : null}
 
       {scenes.map((scene, idx) => {
