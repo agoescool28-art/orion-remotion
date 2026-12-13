@@ -12,7 +12,8 @@ const OUTPUT_JSON = path.join(SRC_DIR, "materi.json");
 const GEMINI_MODELS = [
   "gemini-3.8-flash",
   "gemini-3.5-flash-lite",
-  "gemini-3.0-flash"
+  "gemini-3.0-flash",
+  "gemini-2.5-flash"
 ];
 
 function ensureDir(dir) {
@@ -24,6 +25,20 @@ function cleanText(str = "") {
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function tryParseDirectJson(raw = "") {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("{")) return null;
+  try {
+    const obj = JSON.parse(trimmed);
+    if (obj && Array.isArray(obj.scenes) && obj.scenes.length > 0) {
+      return obj;
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 function getAudioDurationSeconds(audioPath) {
@@ -149,16 +164,20 @@ function alignWordsWithReferenceScript(whisperWords, referenceScript, totalDurat
   return aligned;
 }
 
-async function prepareAudioAndTranscript() {
+async function prepareAudioAndTranscript(directJson) {
   ensureDir(PUBLIC_DIR);
 
-  const requestedAudio = (process.env.AUDIO_FILE || "").trim();
-  const narrationInput = (process.env.NARRATION_TEXT || process.env.IDE_KONTEN || "").trim();
+  const requestedAudio = (process.env.AUDIO_FILE || directJson?.audioFile || "").trim();
+  const rawInput = (process.env.NARRATION_TEXT || process.env.IDE_KONTEN || "").trim();
+
+  // Jika input adalah JSON langsung, gabungkan semua subtitle sebagai referensi teks
+  const narrationInput = directJson
+    ? directJson.scenes.map((s) => s.subtitle || s.title || "").join(" ").trim()
+    : rawInput;
 
   let activeAudioFilename = "";
   let activeAudioPath = "";
 
-  // PRIORITAS 1: Gunakan file audio eksternal (misal ElevenLabs) jika ada di public/
   if (requestedAudio) {
     const candidate1 = path.join(PUBLIC_DIR, requestedAudio);
     const candidate2 = path.join(PUBLIC_DIR, "audio", requestedAudio);
@@ -175,10 +194,9 @@ async function prepareAudioAndTranscript() {
     }
   }
 
-  // PRIORITAS 2: Jika tidak ada audio eksternal, generate via TTS dari teks
   if (!activeAudioPath) {
     if (!narrationInput) {
-      throw new Error("Tidak ditemukan file audio di public/ maupun teks narasi (NARRATION_TEXT / IDE_KONTEN).");
+      throw new Error("Tidak ditemukan file audio di public/ maupun teks narasi.");
     }
     activeAudioFilename = "narasi_auto.mp3";
     activeAudioPath = path.join(PUBLIC_DIR, activeAudioFilename);
@@ -203,10 +221,14 @@ async function prepareAudioAndTranscript() {
   };
 }
 
-function isExcelOrSpreadsheetTopic(text = "") {
-  return /(excel|spreadsheet|datevalue|sequence|weekday|conditional formatting|rumus|kalender|sel\s+[a-h]\d+|worksheet)/i.test(
+function detectTopicCategory(text = "") {
+  const isCalendar = /(kalender\s+otomatis|datevalue|sequence\(6|weekday\()/i.test(text);
+  const isExcel = /(excel|spreadsheet|vlookup|iferror|sumif|countif|average|rumus|sel\s+[a-h]\d+|worksheet)/i.test(
     text
   );
+  if (isCalendar) return "excel-calendar";
+  if (isExcel) return "excel-spreadsheet";
+  return "general";
 }
 
 async function fetchPixabayImage(query) {
@@ -228,79 +250,106 @@ async function fetchPixabayImage(query) {
   return null;
 }
 
-async function generateScenesWithGemini(transcriptText, durationSec, isExcelMode) {
+async function generateScenesWithGemini(transcriptText, durationSec, category) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY belum diatur.");
 
   const ai = new GoogleGenAI({ apiKey });
 
-  const excelRules = isExcelMode
-    ? `
-KHUSUS TOPIK TUTORIAL EXCEL / KALENDER SPREADSHEET:
-- Gunakan theme: "excel-light"
-- Hampir seluruh scene (minimal 10 dari 12-15 scene) WAJIB menggunakan layoutType: "excel-grid".
-- JANGAN isi imageQuery (selalu kosongkan "") karena video ini harus menampilkan simulasi antarmuka Microsoft Excel asli, BUKAN foto stok.
-- Setiap scene "excel-grid" wajib memiliki objek "excelState" yang progresif mengikuti alur narasi:
-  * stage: pilih salah satu sesuai urutan narasi:
-    1. "dropdown-demo" (kalender sudah jadi, dropdown bulan terbuka mengganti bulan)
-    2. "select-d11" (grid kosong B4:H9, fokus pada sel D11 "Tanggal 1:")
-    3. "formula-datevalue" (mengetik =DATEVALUE("1 "&D1&" "&B1) di D11, tampil kartu rumus)
-    4. "result-datevalue" (sel D11 terisi "01/09/2027")
-    5. "formula-sequence" (fokus sel B4, mengetik =SEQUENCE(6;7;D11-WEEKDAY(D11;2)+1), tampil kartu rumus)
-    6. "serial-numbers" (42 kotak B4:H9 terisi angka seri 46629 sampai 46670)
-    7. "format-custom" (blok B4:H9 hijau, dialog/badge Ctrl+1 -> Custom -> d)
-    8. "calendar-dates" (42 kotak berubah menjadi tanggal 30, 31, 1..31, 1..10)
-    9. "conditional-rule" (dialog/kartu Conditional Formatting: =MONTH(B4)<>$D$11)
-    10. "dimmed-final" (tanggal bulan lain 30, 31 & 1..10 meredup abu-abu, bulan berganti otomatis)
-  * activeMonth: nama bulan Inggris misal "May", "September", "December", "February"
-  * activeCell: misal "D1", "D11", "B4", "B4:H9"
-  * formulaBar: teks persis pada formula bar Excel di bagian atas
-  * formulaCard: rumus yang disorot pada kartu putih di atas subtitle (atau "" jika tidak ada)
-  * stepBadge: label kapsul kecil di atas subtitle, misal "LANGKAH 1", "LANGKAH 2", "LANGKAH 3", "LANGKAH 4", "RUMUS", "RUMUS RULE", atau ""
-`
-    : `
-- Pilih theme yang sesuai topik: "editorial-paper" | "industrial-carbon" | "islamic-emerald" | "claude-blueprint"
-- Variasikan layoutType: "hero" | "step-list" | "comparison" | "stats" | "timeline" | "code-block" | "quote"
+  let categoryPrompt = "";
+
+  if (category === "excel-calendar") {
+    categoryPrompt = `
+MODE: TUTORIAL KALENDER EXCEL
+- theme: "excel-light"
+- layoutType: "excel-grid" pada seluruh scene, dengan excelState.mode = "calendar".
+- Gunakan stage progresif: "dropdown-demo" -> "select-d11" -> "formula-datevalue" -> "result-datevalue" -> "formula-sequence" -> "serial-numbers" -> "format-custom" -> "calendar-dates" -> "conditional-rule" -> "dimmed-final".
+- Kosongkan imageQuery ("").
 `;
+  } else if (category === "excel-spreadsheet") {
+    categoryPrompt = `
+MODE: TUTORIAL RUMUS / DATA EXCEL DINAMIS (BUKAN KALENDER)
+- theme: "excel-light"
+- layoutType: "excel-grid" pada seluruh scene, dengan excelState.mode = "spreadsheet".
+- DILARANG keras menggunakan stage kalender ("dropdown-demo", "format-custom", "serial-numbers").
+- Setiap scene WAJIB mengisi data tabel Excel yang relevan dengan kalimat narasi saat itu di dalam "excelState":
+  - "mode": "spreadsheet"
+  - "sheetName": nama sheet relevan, misal "Penjualan", "Nilai_Ujian", "Stok_Harga", atau "Tips_Rumus"
+  - "activeCell": koordinat sel yang sedang dibahas, misal "B9", "C2", "E2", "B2:B8" (HARUS SAMA dengan sel tujuan di "tableRows"!)
+  - "formulaBar": isi formula bar di atas (misal "=SUM(B2:B8)", "=IF(B2>=75; \\"Lulus\\"; \\"Remedial\\")", atau teks penjelasan singkat)
+  - "formulaCard": rumus besar yang ditampilkan pada kartu putih di atas subtitle (misal "=VLOOKUP(D2; G2:H6; 2; FALSE)", atau "" jika hanya pengantar/tips)
+  - "isTyping": true jika sedang mendemonstrasikan pengetikan rumus, false jika sudah menampilkan hasil
+  - "highlightRange": array koordinat sel yang disorot kuning/hijau, misal ["B2","B3","B4","B5","B6","B7","B8"]
+  - "headers": array maksimal 5 header kolom singkat, misal ["Hari", "Penjualan", "Target", "Status"]
+  - "rows": array 5 sampai 7 baris data nyata (setiap baris adalah array string sesuai jumlah headers). Pastikan hasil rumus sudah dihitung dengan benar di sel target!
+  - "proTipBanner": teks banner khusus jika sedang membahas perbandingan (misal "Pemisah Rumus: Titik Koma ( ; ) vs Koma ( , )"), selain itu "".
+- Kosongkan imageQuery ("").
+`;
+  } else {
+    categoryPrompt = `
+MODE: SMART MOTION EXPLAINER (NON-EXCEL)
+- Pilih theme paling cocok: "claude-blueprint" (teknis/sistem/kerja), "editorial-paper" (edukasi/sejarah/hukum), "islamic-emerald" (keislaman/sirah), atau "industrial-carbon" (otomotif/manufaktur/keuangan).
+- Variasikan "layoutType" secara cerdas mengikuti isi kalimat narasi di setiap scene agar visual tidak monoton:
+  - "hero": pembuka dramatis dengan judul besar & subjudul
+  - "stats": menyorot angka/persentase/fakta utama dalam kartu besar (isi bullets dengan format "ANGKA | Keterangan", misal "80% | Efisiensi Waktu Kerja")
+  - "comparison": membandingkan 2 hal sebelum vs sesudah atau benar vs salah (isi bullets tepat 2 item dengan format "JUDUL KIRI | Penjelasan" dan "JUDUL KANAN | Penjelasan")
+  - "timeline": urutan langkah 1, 2, 3 secara vertikal
+  - "step-list": daftar poin kunci dengan ikon aksen
+  - "quote": kutipan penting / kesimpulan / ajakan penutup (CTA)
+- Isi "imageQuery" dengan 2-3 kata kunci bahasa Inggris yang sangat relevan untuk background foto halus (atau "" jika tidak perlu).
+`;
+  }
 
   const prompt = `
-Anda adalah Sutradara Motion Graphic Remotion 9:16 (30 FPS).
-Pecah transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi 12 sampai 15 scene yang sinkron secara kronologis dari detik 0 sampai ${durationSec.toFixed(2)}.
+Anda adalah Sutradara Motion Graphic Remotion Pro 9:16 (30 FPS).
+Pecah transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi 12 sampai 16 scene yang sinkron secara kronologis dari detik 0 sampai ${durationSec.toFixed(2)}.
 
 TRANSKRIP NARASI:
 """
 ${transcriptText}
 """
 
-${excelRules}
+${categoryPrompt}
 
-ATURAN UMUM:
-1. Total durasi seluruh scene harus tepat sama dengan ${durationSec.toFixed(2)} detik (startSec scene pertama = 0, endSec scene terakhir = ${durationSec.toFixed(2)}, dan setiap scene menyambung rapat tanpa celah).
-2. "subtitle" adalah potongan kalimat narasi yang diucapkan pada rentang waktu scene tersebut (maksimal 12 kata per scene agar terbaca jelas di layar HP).
-3. "highlightWords" adalah 1-3 kata kunci penting dari subtitle untuk diberi sorotan warna kuning/emas.
-4. Kembalikan HANYA JSON valid dengan struktur berikut:
+ATURAN WAJIB:
+1. Total durasi seluruh scene harus tepat sama dengan ${durationSec.toFixed(2)} detik (startSec scene 1 = 0, endSec scene terakhir = ${durationSec.toFixed(2)}, tanpa celah).
+2. "subtitle" adalah potongan kalimat narasi yang diucapkan pada rentang waktu scene tersebut (maksimal 12-14 kata per scene). Penulisan istilah teknis di subtitle harus akurat (misal tulis "#N/A", "IFERROR", "VLOOKUP").
+3. "highlightWords" adalah 1-3 kata kunci dari subtitle untuk diberi sorotan kuning.
+4. Kembalikan HANYA JSON valid dengan struktur:
 {
   "title": "Judul Video",
-  "theme": "${isExcelMode ? "excel-light" : "editorial-paper"}",
+  "theme": "excel-light",
   "scenes": [
     {
       "id": 1,
       "startSec": 0,
       "endSec": 5.5,
-      "layoutType": "${isExcelMode ? "excel-grid" : "hero"}",
+      "layoutType": "excel-grid",
       "stepBadge": "LANGKAH 1",
-      "title": "Judul Singkat Scene",
+      "title": "Judul Singkat",
       "subtitle": "Teks narasi di layar",
-      "highlightWords": ["kalender dinding"],
+      "highlightWords": ["kata kunci"],
       "bullets": ["Poin 1", "Poin 2"],
       "codeSnippet": "",
       "imageQuery": "",
       "excelState": {
-        "stage": "dropdown-demo",
-        "activeMonth": "May",
-        "activeCell": "D1",
-        "formulaBar": "May",
-        "formulaCard": ""
+        "mode": "spreadsheet",
+        "sheetName": "Penjualan",
+        "activeCell": "B9",
+        "formulaBar": "=SUM(B2:B8)",
+        "formulaCard": "=SUM(B2:B8)",
+        "isTyping": true,
+        "highlightRange": ["B2", "B3", "B4", "B5", "B6", "B7", "B8"],
+        "headers": ["Hari", "Total Penjualan"],
+        "rows": [
+          ["Senin", "1.500.000"],
+          ["Selasa", "2.100.000"],
+          ["Rabu", "1.800.000"],
+          ["Kamis", "2.400.000"],
+          ["Jumat", "3.000.000"],
+          ["Total", "=SUM(B2:B8)"]
+        ],
+        "proTipBanner": ""
       }
     }
   ]
@@ -310,13 +359,13 @@ ATURAN UMUM:
   let lastErr = null;
   for (const model of GEMINI_MODELS) {
     try {
-      console.log(`[GEMINI] Menghasilkan struktur scene menggunakan ${model}...`);
+      console.log(`[GEMINI] Menghasilkan struktur scene (${category}) menggunakan ${model}...`);
       const response = await ai.models.generateContent({
         model,
         contents: prompt,
         config: {
           responseMimeType: "application/json",
-          temperature: 0.35
+          temperature: 0.3
         }
       });
       const rawText = response.text || "";
@@ -333,40 +382,55 @@ ATURAN UMUM:
 }
 
 async function main() {
-  console.log("=== ORION SMART MODE GENERATOR START ===");
+  console.log("=== ORION SMART MODE GENERATOR V2 START ===");
   ensureDir(SRC_DIR);
 
-  const { audioFile, durationSec, transcriptText, words } = await prepareAudioAndTranscript();
-  const isExcelMode = isExcelOrSpreadsheetTopic(transcriptText);
-  console.log(`[MODE] Excel/Spreadsheet Visual Mode: ${isExcelMode ? "AKTIF" : "NON-AKTIF"}`);
+  const rawIde = (process.env.IDE_KONTEN || process.env.NARRATION_TEXT || "").trim();
+  const directJson = tryParseDirectJson(rawIde);
 
-  const generated = await generateScenesWithGemini(transcriptText, durationSec, isExcelMode);
+  const { audioFile, durationSec, transcriptText, words } = await prepareAudioAndTranscript(directJson);
+  const category = directJson ? "direct-json" : detectTopicCategory(transcriptText);
+  console.log(`[MODE] Kategori Visual Terdeteksi: ${category.toUpperCase()}`);
+
+  const generated = directJson
+    ? directJson
+    : await generateScenesWithGemini(transcriptText, durationSec, category);
 
   const totalFrames = Math.max(FPS * 3, Math.ceil(durationSec * FPS));
   const rawScenes = generated.scenes;
 
-  // Normalisasi waktu scene agar presisi ke frame 30 FPS
   const normalizedScenes = [];
   let cursorFrame = 0;
 
   for (let i = 0; i < rawScenes.length; i++) {
     const s = rawScenes[i];
     const isLast = i === rawScenes.length - 1;
-    const rawDurationSec = Math.max(1.8, (Number(s.endSec) || 0) - (Number(s.startSec) || 0));
-    let durationInFrames = isLast
-      ? Math.max(30, totalFrames - cursorFrame)
-      : Math.max(45, Math.round(rawDurationSec * FPS));
 
-    if (!isLast && cursorFrame + durationInFrames >= totalFrames - 30) {
-      durationInFrames = Math.max(30, Math.floor((totalFrames - cursorFrame) / (rawScenes.length - i)));
+    let durationInFrames;
+    if (directJson && Number(s.durationInFrames) > 0) {
+      durationInFrames = isLast
+        ? Math.max(30, totalFrames - cursorFrame)
+        : Math.max(30, Math.round(Number(s.durationInFrames)));
+    } else {
+      const rawDurationSec = Math.max(1.8, (Number(s.endSec) || 0) - (Number(s.startSec) || 0));
+      durationInFrames = isLast
+        ? Math.max(30, totalFrames - cursorFrame)
+        : Math.max(45, Math.round(rawDurationSec * FPS));
+
+      if (!isLast && cursorFrame + durationInFrames >= totalFrames - 30) {
+        durationInFrames = Math.max(
+          30,
+          Math.floor((totalFrames - cursorFrame) / (rawScenes.length - i))
+        );
+      }
     }
 
     const startFrame = cursorFrame;
     const endFrame = isLast ? totalFrames : Math.min(totalFrames, startFrame + durationInFrames);
     cursorFrame = endFrame;
 
-    let imageUrl = "";
-    if (!isExcelMode && s.imageQuery) {
+    let imageUrl = s.imageUrl || "";
+    if (!imageUrl && category === "general" && s.imageQuery) {
       imageUrl = (await fetchPixabayImage(s.imageQuery)) || "";
     }
 
@@ -374,12 +438,14 @@ async function main() {
       (w) => w.start >= startFrame / FPS - 0.15 && w.start < endFrame / FPS + 0.1
     );
 
+    const isExcelCategory = category === "excel-calendar" || category === "excel-spreadsheet";
+
     normalizedScenes.push({
       id: i + 1,
       startFrame,
       endFrame,
       durationInFrames: Math.max(15, endFrame - startFrame),
-      layoutType: isExcelMode ? "excel-grid" : s.layoutType || "step-list",
+      layoutType: isExcelCategory ? "excel-grid" : s.layoutType || "step-list",
       stepBadge: s.stepBadge || "",
       title: s.title || "",
       subtitle: s.subtitle || "",
@@ -389,18 +455,24 @@ async function main() {
       imageUrl,
       words: sceneWords,
       excelState: s.excelState || {
+        mode: category === "excel-calendar" ? "calendar" : "spreadsheet",
         stage: "calendar-dates",
         activeMonth: "September",
-        activeCell: "B4:H9",
-        formulaBar: "=SEQUENCE(6;7;D11-WEEKDAY(D11;2)+1)",
-        formulaCard: ""
+        activeCell: "B2",
+        formulaBar: "",
+        formulaCard: "",
+        headers: ["Item", "Nilai"],
+        rows: [["Data 1", "100"]]
       }
     });
   }
 
   const finalJson = {
-    title: generated.title || "Tutorial Kalender Otomatis Excel",
-    theme: isExcelMode ? "excel-light" : generated.theme || "editorial-paper",
+    title: generated.title || "Video Edukasi Motion Graphic",
+    theme:
+      category === "excel-calendar" || category === "excel-spreadsheet"
+        ? "excel-light"
+        : generated.theme || "claude-blueprint",
     fps: FPS,
     width: 1080,
     height: 1920,
@@ -411,7 +483,9 @@ async function main() {
   };
 
   fs.writeFileSync(OUTPUT_JSON, JSON.stringify(finalJson, null, 2), "utf8");
-  console.log(`[SUCCESS] src/materi.json berhasil ditulis (${normalizedScenes.length} scenes, audio: ${audioFile})`);
+  console.log(
+    `[SUCCESS] src/materi.json berhasil ditulis (${normalizedScenes.length} scenes, mode: ${category}, audio: ${audioFile})`
+  );
 }
 
 main().catch((err) => {
