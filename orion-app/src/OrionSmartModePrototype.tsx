@@ -122,7 +122,7 @@ const SceneThree: React.FC<{ frame: number }> = ({ frame }) => {
 
 export const OrionSmartModePrototype: React.FC = () => {
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
+  useVideoConfig();
   const scene = frame < 180 ? 0 : frame < 360 ? 1 : 2;
   const local = frame % 180;
   const fadeIn = interpolate(local, [0, 12], [0, 1], clamp);
