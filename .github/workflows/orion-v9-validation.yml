@@ -1,0 +1,45 @@
+name: ORION V9.1 Validation
+
+on:
+  push:
+    branches:
+      - orion-v9.1-motion-foundation
+    paths:
+      - "orion-app/**"
+      - ".github/workflows/orion-v9-validation.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "orion-app/**"
+      - ".github/workflows/orion-v9-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: orion-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: orion-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint and TypeScript
+        run: npm run lint
+
+      - name: Remotion bundle
+        run: npm run build
