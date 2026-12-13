@@ -63,7 +63,7 @@ const INTENT_RULES: Array<{
   },
   {
     intent: "place_and_origin",
-    patterns: [/\b(?:berasal dari|lahir di|berlokasi di|bertempat di|perjalanan menuju|wilayah|kota|desa|provinsi|pulau)\b/i],
+    patterns: [/\b(?:berasal dari|lahir di|berlokasi di|bertempat di|perjalanan menuju|menuju|rute|berangkat dari|tiba di|wilayah|kota|desa|provinsi|pulau)\b/i],
     evidence: ["Ada penanda lokasi atau asal."],
   },
   {
