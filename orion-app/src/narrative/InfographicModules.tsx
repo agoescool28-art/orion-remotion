@@ -281,7 +281,7 @@ export const BeforeAfterBars: React.FC<BeforeAfterBarsProps> = ({
   rowDurationFrames = 34,
 }) => {
   const frame = useCurrentFrame();
-  const max = maxValue ?? Math.max(1, ...rows.flatMap((row) => [row.before, row.after]));
+  const max = maxValue ?? Math.max(1, rows.reduce((largest, row) => Math.max(largest, row.before, row.after), 0));
   const widthAt = (value: number, start: number) =>
     interpolate(progressAt(frame, start, rowDurationFrames), [0, 1], [0, Math.max(0, value / max) * 100], clamp);
 
