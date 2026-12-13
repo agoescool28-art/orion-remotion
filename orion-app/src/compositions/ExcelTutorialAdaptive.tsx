@@ -42,7 +42,3 @@ export const ExcelTutorialAdaptive: React.FC<ExcelTutorialAdaptiveProps> = ({
   );
 };
 
-ExcelTutorialAdaptive.defaultProps = {
-  screenRecordingSrc: "https://example.invalid/replace-with-screen-recording.mp4",
-  voiceoverSrc: "",
-};
