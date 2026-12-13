@@ -55,6 +55,12 @@ createSmartModePlan(request) scores repositories using scene capability tags, re
 
 The current discovery mode is curated-catalog. A typed provider contract exists in discovery.ts, but no live GitHub provider is connected yet. Live GitHub discovery is intentionally not performed inside the Remotion renderer: API credentials must never be placed in browser code or bundled into the video. The future provider belongs in a trusted server-side service.
 
+## Reference-adaptive production standard
+
+The production direction is now defined in `docs/ORION_REFERENCE_ADAPTIVE_MOTION_V1.md` and applied by `skills/orion-smart-mode/SKILL.md`. Smart Mode must select visual grammar per scene from the source material and reference rather than reuse a single template. For software tutorials, authentic screen capture is the preferred base layer; motion graphics provide focus, explanation, and synchronized typography. Reconstructed interfaces must be validated and must never be presented as authentic capture.
+
+This is currently a documented production standard, not an automated reference-analysis feature. Automatic reference parsing, UI/cursor tracking, and adaptive scene generation remain future implementation work.
+
 ## Next implementation phases
 
 1. Add a trusted server-side GitHub discovery provider with rate limiting and caching.
@@ -63,6 +69,8 @@ The current discovery mode is curated-catalog. A typed provider contract exists 
 4. Prototype Opus Motion components individually; do not install the full library by default.
 5. Add an ORION Smart Mode Studio UI after planner output and adapter boundaries stabilize.
 6. Add automated render checks and visual regression contact sheets.
+7. Add reference-analysis metadata and per-scene adaptive visual-mode selection to Smart Mode requests and planner output.
+8. Prototype an authentic screen-recording composition adapter with zoom, cursor emphasis, highlights, callouts, and VO-synced typography.
 
 ## Safety and regression policy
 
