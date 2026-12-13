@@ -474,7 +474,7 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "60px repeat(5, 1fr)",
+            gridTemplateColumns: "56px 1.35fr 1.55fr 1fr 1fr 0.9fr",
             backgroundColor: "#F3F4F6",
             borderBottom: "2px solid #CBD5E1",
             height: 46,
@@ -514,7 +514,7 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
                 key={excelRowNum}
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "60px repeat(5, 1fr)",
+                  gridTemplateColumns: "56px 1.35fr 1.55fr 1fr 1fr 0.9fr",
                   height: 76,
                   borderBottom: "1px solid #CBD5E1"
                 }}
