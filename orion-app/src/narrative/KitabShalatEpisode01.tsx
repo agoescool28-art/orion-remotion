@@ -6,6 +6,7 @@ import {
   interpolate,
   spring,
   staticFile,
+  Easing,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
@@ -160,6 +161,18 @@ const chapters: Chapter[] = [
 
 const clamp = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
 
+/** Staggered entrance with eased travel, overshoot, and a soft settle. */
+const KineticReveal: React.FC<{ children: React.ReactNode; delay?: number; distance?: number; scaleFrom?: number; style?: React.CSSProperties }> = ({ children, delay = 0, distance = 34, scaleFrom = 0.94, style }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const local = frame - delay;
+  const progress = spring({ frame: Math.max(0, local), fps, config: { damping: 14, stiffness: 145, mass: 0.62 } });
+  const opacity = interpolate(local, [0, 9], [0, 1], clamp);
+  const eased = interpolate(local, [0, 22], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const settle = Math.min(1, progress);
+  return <div style={{ opacity, transform: `translate3d(0,${(1 - eased) * distance}px,0) scale(${scaleFrom + settle * (1 - scaleFrom)})`, transformOrigin: "50% 60%", willChange: "transform, opacity", ...style }}>{children}</div>;
+};
+
 const FadeText: React.FC<{ children: React.ReactNode; delay?: number; size?: number; color?: string; align?: "left" | "center" | "right" }> = ({
   children, delay = 0, size = 54, color = PALETTE.ivory, align = "left",
 }) => {
@@ -304,10 +317,9 @@ const AbilityPoses: React.FC = () => {
   ];
   return (
     <div style={{ position: "absolute", left: 10, right: 10, bottom: 0, display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 14 }}>
-      {poses.map((pose) => {
-        const p = spring({ frame: Math.max(0, frame - pose.delay), fps: 30, config: { damping: 16, stiffness: 125 } });
-        return (
-          <div key={pose.kind} style={{ padding: "12px 8px", textAlign: "center", background: "rgba(4,27,25,.9)", border: "1px solid rgba(216,182,106,.45)", opacity: p, translate: `0 ${(1-p)*24}px` }}>
+      {poses.map((pose) => (
+          <KineticReveal key={pose.kind} delay={pose.delay} distance={30} scaleFrom={0.88}>
+          <div style={{ padding: "12px 8px", textAlign: "center", background: "rgba(4,27,25,.9)", border: "1px solid rgba(216,182,106,.45)" }}>
             <svg viewBox="0 0 140 100" width="100%" height="86">
               <g fill="none" stroke={PALETTE.gold} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx={pose.kind === "lying" ? 28 : 70} cy={pose.kind === "lying" ? 49 : 15} r="10" fill={PALETTE.gold} stroke="none"/>
@@ -318,8 +330,8 @@ const AbilityPoses: React.FC = () => {
             </svg>
             <div style={{ color: PALETTE.ivory, fontSize: 16, fontWeight: 900, letterSpacing: 1 }}>{pose.label}</div>
           </div>
-        );
-      })}
+          </KineticReveal>
+      ))}
     </div>
   );
 };
@@ -343,10 +355,10 @@ const HadithPanel: React.FC = () => {
   const p = interpolate(frame, [35, 90], [0, 1], clamp);
   return (
     <div style={{ width: "100%", padding: 34, border: `2px solid ${PALETTE.coral}`, background: "rgba(16,26,23,.86)", boxShadow: "0 30px 90px rgba(0,0,0,.4)", opacity: p }}>
-      <div dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic',serif", fontSize: 46, lineHeight: 1.8, color: PALETTE.ivory, textAlign: "center" }}>تَرْكُ الصَّلَاةِ</div>
-      <div style={{ height: 3, background: PALETTE.coral, margin: "28px 0" }} />
-      <div style={{ color: PALETTE.ivory, fontSize: 30, lineHeight: 1.25, fontWeight: 850, textAlign: "center" }}>“Batas antara seseorang dengan kesyirikan dan kekafiran adalah meninggalkan salat.”</div>
-      <div style={{ marginTop: 24, color: PALETTE.muted, fontSize: 20, textAlign: "center", letterSpacing: 2 }}>HR. MUSLIM · JABIR BIN ABDILLAH</div>
+      <KineticReveal delay={6} distance={26}><div dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic',serif", fontSize: 46, lineHeight: 1.8, color: PALETTE.ivory, textAlign: "center" }}>تَرْكُ الصَّلَاةِ</div></KineticReveal>
+      <KineticReveal delay={20} distance={18}><div style={{ height: 3, background: PALETTE.coral, margin: "28px 0", transformOrigin: "left", transform: `scaleX(${interpolate(frame, [20, 42], [0, 1], clamp)})` }} /></KineticReveal>
+      <KineticReveal delay={30} distance={24}><div style={{ color: PALETTE.ivory, fontSize: 30, lineHeight: 1.25, fontWeight: 850, textAlign: "center" }}>“Batas antara seseorang dengan kesyirikan dan kekafiran adalah meninggalkan salat.”</div></KineticReveal>
+      <KineticReveal delay={48} distance={16}><div style={{ marginTop: 24, color: PALETTE.muted, fontSize: 20, textAlign: "center", letterSpacing: 2 }}>HR. MUSLIM · JABIR BIN ABDILLAH</div></KineticReveal>
     </div>
   );
 };
@@ -357,22 +369,22 @@ const FiqhSplit: React.FC = () => {
   return (
     <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 24, opacity: p }}>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
-        <div style={{ padding: 22, background: "rgba(199,124,104,.12)", border: `2px solid ${PALETTE.coral}` }}>
+        <KineticReveal delay={10} distance={44} scaleFrom={0.9}><div style={{ padding: 22, background: "rgba(199,124,104,.12)", border: `2px solid ${PALETTE.coral}` }}>
           <div style={{ color: PALETTE.coral, fontSize: 21, fontWeight: 950, letterSpacing: 2 }}>01 / PENGINGKARAN</div>
           <div style={{ color: PALETTE.ivory, fontSize: 26, fontWeight: 900, marginTop: 24 }}>Mengingkari kewajiban salat</div>
           <div style={{ color: PALETTE.muted, fontSize: 17, lineHeight: 1.25, marginTop: 12 }}>Dalam kondisi yang dijelaskan naskah.</div>
           <div style={{ color: PALETTE.coral, fontSize: 31, fontWeight: 950, marginTop: 24 }}>MURTAD</div>
         </div>
-        <div style={{ padding: 22, background: "rgba(141,175,145,.12)", border: `2px solid ${PALETTE.sage}` }}>
+        <KineticReveal delay={30} distance={44} scaleFrom={0.9}><div style={{ padding: 22, background: "rgba(141,175,145,.12)", border: `2px solid ${PALETTE.sage}` }}>
           <div style={{ color: PALETTE.sage, fontSize: 21, fontWeight: 950, letterSpacing: 2 }}>02 / KEMALASAN</div>
           <div style={{ color: PALETTE.ivory, fontSize: 26, fontWeight: 900, marginTop: 24 }}>Meninggalkan karena malas</div>
           <div style={{ color: PALETTE.muted, fontSize: 17, lineHeight: 1.25, marginTop: 12 }}>Tetap meyakini salat adalah kewajiban.</div>
           <div style={{ color: PALETTE.sage, fontSize: 25, fontWeight: 950, marginTop: 24 }}>TIDAK KAFIR · DOSA BESAR</div>
-        </div>
+        </div></KineticReveal>
       </div>
-      <div style={{ padding: 20, borderLeft: `7px solid ${PALETTE.gold}`, background: "rgba(216,182,106,.1)", color: PALETTE.ivory, fontSize: 22, lineHeight: 1.3 }}>
+      <KineticReveal delay={62} distance={24}><div style={{ padding: 20, borderLeft: `7px solid ${PALETTE.gold}`, background: "rgba(216,182,106,.1)", color: PALETTE.ivory, fontSize: 22, lineHeight: 1.3 }}>
         Ringkasan fikih klasik. Penerapan hukum terhadap individu bukan kewenangan pribadi.
-      </div>
+      </div></KineticReveal>
     </div>
   );
 };
@@ -386,7 +398,7 @@ const SceneVisual: React.FC<{ chapter: Chapter }> = ({ chapter }) => {
     case "journey":
       return <NightJourney />;
     case "clock":
-      return <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 26 }}><PrayerClock /><QuranVerseCard /><div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>{["FAJAR","ZUHUR","ASAR","MAGHRIB","ISYA"].map((x) => <span key={x} style={{ padding: "12px 16px", border: "1px solid rgba(141,175,145,.6)", color: PALETTE.ivory, fontSize: 19, fontWeight: 850 }}>{x}</span>)}</div></div>;
+      return <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 26 }}><PrayerClock /><QuranVerseCard /><div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>{["FAJAR","ZUHUR","ASAR","MAGHRIB","ISYA"].map((x, i) => <KineticReveal key={x} delay={72 + i * 9} distance={20} scaleFrom={0.82}><span style={{ display: "inline-block", padding: "12px 16px", border: "1px solid rgba(141,175,145,.6)", color: PALETTE.ivory, fontSize: 19, fontWeight: 850 }}>{x}</span></KineticReveal>)}</div></div>;
     case "pillar":
       return <PillarScene />;
     case "hadith":
