@@ -299,11 +299,11 @@ const QuranVerseCard: React.FC = () => {
   const p = interpolate(frame, [45, 95], [0, 1], clamp);
   return (
     <div style={{ width: "100%", padding: "24px 26px", background: "rgba(4,27,25,.82)", border: "1px solid rgba(216,182,106,.55)", opacity: p }}>
-      <div dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic',serif", color: PALETTE.ivory, fontSize: 31, lineHeight: 1.85, textAlign: "center" }}>
+      <KineticReveal delay={5} distance={24}><div dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic',serif", color: PALETTE.ivory, fontSize: 31, lineHeight: 1.85, textAlign: "center" }}>
         فَإِذَا قَضَيْتُمُ الصَّلَاةَ فَاذْكُرُوا اللَّهَ قِيَامًا وَقُعُودًا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا اطْمَأْنَنْتُمْ فَأَقِيمُوا الصَّلَاةَ ۚ إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَوْقُوتًا
-      </div>
-      <div style={{ marginTop: 18, color: PALETTE.ivory, fontSize: 21, lineHeight: 1.3, textAlign: "center" }}>“Sungguh, salat itu adalah kewajiban yang ditentukan waktunya bagi orang-orang yang beriman.”</div>
-      <div style={{ marginTop: 14, textAlign: "center", color: PALETTE.gold, fontSize: 18, fontWeight: 900 }}>QS. AN-NISA' : 103</div>
+      </div></KineticReveal>
+      <KineticReveal delay={24} distance={18}><div style={{ marginTop: 18, color: PALETTE.ivory, fontSize: 21, lineHeight: 1.3, textAlign: "center" }}>“Sungguh, salat itu adalah kewajiban yang ditentukan waktunya bagi orang-orang yang beriman.”</div></KineticReveal>
+      <KineticReveal delay={40} distance={14}><div style={{ marginTop: 14, textAlign: "center", color: PALETTE.gold, fontSize: 18, fontWeight: 900 }}>QS. AN-NISA' : 103</div></KineticReveal>
     </div>
   );
 };
