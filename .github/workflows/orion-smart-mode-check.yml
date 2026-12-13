@@ -1,0 +1,42 @@
+name: ORION Smart Mode Validation
+
+on:
+  push:
+    branches:
+      - feature/orion-smart-mode
+    paths:
+      - "orion-app/src/smart-mode/**"
+      - "orion-app/src/Root.tsx"
+      - "orion-app/package.json"
+      - "orion-app/package-lock.json"
+      - ".github/workflows/orion-smart-mode-check.yml"
+  pull_request:
+    paths:
+      - "orion-app/src/smart-mode/**"
+      - "orion-app/src/Root.tsx"
+      - "orion-app/package.json"
+      - "orion-app/package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: orion-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+          cache: npm
+          cache-dependency-path: orion-app/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: TypeScript and ESLint validation
+        run: npm run lint
