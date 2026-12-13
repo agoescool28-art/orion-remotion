@@ -148,7 +148,6 @@ export const ReferenceAdaptiveTutorial: React.FC<ReferenceAdaptiveTutorialProps>
           muted={muteSourceAudio}
           style={{ width: "100%", height: "100%", objectFit: "contain" }}
         />
-      </div>
 
       {activeFocus && (
         <div
@@ -183,6 +182,7 @@ export const ReferenceAdaptiveTutorial: React.FC<ReferenceAdaptiveTutorialProps>
           }}
         />
       )}
+      </div>
 
       {callout && (
         <div
