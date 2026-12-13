@@ -46,13 +46,14 @@ Licenses were checked against upstream repository LICENSE files on 2026-12-13. T
 - src/smart-mode/planner.ts: deterministic scene recommendation and plan generation.
 - src/smart-mode/example.ts: sample manufacturing insight request and plan.
 - src/smart-mode/index.ts: public module exports.
+- src/smart-mode/discovery.ts: server-side GitHub discovery provider contract and candidate filter.
 - skills/orion-smart-mode/SKILL.md: production workflow and safety policy.
 
 ## Current behavior
 
 createSmartModePlan(request) scores repositories using scene capability tags, requested renderer, license review status, and integration mode. It returns per-scene recommendations, duration totals, and production guardrails.
 
-The current discovery mode is curated-catalog. Live GitHub discovery is intentionally not performed inside the Remotion renderer: API credentials must never be placed in browser code or bundled into the video.
+The current discovery mode is curated-catalog. A typed provider contract exists in discovery.ts, but no live GitHub provider is connected yet. Live GitHub discovery is intentionally not performed inside the Remotion renderer: API credentials must never be placed in browser code or bundled into the video. The future provider belongs in a trusted server-side service.
 
 ## Next implementation phases
 
