@@ -1,0 +1,51 @@
+name: Render Motion Infographic
+
+on:
+  push:
+    branches:
+      - feature/motion-infographic
+    paths:
+      - "orion-app/src/MotionInfographic.tsx"
+      - "orion-app/src/Root.tsx"
+      - "orion-app/package.json"
+      - "orion-app/package-lock.json"
+      - ".github/workflows/render-motion-infographic.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: orion-app/package-lock.json
+
+      - name: Install dependencies
+        working-directory: orion-app
+        run: npm ci
+
+      - name: Ensure Remotion browser
+        working-directory: orion-app
+        run: npx remotion browser ensure
+
+      - name: Render MP4
+        working-directory: orion-app
+        run: npx remotion render src/index.ts ORION-MOTION-INFOGRAPHIC out/MotionInfographic.mp4 --codec=h264
+
+      - name: Upload rendered video
+        uses: actions/upload-artifact@v4
+        with:
+          name: MotionInfographic-MP4
+          path: orion-app/out/MotionInfographic.mp4
+          if-no-files-found: error
+          retention-days: 7
