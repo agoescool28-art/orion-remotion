@@ -1,12 +1,15 @@
-
 import React from "react";
-import {Composition} from "remotion";
-import {project} from "./project";
-import {FullNarrative} from "./FullNarrative";
+import { Composition } from "remotion";
+import { project } from "./project";
+import { FullNarrative } from "./FullNarrative";
 import {
   InfographicShowcase,
   INFOGRAPHIC_SHOWCASE_DURATION,
 } from "./narrative/InfographicShowcase";
+import {
+  AdaptiveDirectorShowcase,
+  ADAPTIVE_DIRECTOR_DURATION,
+} from "./narrative/AdaptiveDirectorShowcase";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -20,6 +23,14 @@ export const RemotionRoot: React.FC = () => {
         id="ORION-FULL-NARRATIVE"
         component={FullNarrative}
         durationInFrames={TOTAL_FRAMES}
+        fps={project.fps}
+        width={project.width}
+        height={project.height}
+      />
+      <Composition
+        id="ORION-V9-ADAPTIVE-DIRECTOR"
+        component={AdaptiveDirectorShowcase}
+        durationInFrames={ADAPTIVE_DIRECTOR_DURATION}
         fps={project.fps}
         width={project.width}
         height={project.height}
