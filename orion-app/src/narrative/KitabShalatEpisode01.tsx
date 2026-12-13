@@ -107,7 +107,7 @@ const chapters: Chapter[] = [
     visual: "pillar",
     beats: [
       { text: "RUKUN ISLAM KE-2", at: 65, length: 100 },
-      { text: "TIANG AGAMA", at: 275, length: 100 },
+      { text: "AMALAN PERTAMA DIHISAB", at: 275, length: 115 },
       { text: "SESUAI KEMAMPUAN", at: 510, length: 110 },
     ],
   },
@@ -259,6 +259,7 @@ const NightJourney: React.FC = () => {
       </svg>
       <div style={{ position: "absolute", bottom: 12, width: "100%" }}><MosqueSilhouette /></div>
       <div style={{ position: "absolute", top: 55, left: 30, right: 30, textAlign: "center", color: PALETTE.gold, fontSize: 24, fontWeight: 900, letterSpacing: 4 }}>ISRA' MI'RAJ</div>
+      <div style={{ position: "absolute", top: 105, left: 30, right: 30, textAlign: "center", color: PALETTE.ivory, fontSize: 17, fontWeight: 800, letterSpacing: 2 }}>± 1 TAHUN SEBELUM HIJRAH</div>
     </div>
   );
 };
@@ -288,6 +289,7 @@ const QuranVerseCard: React.FC = () => {
       <div dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic',serif", color: PALETTE.ivory, fontSize: 31, lineHeight: 1.85, textAlign: "center" }}>
         فَإِذَا قَضَيْتُمُ الصَّلَاةَ فَاذْكُرُوا اللَّهَ قِيَامًا وَقُعُودًا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا اطْمَأْنَنْتُمْ فَأَقِيمُوا الصَّلَاةَ ۚ إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَوْقُوتًا
       </div>
+      <div style={{ marginTop: 18, color: PALETTE.ivory, fontSize: 21, lineHeight: 1.3, textAlign: "center" }}>“Sungguh, salat itu adalah kewajiban yang ditentukan waktunya bagi orang-orang yang beriman.”</div>
       <div style={{ marginTop: 14, textAlign: "center", color: PALETTE.gold, fontSize: 18, fontWeight: 900 }}>QS. AN-NISA' : 103</div>
     </div>
   );
@@ -327,13 +329,15 @@ const FiqhSplit: React.FC = () => {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
         <div style={{ padding: 22, background: "rgba(199,124,104,.12)", border: `2px solid ${PALETTE.coral}` }}>
           <div style={{ color: PALETTE.coral, fontSize: 21, fontWeight: 950, letterSpacing: 2 }}>01 / PENGINGKARAN</div>
-          <div style={{ color: PALETTE.ivory, fontSize: 29, fontWeight: 900, marginTop: 24 }}>Mengingkari kewajiban salat</div>
-          <div style={{ color: PALETTE.coral, fontSize: 31, fontWeight: 950, marginTop: 28 }}>MURTAD</div>
+          <div style={{ color: PALETTE.ivory, fontSize: 26, fontWeight: 900, marginTop: 24 }}>Mengingkari kewajiban salat</div>
+          <div style={{ color: PALETTE.muted, fontSize: 17, lineHeight: 1.25, marginTop: 12 }}>Dalam kondisi yang dijelaskan naskah.</div>
+          <div style={{ color: PALETTE.coral, fontSize: 31, fontWeight: 950, marginTop: 24 }}>MURTAD</div>
         </div>
         <div style={{ padding: 22, background: "rgba(141,175,145,.12)", border: `2px solid ${PALETTE.sage}` }}>
           <div style={{ color: PALETTE.sage, fontSize: 21, fontWeight: 950, letterSpacing: 2 }}>02 / KEMALASAN</div>
-          <div style={{ color: PALETTE.ivory, fontSize: 29, fontWeight: 900, marginTop: 24 }}>Malas, tetapi meyakini kewajiban</div>
-          <div style={{ color: PALETTE.sage, fontSize: 27, fontWeight: 950, marginTop: 28 }}>DOSA BESAR</div>
+          <div style={{ color: PALETTE.ivory, fontSize: 26, fontWeight: 900, marginTop: 24 }}>Meninggalkan karena malas</div>
+          <div style={{ color: PALETTE.muted, fontSize: 17, lineHeight: 1.25, marginTop: 12 }}>Tetap meyakini salat adalah kewajiban.</div>
+          <div style={{ color: PALETTE.sage, fontSize: 25, fontWeight: 950, marginTop: 24 }}>TIDAK KAFIR · DOSA BESAR</div>
         </div>
       </div>
       <div style={{ padding: 20, borderLeft: `7px solid ${PALETTE.gold}`, background: "rgba(216,182,106,.1)", color: PALETTE.ivory, fontSize: 22, lineHeight: 1.3 }}>
