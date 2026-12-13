@@ -1,0 +1,53 @@
+name: Render ORION Smart Mode Prototype
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/orion-smart-mode
+    paths:
+      - "orion-app/src/OrionSmartModePrototype.tsx"
+      - "orion-app/src/Root.tsx"
+      - "orion-app/package.json"
+      - "orion-app/package-lock.json"
+      - ".github/workflows/render-orion-smart-mode.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: feature/orion-smart-mode
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: orion-app/package-lock.json
+
+      - name: Install dependencies
+        working-directory: orion-app
+        run: npm ci
+
+      - name: Ensure Remotion browser
+        working-directory: orion-app
+        run: npx remotion browser ensure
+
+      - name: Render ORION Smart Mode Prototype
+        working-directory: orion-app
+        run: npx remotion render src/index.ts ORION-SMART-MODE-PROTOTYPE out/ORION-Smart-Mode-Prototype.mp4 --codec=h264
+
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORION-Smart-Mode-Prototype-MP4
+          path: orion-app/out/ORION-Smart-Mode-Prototype.mp4
+          if-no-files-found: error
+          retention-days: 7
