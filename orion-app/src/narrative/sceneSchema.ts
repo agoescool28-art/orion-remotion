@@ -1,0 +1,75 @@
+/**
+ * ORION V9 narrative contract.
+ * This model describes what a scene means and what must happen visually.
+ * It deliberately does not prescribe Remotion components or animation values.
+ */
+
+export type NarrativeIntent =
+  | "historical_event"
+  | "place_and_origin"
+  | "person_or_character"
+  | "process_or_progression"
+  | "cause_and_effect"
+  | "data_or_numbers"
+  | "concept_or_transition";
+
+export type VisualArchetype =
+  | "cinematic_photo"
+  | "character_action"
+  | "animated_diagram"
+  | "timeline"
+  | "map_journey"
+  | "object_transformation"
+  | "kinetic_data"
+  | "visual_metaphor";
+
+export type CameraBehavior =
+  | "locked"
+  | "slow_push_in"
+  | "slow_pull_out"
+  | "pan_left"
+  | "pan_right"
+  | "parallax_depth"
+  | "follow_subject";
+
+export type SceneTransition =
+  | "match_cut"
+  | "object_morph"
+  | "line_continuation"
+  | "camera_push"
+  | "layered_wipe"
+  | "crossfade"
+  | "hard_cut";
+
+export type NarrativeActionBeat = {
+  id: string;
+  startFrame: number;
+  endFrame: number;
+  target: string;
+  action: string;
+  linkedCueIds?: string[];
+};
+
+export type NarrativeSceneSpec = {
+  intent: NarrativeIntent;
+  archetype: VisualArchetype;
+  focalSubject: string;
+  actionSummary: string;
+  camera: CameraBehavior;
+  transitionIn: SceneTransition;
+  transitionOut: SceneTransition;
+  actionBeats: NarrativeActionBeat[];
+};
+
+export const VISUAL_ARCHETYPES_BY_INTENT: Record<
+  NarrativeIntent,
+  readonly VisualArchetype[]
+> = {
+  historical_event: ["cinematic_photo", "timeline", "animated_diagram", "visual_metaphor"],
+  place_and_origin: ["map_journey", "cinematic_photo", "visual_metaphor"],
+  person_or_character: ["character_action", "cinematic_photo", "visual_metaphor"],
+  process_or_progression: ["object_transformation", "animated_diagram", "timeline"],
+  cause_and_effect: ["animated_diagram", "object_transformation", "visual_metaphor"],
+  data_or_numbers: ["kinetic_data", "animated_diagram", "timeline"],
+  concept_or_transition: ["visual_metaphor", "object_transformation", "cinematic_photo"],
+};
