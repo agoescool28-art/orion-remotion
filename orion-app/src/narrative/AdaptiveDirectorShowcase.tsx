@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Sequence, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Sequence, interpolate, useCurrentFrame } from "remotion";
 import { directNarrativeScene, type VisualDirectorInput } from "./AdaptiveVisualDirector";
 
 const examples: VisualDirectorInput[] = [
@@ -56,7 +56,6 @@ const DirectorCard: React.FC<{
   index: number;
 }> = ({ input, plan, index }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
   const enter = interpolate(frame, [0, 18], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
