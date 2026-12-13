@@ -14,6 +14,10 @@ import {
   KitabShalatEpisode01,
   KITAB_SHALAT_EPISODE_01_DURATION,
 } from "./narrative/KitabShalatEpisode01";
+import {
+  MotionFoundationShowcase,
+  MOTION_FOUNDATION_DURATION,
+} from "./narrative/MotionFoundationShowcase";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -43,6 +47,14 @@ export const RemotionRoot: React.FC = () => {
         id="ORION-V9-INFOGRAPHIC-SHOWCASE"
         component={InfographicShowcase}
         durationInFrames={INFOGRAPHIC_SHOWCASE_DURATION}
+        fps={project.fps}
+        width={project.width}
+        height={project.height}
+      />
+      <Composition
+        id="ORION-V9.1-MOTION-FOUNDATION"
+        component={MotionFoundationShowcase}
+        durationInFrames={MOTION_FOUNDATION_DURATION}
         fps={project.fps}
         width={project.width}
         height={project.height}
