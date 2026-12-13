@@ -10,6 +10,7 @@ on:
   pull_request:
     branches:
       - main
+      - orion-v9-adaptive-storytelling
     paths:
       - "orion-app/**"
       - ".github/workflows/orion-v9-validation.yml"
