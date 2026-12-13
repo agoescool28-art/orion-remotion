@@ -1,3 +1,5 @@
+import type { NarrativeSceneSpec } from "./narrative/sceneSchema";
+
 export type WordBeat = {
   text: string;
   start: number; // local frame
@@ -12,6 +14,8 @@ export type SceneData = {
   accent: string;
   imageSrc?: string;
   beats: WordBeat[];
+  /** Optional V9 metadata; existing V5 scenes remain render-compatible during migration. */
+  narrative?: NarrativeSceneSpec;
 };
 
 export const project = {
