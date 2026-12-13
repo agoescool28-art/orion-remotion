@@ -102,7 +102,7 @@ export const ReferenceAdaptiveTutorial: React.FC<ReferenceAdaptiveTutorialProps>
   showCursor = true,
 }) => {
   const frame = useCurrentFrame();
-  const { width } = useVideoConfig();
+  const { width, height } = useVideoConfig();
   const activeFocus = activeAt(focus, frame);
   const activeText = activeAt(typography, frame);
   const pointer = getCursorPosition(cursor, frame);
