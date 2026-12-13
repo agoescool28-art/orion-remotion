@@ -39,7 +39,9 @@ jobs:
           pip install faster-whisper edge-tts gTTS
 
       - name: Install Node Dependencies
-        run: npm install
+        run: |
+          npm install
+          npm install @google/genai
 
       - name: Generate Scene JSON
         env:
