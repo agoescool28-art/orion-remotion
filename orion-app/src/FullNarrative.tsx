@@ -14,7 +14,7 @@ import {
 import { project, type SceneData } from "./project";
 import { prabowoWords } from "./audio/prabowo.words";
 import type { AudioWordCue } from "./audio/types";
-import { MotionVisual, MotionStagger, SpriteSequence } from "./motion/MotionPrinciples";
+import { MotionVisual, MotionStagger, MotionFollowThrough, SpriteSequence } from "./motion/MotionPrinciples";
 
 const C = {
   paper: "#F5F0E5",
@@ -292,10 +292,10 @@ const ChapterScene: React.FC<{
           ARSIP SEJARAH / {String(index + 1).padStart(2, "0")} <span style={{ display: "inline-block", marginLeft: 12 }}><SpriteSequence frameDuration={4} frames={[<span key="a">◌</span>, <span key="b">◉</span>, <span key="c">●</span>, <span key="d">◉</span>]}/></span>
         </div>
         {/* Hand-drawn annotation */}
-        <svg viewBox="0 0 960 810" width="100%" height="100%" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+        <MotionFollowThrough delay={7} distance={10}><svg viewBox="0 0 960 810" width="100%" height="100%" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
           <path d="M720 80 Q820 30 900 100" stroke={C.red} strokeWidth="8" fill="none" strokeLinecap="round" strokeDasharray="240" strokeDashoffset={240 * (1 - ease(frame, 12, 35))} />
           <circle cx="850" cy="160" r="32" fill="none" stroke={accent} strokeWidth="8" strokeDasharray="10 9" transform={`rotate(${frame * 1.3} 850 160)`} />
-        </svg>
+        </svg></MotionFollowThrough>
       </div>
 
       {/* Narrative caption: compact, near visual, not a slide footer */}
