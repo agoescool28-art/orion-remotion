@@ -14,6 +14,7 @@ import {
 import { project, type SceneData } from "./project";
 import { prabowoWords } from "./audio/prabowo.words";
 import type { AudioWordCue } from "./audio/types";
+import { MotionVisual, MotionStagger, SpriteSequence } from "./motion/MotionPrinciples";
 
 const C = {
   paper: "#F5F0E5",
@@ -263,7 +264,7 @@ const ChapterScene: React.FC<{
 
       {/* Chapter heading */}
       <div style={{ position: "absolute", top: 145, left: 72, right: 72, zIndex: 5, opacity: inP, transform: `translateY(${(1 - inP) * 45}px)` }}>
-        <div style={{ fontSize: 19, letterSpacing: 5, fontWeight: 900, color: C.muted }}>{data.eyebrow}</div>
+        <MotionStagger index={0}><div style={{ fontSize: 19, letterSpacing: 5, fontWeight: 900, color: C.muted }}>{data.eyebrow}</div></MotionStagger>
         <div style={{ fontSize: data.title.length > 14 ? 78 : 104, lineHeight: 0.92, letterSpacing: -5, fontWeight: 1000, marginTop: 20, maxWidth: 940 }}>{data.title}</div>
         <div style={{ marginTop: 22 }}><RoughLine width={430} color={accent} delay={5} stroke={12} /></div>
       </div>
@@ -277,18 +278,18 @@ const ChapterScene: React.FC<{
         opacity: inP, overflow: "hidden",
       }}>
         {photo ? (
-          <Img src={staticFile(data.imageSrc!)} style={{
+          <MotionVisual delay={5} floatAmplitude={4} floatPeriod={110} trail={false} squash={false}><Img src={staticFile(data.imageSrc!)} style={{
             width: "100%", height: "100%", objectFit: "cover",
             transform: `translateX(${imageX}px) scale(${imageScale})`,
             filter: "saturate(.88) contrast(1.06)",
-          }} />
+          }} /></MotionVisual>
         ) : (
           <AbsoluteFill style={{ background: C.paper2, padding: "25px 15px 10px" }}>
-            <Doodle index={index} accent={accent} />
+            <MotionVisual delay={8} floatAmplitude={9} floatPeriod={84} trail squash><Doodle index={index} accent={accent} /></MotionVisual>
           </AbsoluteFill>
         )}
         <div style={{ position: "absolute", left: 28, bottom: 28, padding: "11px 18px", background: accent, border: `3px solid ${C.ink}`, fontSize: 18, fontWeight: 1000, letterSpacing: 2, transform: `rotate(-1.5deg) translateY(${(1 - ease(frame, 12, 28)) * 30}px)` }}>
-          ARSIP SEJARAH / {String(index + 1).padStart(2, "0")}
+          ARSIP SEJARAH / {String(index + 1).padStart(2, "0")} <span style={{ display: "inline-block", marginLeft: 12 }}><SpriteSequence frameDuration={4} frames={[<span key="a">◌</span>, <span key="b">◉</span>, <span key="c">●</span>, <span key="d">◉</span>]}/></span>
         </div>
         {/* Hand-drawn annotation */}
         <svg viewBox="0 0 960 810" width="100%" height="100%" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
