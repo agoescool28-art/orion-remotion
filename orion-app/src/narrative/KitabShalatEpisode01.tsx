@@ -280,6 +280,19 @@ const PrayerClock: React.FC = () => {
   );
 };
 
+const QuranVerseCard: React.FC = () => {
+  const frame = useCurrentFrame();
+  const p = interpolate(frame, [45, 95], [0, 1], clamp);
+  return (
+    <div style={{ width: "100%", padding: "24px 26px", background: "rgba(4,27,25,.82)", border: "1px solid rgba(216,182,106,.55)", opacity: p }}>
+      <div dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic',serif", color: PALETTE.ivory, fontSize: 31, lineHeight: 1.85, textAlign: "center" }}>
+        فَإِذَا قَضَيْتُمُ الصَّلَاةَ فَاذْكُرُوا اللَّهَ قِيَامًا وَقُعُودًا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا اطْمَأْنَنْتُمْ فَأَقِيمُوا الصَّلَاةَ ۚ إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَوْقُوتًا
+      </div>
+      <div style={{ marginTop: 14, textAlign: "center", color: PALETTE.gold, fontSize: 18, fontWeight: 900 }}>QS. AN-NISA' : 103</div>
+    </div>
+  );
+};
+
 const PillarScene: React.FC = () => {
   const frame = useCurrentFrame();
   const lift = interpolate(frame, [20, 100], [120, 0], clamp);
