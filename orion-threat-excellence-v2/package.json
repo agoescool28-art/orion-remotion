@@ -12,6 +12,7 @@
     "tts:full": "node scripts/generate-tts.mjs --mode=full"
   },
   "dependencies": {
+    "@google/genai": "^1.0.0",
     "@google/generative-ai": "^0.24.1",
     "@react-three/fiber": "^8.18.0",
     "@remotion/bundler": "^4.0.542",
