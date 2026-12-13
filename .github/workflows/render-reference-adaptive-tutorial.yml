@@ -1,0 +1,65 @@
+name: Render ORION Reference-Adaptive Tutorial
+
+on:
+  workflow_dispatch:
+    inputs:
+      screen_recording_url:
+        description: "Direct HTTPS URL to the genuine screen recording (MP4)"
+        required: true
+        type: string
+      voiceover_url:
+        description: "Direct HTTPS URL to the voice-over audio (MP3/WAV)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/orion-smart-mode
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: orion-app/package-lock.json
+
+      - name: Install locked dependencies
+        working-directory: orion-app
+        run: npm ci
+
+      - name: Validate source
+        working-directory: orion-app
+        run: npx tsc --noEmit
+
+      - name: Ensure Remotion browser
+        working-directory: orion-app
+        run: npx remotion browser ensure
+
+      - name: Create render props
+        working-directory: orion-app
+        env:
+          SCREEN_RECORDING_URL: ${{ inputs.screen_recording_url }}
+          VOICEOVER_URL: ${{ inputs.voiceover_url }}
+        run: |
+          node -e 'const fs=require("fs"); const p={screenRecordingSrc:process.env.SCREEN_RECORDING_URL,voiceoverSrc:process.env.VOICEOVER_URL}; if(!p.screenRecordingSrc.startsWith("https://") || !p.voiceoverSrc.startsWith("https://")) throw new Error("Both media URLs must use HTTPS"); fs.writeFileSync("tutorial-props.json", JSON.stringify(p));'
+
+      - name: Render tutorial MP4
+        working-directory: orion-app
+        run: npx remotion render src/index.ts ORION-REFERENCE-ADAPTIVE-TUTORIAL out/ORION-Reference-Adaptive-Tutorial.mp4 --codec=h264 --props=tutorial-props.json
+
+      - name: Upload MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORION-Reference-Adaptive-Tutorial-MP4
+          path: orion-app/out/ORION-Reference-Adaptive-Tutorial.mp4
+          if-no-files-found: error
+          retention-days: 14
