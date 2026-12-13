@@ -44,14 +44,14 @@ jobs:
           npm install @google/genai
 
       - name: Generate Scene JSON
-     env:
-       AUDIO_FILE: ${{ github.event.inputs.audio_file }}
-       NARRATION_TEXT: ${{ github.event.inputs.ide_konten }}
-       IDE_KONTEN: ${{ github.event.inputs.ide_konten }}
-       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
-     run: node scripts/generate.mjs
-     
+        env:
+          AUDIO_FILE: ${{ github.event.inputs.audio_file }}
+          NARRATION_TEXT: ${{ github.event.inputs.ide_konten }}
+          IDE_KONTEN: ${{ github.event.inputs.ide_konten }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        run: node scripts/generate.mjs
+
       - name: Render Video Remotion
         run: |
           mkdir -p out
