@@ -41,7 +41,7 @@ export type ReferenceAdaptiveTutorialProps = {
   screenRecordingSrc: string;
   /** Timeline segments aligned to the voice-over. */
   focus: TutorialFocus[];
-  /** Cursor positions are normalized to the source recording frame. */
+  /** Cursor positions are normalized to the composition canvas (0..1). */
   cursor?: TutorialCursorKeyframe[];
   /** Optional short phrase-level kinetic typography beats. */
   typography?: Array<{ from: number; to: number; text: string }>;
@@ -106,9 +106,26 @@ export const ReferenceAdaptiveTutorial: React.FC<ReferenceAdaptiveTutorialProps>
   const activeFocus = activeAt(focus, frame);
   const activeText = activeAt(typography, frame);
   const pointer = getCursorPosition(cursor, frame);
-  const zoom = activeFocus?.zoom ?? 1;
-  const focusX = activeFocus?.x ?? 0.5;
-  const focusY = activeFocus?.y ?? 0.5;
+  const orderedFocus = [...focus].sort((a, b) => a.from - b.from);
+  const focusIndex = activeFocus ? orderedFocus.indexOf(activeFocus) : -1;
+  const previousFocus = focusIndex > 0 ? orderedFocus[focusIndex - 1] : undefined;
+  const cameraProgress = activeFocus
+    ? interpolate(
+        frame,
+        [activeFocus.from, activeFocus.from + 18],
+        [0, 1],
+        { ...clamp, easing: Easing.out(Easing.cubic) }
+      )
+    : 0;
+  const focusX = activeFocus
+    ? interpolate(cameraProgress, [0, 1], [previousFocus?.x ?? 0.5, activeFocus.x])
+    : 0.5;
+  const focusY = activeFocus
+    ? interpolate(cameraProgress, [0, 1], [previousFocus?.y ?? 0.5, activeFocus.y])
+    : 0.5;
+  const zoom = activeFocus
+    ? interpolate(cameraProgress, [0, 1], [previousFocus?.zoom ?? 1, activeFocus.zoom ?? 1])
+    : 1;
   const translateX = (0.5 - focusX) * (zoom - 1) * width;
   const translateY = (0.5 - focusY) * (zoom - 1) * height;
   const tone = activeFocus?.callout?.tone ?? "lime";
@@ -123,7 +140,6 @@ export const ReferenceAdaptiveTutorial: React.FC<ReferenceAdaptiveTutorialProps>
           inset: 0,
           transform: `translate(${translateX}px, ${translateY}px) scale(${zoom})`,
           transformOrigin: "center center",
-          transition: "transform 180ms ease-out",
           willChange: "transform",
         }}
       >
@@ -138,8 +154,8 @@ export const ReferenceAdaptiveTutorial: React.FC<ReferenceAdaptiveTutorialProps>
         <div
           style={{
             position: "absolute",
-            left: `${Math.max(0, focusX * 100 - 12)}%`,
-            top: `${Math.max(0, focusY * 100 - 8)}%`,
+            left: `${Math.max(0, activeFocus.x * 100 - 12)}%`,
+            top: `${Math.max(0, activeFocus.y * 100 - 8)}%`,
             width: "24%",
             height: "16%",
             border: `4px solid ${toneColor}`,
