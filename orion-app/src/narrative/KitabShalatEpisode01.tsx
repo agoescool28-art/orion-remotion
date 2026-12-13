@@ -352,7 +352,7 @@ const SceneVisual: React.FC<{ chapter: Chapter }> = ({ chapter }) => {
     case "journey":
       return <NightJourney />;
     case "clock":
-      return <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 36 }}><PrayerClock /><div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>{["FAJAR","ZUHUR","ASAR","MAGHRIB","ISYA"].map((x) => <span key={x} style={{ padding: "12px 16px", border: "1px solid rgba(141,175,145,.6)", color: PALETTE.ivory, fontSize: 19, fontWeight: 850 }}>{x}</span>)}</div></div>;
+      return <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 26 }}><PrayerClock /><QuranVerseCard /><div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>{["FAJAR","ZUHUR","ASAR","MAGHRIB","ISYA"].map((x) => <span key={x} style={{ padding: "12px 16px", border: "1px solid rgba(141,175,145,.6)", color: PALETTE.ivory, fontSize: 19, fontWeight: 850 }}>{x}</span>)}</div></div>;
     case "pillar":
       return <PillarScene />;
     case "hadith":
