@@ -238,7 +238,7 @@ const FiveOrbits: React.FC = () => {
         const angle = (i / 5) * Math.PI * 2 - Math.PI / 2 + frame * 0.006;
         return <Glow key={i} x={50 + Math.cos(angle) * 43} y={50 + Math.sin(angle) * 43} size={28} delay={i * 12} />;
       })}
-      <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: PALETTE.gold, fontSize: 28, fontWeight: 900, letterSpacing: 4 }}>الصَّلَاةُ</div>
+      <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: PALETTE.gold, fontSize: 28, fontWeight: 900, letterSpacing: 4, transform: `rotate(${Math.sin(frame / 36) * 2}deg) scale(${1 + Math.sin(frame / 24) * 0.035})` }}>الصَّلَاةُ</div>
     </div>
   );
 };
@@ -298,7 +298,7 @@ const QuranVerseCard: React.FC = () => {
   const frame = useCurrentFrame();
   const p = interpolate(frame, [45, 95], [0, 1], clamp);
   return (
-    <div style={{ width: "100%", padding: "24px 26px", background: "rgba(4,27,25,.82)", border: "1px solid rgba(216,182,106,.55)", opacity: p }}>
+    <div style={{ width: "100%", padding: "24px 26px", background: "rgba(4,27,25,.82)", border: "1px solid rgba(216,182,106,.55)", boxShadow: "0 18px 55px rgba(0,0,0,.22)" }}>
       <KineticReveal delay={5} distance={24}><div dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic',serif", color: PALETTE.ivory, fontSize: 31, lineHeight: 1.85, textAlign: "center" }}>
         فَإِذَا قَضَيْتُمُ الصَّلَاةَ فَاذْكُرُوا اللَّهَ قِيَامًا وَقُعُودًا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا اطْمَأْنَنْتُمْ فَأَقِيمُوا الصَّلَاةَ ۚ إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَوْقُوتًا
       </div></KineticReveal>
@@ -341,9 +341,9 @@ const PillarScene: React.FC = () => {
   const lift = interpolate(frame, [20, 100], [120, 0], clamp);
   return (
     <div style={{ position: "relative", width: 620, height: 700 }}>
-      <div style={{ position: "absolute", left: 110, right: 110, bottom: 205, height: 72, background: "#0B4B40", border: `3px solid ${PALETTE.gold}`, transform: "skewY(-8deg)", boxShadow: "0 30px 60px rgba(0,0,0,.4)" }} />
-      <div style={{ position: "absolute", left: 240, bottom: 270, width: 140, height: 340, background: "linear-gradient(90deg,#947B48,#E3C77D,#9E854E)", border: "4px solid #E9D59E", translate: `0 ${lift}px`, boxShadow: "0 0 55px rgba(216,182,106,.2)" }} />
-      <div style={{ position: "absolute", left: 185, bottom: 595, width: 250, height: 42, background: PALETTE.gold, transform: "skewY(-8deg)", boxShadow: "0 15px 40px rgba(0,0,0,.4)" }} />
+      <KineticReveal delay={5} distance={55} scaleFrom={0.92}><div style={{ position: "absolute", left: 110, right: 110, bottom: 205, height: 72, background: "#0B4B40", border: `3px solid ${PALETTE.gold}`, transform: "skewY(-8deg)", boxShadow: "0 30px 60px rgba(0,0,0,.4)" }} /></KineticReveal>
+      <KineticReveal delay={22} distance={80} scaleFrom={0.86}><div style={{ position: "absolute", left: 240, bottom: 270, width: 140, height: 340, background: "linear-gradient(90deg,#947B48,#E3C77D,#9E854E)", border: "4px solid #E9D59E", translate: `0 ${lift}px`, boxShadow: "0 0 55px rgba(216,182,106,.2)" }} /></KineticReveal>
+      <KineticReveal delay={42} distance={38} scaleFrom={0.9}><div style={{ position: "absolute", left: 185, bottom: 595, width: 250, height: 42, background: PALETTE.gold, transform: "skewY(-8deg)", boxShadow: "0 15px 40px rgba(0,0,0,.4)" }} /></KineticReveal>
       <div style={{ position: "absolute", top: 0, width: "100%", textAlign: "center", color: PALETTE.gold, fontSize: 22, fontWeight: 900, letterSpacing: 3 }}>FONDASI YANG MENOPANG</div>
       <AbilityPoses />
     </div>
@@ -354,7 +354,7 @@ const HadithPanel: React.FC = () => {
   const frame = useCurrentFrame();
   const p = interpolate(frame, [35, 90], [0, 1], clamp);
   return (
-    <div style={{ width: "100%", padding: 34, border: `2px solid ${PALETTE.coral}`, background: "rgba(16,26,23,.86)", boxShadow: "0 30px 90px rgba(0,0,0,.4)", opacity: p }}>
+    <div style={{ width: "100%", padding: 34, border: `2px solid ${PALETTE.coral}`, background: "rgba(16,26,23,.86)", boxShadow: "0 30px 90px rgba(0,0,0,.4)" }}>
       <KineticReveal delay={6} distance={26}><div dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic',serif", fontSize: 46, lineHeight: 1.8, color: PALETTE.ivory, textAlign: "center" }}>تَرْكُ الصَّلَاةِ</div></KineticReveal>
       <KineticReveal delay={20} distance={18}><div style={{ height: 3, background: PALETTE.coral, margin: "28px 0", transformOrigin: "left", transform: `scaleX(${interpolate(frame, [20, 42], [0, 1], clamp)})` }} /></KineticReveal>
       <KineticReveal delay={30} distance={24}><div style={{ color: PALETTE.ivory, fontSize: 30, lineHeight: 1.25, fontWeight: 850, textAlign: "center" }}>“Batas antara seseorang dengan kesyirikan dan kekafiran adalah meninggalkan salat.”</div></KineticReveal>
@@ -367,7 +367,7 @@ const FiqhSplit: React.FC = () => {
   const frame = useCurrentFrame();
   const p = interpolate(frame, [20, 85], [0, 1], clamp);
   return (
-    <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 24, opacity: p }}>
+    <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 24 }}>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
         <KineticReveal delay={10} distance={44} scaleFrom={0.9}><div style={{ padding: 22, background: "rgba(199,124,104,.12)", border: `2px solid ${PALETTE.coral}` }}>
           <div style={{ color: PALETTE.coral, fontSize: 21, fontWeight: 950, letterSpacing: 2 }}>01 / PENGINGKARAN</div>
@@ -423,17 +423,17 @@ const ChapterScene: React.FC<{ chapter: Chapter }> = ({ chapter }) => {
       <AbsoluteFill style={{ opacity: 0.12, backgroundImage: "linear-gradient(rgba(216,182,106,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(216,182,106,.18) 1px, transparent 1px)", backgroundSize: "64px 64px" }} />
       <div style={{ position: "relative", zIndex: 2, display: "flex", flexDirection: "column", height: "100%", opacity: inProgress }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ color: chapter.accent, fontSize: 18, fontWeight: 950, letterSpacing: 4 }}>{chapter.eyebrow}</div>
-          <div style={{ color: PALETTE.muted, fontSize: 18, fontWeight: 850 }}>{chapter.id} / 08</div>
+          <KineticReveal delay={0} distance={18}><div style={{ color: chapter.accent, fontSize: 18, fontWeight: 950, letterSpacing: 4 }}>{chapter.eyebrow}</div></KineticReveal>
+          <KineticReveal delay={9} distance={12}><div style={{ color: PALETTE.muted, fontSize: 18, fontWeight: 850 }}>{chapter.id} / 08</div></KineticReveal>
         </div>
-        <div style={{ marginTop: 32, fontSize: chapter.title.length > 22 ? 48 : 62, lineHeight: 0.98, fontWeight: 950, letterSpacing: -2, opacity: inProgress, translate: `0 ${(1 - inProgress) * 28}px` }}>{chapter.title}</div>
+        <KineticReveal delay={7} distance={42} scaleFrom={0.96}><div style={{ marginTop: 32, fontSize: chapter.title.length > 22 ? 48 : 62, lineHeight: 0.98, fontWeight: 950, letterSpacing: -2 }}>{chapter.title}</div></KineticReveal>
         <div style={{ marginTop: 28, height: 5, width: 180, background: chapter.accent, scale: `${inProgress} 1`, transformOrigin: "left" }} />
         <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: "24px 0" }}>
           <SceneVisual chapter={chapter} />
         </div>
-        <div style={{ padding: "24px 26px", borderLeft: `7px solid ${chapter.accent}`, background: "rgba(0,0,0,.28)", fontSize: 25, lineHeight: 1.22, fontWeight: 800 }}>
+        <KineticReveal delay={16} distance={22}><div style={{ padding: "24px 26px", borderLeft: `7px solid ${chapter.accent}`, background: "rgba(0,0,0,.28)", fontSize: 25, lineHeight: 1.22, fontWeight: 800 }}>
           {chapter.line}
-        </div>
+        </div></KineticReveal>
         <div style={{ minHeight: 92, display: "flex", alignItems: "center", justifyContent: "center", paddingTop: 18 }}>
           <div key={beat.text} style={{ color: chapter.accent, fontSize: beat.text.length > 22 ? 31 : 42, fontWeight: 950, textAlign: "center", letterSpacing: 1, opacity: beatProgress, scale: 0.9 + beatProgress * 0.1 }}>{beat.text}</div>
         </div>
