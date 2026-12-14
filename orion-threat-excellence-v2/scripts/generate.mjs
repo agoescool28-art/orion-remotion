@@ -170,7 +170,6 @@ async function prepareAudioAndTranscript(directJson) {
   const requestedAudio = (process.env.AUDIO_FILE || directJson?.audioFile || "").trim();
   const rawInput = (process.env.NARRATION_TEXT || process.env.IDE_KONTEN || "").trim();
 
-  // Jika input adalah JSON langsung, gabungkan semua subtitle sebagai referensi teks
   const narrationInput = directJson
     ? directJson.scenes.map((s) => s.subtitle || s.title || "").join(" ").trim()
     : rawInput;
@@ -275,13 +274,13 @@ MODE: TUTORIAL RUMUS / DATA EXCEL DINAMIS (BUKAN KALENDER)
 - Setiap scene WAJIB mengisi data tabel Excel yang relevan dengan kalimat narasi saat itu di dalam "excelState":
   - "mode": "spreadsheet"
   - "sheetName": nama sheet relevan, misal "Penjualan", "Nilai_Ujian", "Stok_Harga", atau "Tips_Rumus"
-  - "activeCell": koordinat sel yang sedang dibahas, misal "B9", "C2", "E2", "B2:B8" (HARUS SAMA dengan sel tujuan di "tableRows"!)
+  - "activeCell": koordinat sel yang sedang dibahas (WAJIB mulai dari baris 2 ke bawah seperti "B2", "B6", "C2", DILARANG keras menggunakan baris 1 seperti "A1" atau "B1" agar tidak menimpa header tabel! Selain itu, pastikan koordinat mengarah ke sel yang berisi data di dalam "rows", bukan baris kosong).
   - "formulaBar": isi formula bar di atas (misal "=SUM(B2:B8)", "=IF(B2>=75; \\"Lulus\\"; \\"Remedial\\")", atau teks penjelasan singkat)
-  - "formulaCard": rumus besar yang ditampilkan pada kartu putih di atas subtitle (misal "=VLOOKUP(D2; G2:H6; 2; FALSE)", atau "" jika hanya pengantar/tips)
+  - "formulaCard": rumus besar yang ditampilkan pada kartu putih di atas subtitle (atau "" jika hanya pengantar/tips)
   - "isTyping": true jika sedang mendemonstrasikan pengetikan rumus, false jika sudah menampilkan hasil
-  - "highlightRange": array koordinat sel yang disorot kuning/hijau, misal ["B2","B3","B4","B5","B6","B7","B8"]
+  - "highlightRange": array koordinat sel yang disorot kuning/hijau, misal ["B2","B3","B4","B5","B6"]
   - "headers": array maksimal 5 header kolom singkat, misal ["Hari", "Penjualan", "Target", "Status"]
-  - "rows": array 5 sampai 7 baris data nyata (setiap baris adalah array string sesuai jumlah headers). Pastikan hasil rumus sudah dihitung dengan benar di sel target!
+  - "rows": array 5 sampai 6 baris data nyata (setiap baris adalah array string sesuai jumlah headers).
   - "proTipBanner": teks banner khusus jika sedang membahas perbandingan (misal "Pemisah Rumus: Titik Koma ( ; ) vs Koma ( , )"), selain itu "".
 - Kosongkan imageQuery ("").
 `;
@@ -289,10 +288,10 @@ MODE: TUTORIAL RUMUS / DATA EXCEL DINAMIS (BUKAN KALENDER)
     categoryPrompt = `
 MODE: SMART MOTION EXPLAINER (NON-EXCEL)
 - Pilih theme paling cocok: "claude-blueprint" (teknis/sistem/kerja), "editorial-paper" (edukasi/sejarah/hukum), "islamic-emerald" (keislaman/sirah), atau "industrial-carbon" (otomotif/manufaktur/keuangan).
-- Variasikan "layoutType" secara cerdas mengikuti isi kalimat narasi di setiap scene agar visual tidak monoton:
+- Variasikan "layoutType" secara cerdas mengikuti isi kalimat narasi:
   - "hero": pembuka dramatis dengan judul besar & subjudul
-  - "stats": menyorot angka/persentase/fakta utama dalam kartu besar (isi bullets dengan format "ANGKA | Keterangan", misal "80% | Efisiensi Waktu Kerja")
-  - "comparison": membandingkan 2 hal sebelum vs sesudah atau benar vs salah (isi bullets tepat 2 item dengan format "JUDUL KIRI | Penjelasan" dan "JUDUL KANAN | Penjelasan")
+  - "stats": menyorot angka/persentase/fakta utama dalam kartu besar (format bullets: "ANGKA | Keterangan")
+  - "comparison": membandingkan 2 hal (isi bullets tepat 2 item: "JUDUL KIRI | Penjelasan" dan "JUDUL KANAN | Penjelasan")
   - "timeline": urutan langkah 1, 2, 3 secara vertikal
   - "step-list": daftar poin kunci dengan ikon aksen
   - "quote": kutipan penting / kesimpulan / ajakan penutup (CTA)
@@ -301,7 +300,7 @@ MODE: SMART MOTION EXPLAINER (NON-EXCEL)
   }
 
   const prompt = `
-Anda adalah Sutradara Motion Graphic Remotion Pro 9:16 (30 FPS).
+Anda adalah Sutradara Motion Graphic Remotion Pro 9:16 (30 FPS) yang menguasai 8 prinsip animasi (Easing, Spring, Squash & Stretch, Follow-through, Stagger, Floating, Sprite, Motion Trail).
 Pecah transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi 12 sampai 16 scene yang sinkron secara kronologis dari detik 0 sampai ${durationSec.toFixed(2)}.
 
 TRANSKRIP NARASI:
@@ -313,9 +312,11 @@ ${categoryPrompt}
 
 ATURAN WAJIB:
 1. Total durasi seluruh scene harus tepat sama dengan ${durationSec.toFixed(2)} detik (startSec scene 1 = 0, endSec scene terakhir = ${durationSec.toFixed(2)}, tanpa celah).
-2. "subtitle" adalah potongan kalimat narasi yang diucapkan pada rentang waktu scene tersebut (maksimal 12-14 kata per scene). Penulisan istilah teknis di subtitle harus akurat (misal tulis "#N/A", "IFERROR", "VLOOKUP").
-3. "highlightWords" adalah 1-3 kata kunci dari subtitle untuk diberi sorotan kuning.
-4. Kembalikan HANYA JSON valid dengan struktur:
+2. Pilih "motionStyle" yang paling pas untuk energi tiap scene dari salah satu nilai berikut:
+   "spring" | "easing" | "squash-stretch" | "follow-through" | "stagger" | "floating" | "sprite" | "motion-trail"
+3. "subtitle" adalah potongan kalimat narasi yang diucapkan pada rentang waktu scene tersebut (maksimal 12-14 kata per scene). Penulisan istilah teknis di subtitle harus akurat (misal "#N/A", "IFERROR", "VLOOKUP").
+4. "highlightWords" adalah 1-3 kata kunci dari subtitle untuk diberi sorotan kuning.
+5. Kembalikan HANYA JSON valid dengan struktur:
 {
   "title": "Judul Video",
   "theme": "excel-light",
@@ -325,6 +326,7 @@ ATURAN WAJIB:
       "startSec": 0,
       "endSec": 5.5,
       "layoutType": "excel-grid",
+      "motionStyle": "stagger",
       "stepBadge": "LANGKAH 1",
       "title": "Judul Singkat",
       "subtitle": "Teks narasi di layar",
@@ -335,19 +337,18 @@ ATURAN WAJIB:
       "excelState": {
         "mode": "spreadsheet",
         "sheetName": "Penjualan",
-        "activeCell": "B9",
-        "formulaBar": "=SUM(B2:B8)",
-        "formulaCard": "=SUM(B2:B8)",
+        "activeCell": "B6",
+        "formulaBar": "=SUM(B2:B5)",
+        "formulaCard": "=SUM(B2:B5)",
         "isTyping": true,
-        "highlightRange": ["B2", "B3", "B4", "B5", "B6", "B7", "B8"],
+        "highlightRange": ["B2", "B3", "B4", "B5"],
         "headers": ["Hari", "Total Penjualan"],
         "rows": [
           ["Senin", "1.500.000"],
           ["Selasa", "2.100.000"],
           ["Rabu", "1.800.000"],
           ["Kamis", "2.400.000"],
-          ["Jumat", "3.000.000"],
-          ["Total", "=SUM(B2:B8)"]
+          ["Total", "=SUM(B2:B5)"]
         ],
         "proTipBanner": ""
       }
@@ -382,7 +383,7 @@ ATURAN WAJIB:
 }
 
 async function main() {
-  console.log("=== ORION SMART MODE GENERATOR V2 START ===");
+  console.log("=== ORION SMART MODE GENERATOR V3 (8-MOTION PHYSICS) START ===");
   ensureDir(SRC_DIR);
 
   const rawIde = (process.env.IDE_KONTEN || process.env.NARRATION_TEXT || "").trim();
@@ -446,6 +447,7 @@ async function main() {
       endFrame,
       durationInFrames: Math.max(15, endFrame - startFrame),
       layoutType: isExcelCategory ? "excel-grid" : s.layoutType || "step-list",
+      motionStyle: s.motionStyle || "spring",
       stepBadge: s.stepBadge || "",
       title: s.title || "",
       subtitle: s.subtitle || "",
