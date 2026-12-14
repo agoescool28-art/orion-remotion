@@ -295,8 +295,6 @@ const PrayerClock: React.FC = () => {
 };
 
 const QuranVerseCard: React.FC = () => {
-  const frame = useCurrentFrame();
-  const p = interpolate(frame, [45, 95], [0, 1], clamp);
   return (
     <div style={{ width: "100%", padding: "24px 26px", background: "rgba(4,27,25,.82)", border: "1px solid rgba(216,182,106,.55)", boxShadow: "0 18px 55px rgba(0,0,0,.22)" }}>
       <KineticReveal delay={5} distance={24}><div dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic',serif", color: PALETTE.ivory, fontSize: 31, lineHeight: 1.85, textAlign: "center" }}>
@@ -352,7 +350,6 @@ const PillarScene: React.FC = () => {
 
 const HadithPanel: React.FC = () => {
   const frame = useCurrentFrame();
-  const p = interpolate(frame, [35, 90], [0, 1], clamp);
   return (
     <div style={{ width: "100%", padding: 34, border: `2px solid ${PALETTE.coral}`, background: "rgba(16,26,23,.86)", boxShadow: "0 30px 90px rgba(0,0,0,.4)" }}>
       <KineticReveal delay={6} distance={26}><div dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic',serif", fontSize: 46, lineHeight: 1.8, color: PALETTE.ivory, textAlign: "center" }}>تَرْكُ الصَّلَاةِ</div></KineticReveal>
@@ -364,8 +361,6 @@ const HadithPanel: React.FC = () => {
 };
 
 const FiqhSplit: React.FC = () => {
-  const frame = useCurrentFrame();
-  const p = interpolate(frame, [20, 85], [0, 1], clamp);
   return (
     <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 24 }}>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
