@@ -26,46 +26,42 @@ function ensureStudioSfx() {
   const whooshPath = path.join(sfxDir, "whoosh.wav");
   const popPath = path.join(sfxDir, "pop.wav");
 
-  // 1. Efek Whoosh halus untuk transisi masuk adegan & kartu utama
-  if (!fs.existsSync(whooshPath)) {
-    try {
-      execFileSync(
-        "ffmpeg",
-        [
-          "-y",
-          "-f",
-          "lavfi",
-          "-i",
-          "anoisesrc=d=0.35:c=pink:r=44100:a=0.18,afade=t=in:ss=0:d=0.12,afade=t=out:st=0.15:d=0.20,lowpass=f=950",
-          whooshPath
-        ],
-        { stdio: "ignore" }
-      );
-      console.log("[SFX OK] public/sfx/whoosh.wav berhasil dibuat.");
-    } catch (e) {
-      console.warn("[SFX WARN] Gagal membuat whoosh.wav:", e.message);
-    }
+  // 1. Efek Whoosh sinematik yang jelas & bersih (0.38 detik)
+  try {
+    execFileSync(
+      "ffmpeg",
+      [
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        "anoisesrc=d=0.38:c=pink:r=44100:a=0.85,bandpass=f=750:width_type=h:w=600,afade=t=in:ss=0:d=0.10,afade=t=out:st=0.14:d=0.24,volume=3.2",
+        whooshPath
+      ],
+      { stdio: "ignore" }
+    );
+    console.log("[SFX OK] public/sfx/whoosh.wav siap (level boosted).");
+  } catch (e) {
+    console.warn("[SFX WARN] Gagal membuat whoosh.wav:", e.message);
   }
 
-  // 2. Efek Pop/Chime lembut untuk kemunculan kartu poin berurutan (stagger)
-  if (!fs.existsSync(popPath)) {
-    try {
-      execFileSync(
-        "ffmpeg",
-        [
-          "-y",
-          "-f",
-          "lavfi",
-          "-i",
-          "sine=frequency=680:duration=0.12:sample_rate=44100,afade=t=in:ss=0:d=0.01,afade=t=out:st=0.04:d=0.08,volume=0.22",
-          popPath
-        ],
-        { stdio: "ignore" }
-      );
-      console.log("[SFX OK] public/sfx/pop.wav berhasil dibuat.");
-    } catch (e) {
-      console.warn("[SFX WARN] Gagal membuat pop.wav:", e.message);
-    }
+  // 2. Efek Pop / Chime marimba lembut untuk kemunculan kartu (0.16 detik)
+  try {
+    execFileSync(
+      "ffmpeg",
+      [
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=760:duration=0.16:sample_rate=44100,afade=t=in:ss=0:d=0.01,afade=t=out:st=0.04:d=0.12,volume=1.8",
+        popPath
+      ],
+      { stdio: "ignore" }
+    );
+    console.log("[SFX OK] public/sfx/pop.wav siap (level boosted).");
+  } catch (e) {
+    console.warn("[SFX WARN] Gagal membuat pop.wav:", e.message);
   }
 }
 
@@ -125,9 +121,16 @@ model = WhisperModel("base", device="cpu", compute_type="int8")
 segments, info = model.transcribe(audio_path, language="id", word_timestamps=True)
 
 words = []
+segs = []
 full_text = []
 for seg in segments:
-    full_text.append(seg.text.strip())
+    t = seg.text.strip()
+    full_text.append(t)
+    segs.append({
+        "start": round(float(seg.start), 2),
+        "end": round(float(seg.end), 2),
+        "text": t
+    })
     if seg.words:
         for w in seg.words:
             words.append({
@@ -138,6 +141,7 @@ for seg in segments:
 
 print(json.dumps({
     "text": " ".join(full_text).strip(),
+    "segments": segs,
     "words": words
 }, ensure_ascii=False))
 `;
@@ -213,6 +217,47 @@ function alignWordsWithReferenceScript(whisperWords, referenceScript, totalDurat
     });
   }
   return aligned;
+}
+
+function buildTimestampedTimeline(words, durationSec) {
+  if (!words || !words.length) return "";
+  const lines = [];
+  const step = 10;
+  for (let i = 0; i < words.length; i += step) {
+    const chunk = words.slice(i, i + step);
+    const t0 = chunk[0].start.toFixed(1);
+    const t1 = chunk[chunk.length - 1].end.toFixed(1);
+    const txt = chunk.map((w) => w.word).join(" ");
+    lines.push(`[${t0}s - ${t1}s] ${txt}`);
+  }
+  return lines.join("\n");
+}
+
+function findAnchorSec(words, anchorPhrase, fallbackSec) {
+  if (!anchorPhrase || !words || !words.length) return fallbackSec;
+  const tokens = cleanText(anchorPhrase)
+    .toLowerCase()
+    .replace(/[^\w\s]/g, "")
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!tokens.length) return fallbackSec;
+
+  const normWords = words.map((w) =>
+    w.word.toLowerCase().replace(/[^\w]/g, "")
+  );
+
+  for (let i = 0; i <= normWords.length - tokens.length; i++) {
+    let matched = 0;
+    for (let j = 0; j < tokens.length; j++) {
+      if (normWords[i + j] === tokens[j] || normWords[i + j].startsWith(tokens[j])) {
+        matched++;
+      }
+    }
+    if (matched >= Math.ceil(tokens.length * 0.7)) {
+      return Math.max(0, words[i].start - 0.15);
+    }
+  }
+  return fallbackSec;
 }
 
 async function prepareAudioAndTranscript(directJson) {
@@ -305,17 +350,18 @@ function resolveDefaultTheme(category) {
   }
 }
 
-async function generateScenesWithGemini(transcriptText, durationSec, category) {
+async function generateScenesWithGemini(transcriptText, words, durationSec, category) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY belum diatur.");
 
   const ai = new GoogleGenAI({ apiKey });
+  const timelineGuide = buildTimestampedTimeline(words, durationSec);
 
   const sceneCountInstruction =
     category === "excel-calendar" || category === "excel-spreadsheet"
       ? "8 sampai 12 adegan bertahap mengikuti setiap langkah pengetikan rumus"
       : durationSec > 140
-      ? "10 sampai 12 adegan berkesinambungan (masing-masing 12-20 detik)"
+      ? "10 sampai 12 adegan berkesinambungan"
       : "8 sampai 10 adegan berkesinambungan";
 
   let categoryPrompt = "";
@@ -334,51 +380,49 @@ MODE: TUTORIAL EXCEL DINAMIS
   } else {
     const defaultTheme = resolveDefaultTheme(category);
     categoryPrompt = `
-MODE: SMART ADAPTIVE MOTION GRAPHIC STUDIO (100% CONTENT-DRIVEN, ZERO TEMPLATE)
+MODE: SMART ADAPTIVE MOTION GRAPHIC STUDIO (100% CONTENT-DRIVEN + EXACT TIMECODE SYNC)
 - Gunakan theme: "${defaultTheme}".
+- WAJIB isi "startAnchor" dengan 2-4 kata PERTAMA yang persis diucapkan narator saat topik adegan itu mulai dibahas (lihat TIMELINE DETIK PER DETIK di bawah!). Contoh: jika adegan membahas kelahiran tahun 1913, maka startAnchor = "Lahir di Klender".
 - Setiap adegan WAJIB memilih "choreography" yang PALING RELEVAN dengan isi kalimat narasi pada detik tersebut (DILARANG mengulang koreografi yang sama secara berturut-turut):
   1. "hero-emblem" -> Pembuka dramatis: emblem/siluet tematik + kicker + headline utama + subKeyword.
-  2. "timeline-milestone" -> Peristiwa bersejarah / kelahiran / kronologi tahun: isi "statValue" dengan tahun/angka utama (misal "1913" atau "1938"), dan "bullets" berisi 2-3 fakta singkat (misal ["Ayah: H. Mu'allim Ghayar", "Ibunda: Hj. Mamnin"]).
-  3. "route-network" -> Perjalanan antar kota / ekspansi wilayah / jaringan: isi "bullets" dengan 3-4 titik lokasi berurutan (misal ["Klender, Jakarta Timur", "Cipinang Muara — Guru Marzuqi", "Pesantren Buntet — KH. Abbas", "Makkah Al-Mukarramah"]).
-  4. "trio-pillars" -> 3 tokoh serangkai / 3 pilar utama / 3 karya besar: isi "bullets" dengan tepat 3 item singkat (misal ["KH. Hasbiyallah", "H. Darip", "KH. Achmad Mursyidi"]).
+  2. "timeline-milestone" -> Peristiwa bersejarah / kelahiran / kronologi tahun: isi "statValue" dengan tahun/angka utama (misal "1913"), dan "bullets" berisi 2-3 fakta singkat.
+  3. "route-network" -> Perjalanan antar kota / ekspansi wilayah / jaringan: isi "bullets" dengan 3-4 titik lokasi berurutan.
+  4. "trio-pillars" -> 3 tokoh serangkai / 3 pilar utama / 3 karya besar: isi "bullets" dengan tepat 3 item singkat.
   5. "quote-spotlight" -> Kutipan ikonik / pesan tokoh / dalil / prinsip: isi "quoteText" dengan kutipan lengkap dari narasi, "highlightPhrase" dengan 2-4 kata kunci yang PERSIS ADA di dalam quoteText, dan "sourceLabel" dengan sumber/penuturnya.
-  6. "stat-counter" -> Angka capaian / dampak besar / statistik: isi "statValue" dengan angka menonjol (misal "60+", "1982", "85%"), "statLabel" dengan satuannya (misal "CABANG AL-WATHONIYAH"), dan "bullets" dengan 2 wilayah/detail pendukung.
-  7. "comparison-matrix" -> Perbandingan 2 era / 2 kondisi / sebelum vs sesudah: isi "tableHeaders" (misal ["ERA / KONDISI", "DAMPAK NYATA"]) dan "bullets" dengan format "Sisi Kiri | Sisi Kanan" (2-3 baris).
+  6. "stat-counter" -> Angka capaian / dampak besar / statistik: isi "statValue" dengan angka menonjol (misal "60+"), "statLabel" dengan satuannya, dan "bullets" dengan 2 wilayah/detail pendukung.
+  7. "comparison-matrix" -> Perbandingan 2 era / 2 kondisi / sebelum vs sesudah: isi "tableHeaders" (2 kolom) dan "bullets" dengan format "Sisi Kiri | Sisi Kanan" (2-3 baris).
   8. "process-flow" -> Alur sebab-akibat / tahapan kerja / sanad keilmuan: isi "bullets" dengan 3 tahapan vertikal berurutan.
-  9. "numbered-roadmap" -> Daftar karya tulis / langkah aksi / warisan program: isi "bullets" dengan 3 poin ringkas TANPA awalan nomor (JANGAN tulis "1. ", karena UI otomatis memberi nomor bulat).
-  10. "legacy-outro" -> Adegan penutup video: rangkuman warisan abadi / kesimpulan utama dengan "headline", "headlineAccent", "subKeyword", dan "sourceLabel" (penanda tahun/penutup).
-
-ATURAN KUALITAS DESAIN:
-- "headline" dan "headlineAccent" masing-masing maksimal 2-4 kata tegas agar terbaca megah di layar vertikal 9:16.
-- "bullets" setiap item maksimal 6-8 kata agar bersih, tidak menumpuk, dan mudah dipindai mata dalam 3 detik.
-- DILARANG memasukkan tema ibadah salat apabila transkrip membahas biografi sejarah, otomotif, atau topik umum lainnya!
+  9. "numbered-roadmap" -> Daftar karya tulis / langkah aksi / warisan program: isi "bullets" dengan 3 poin ringkas TANPA awalan nomor (JANGAN tulis "1. ").
+  10. "legacy-outro" -> Adegan penutup video: rangkuman warisan abadi / kesimpulan utama dengan "headline", "headlineAccent", "subKeyword", dan "sourceLabel".
 `;
   }
 
   const prompt = `
-Anda adalah Senior Motion Graphic Director (setara studio kreatif kelas dunia) untuk video vertikal Remotion 9:16 (1080x1920, 30 FPS).
-Analisa transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut, lalu pecah menjadi ${sceneCountInstruction} dari detik 0.00 sampai ${durationSec.toFixed(2)}.
+Anda adalah Senior Motion Graphic Director untuk video vertikal Remotion 9:16 (1080x1920, 30 FPS).
+Durasi total audio adalah ${durationSec.toFixed(2)} detik.
 
-TRANSKRIP NARASI:
+TIMELINE NARASI DENGAN DETIK PRESISI (GUNAKAN INI SEBAGAI ACUAN WAKTU ADEGAN!):
 """
-${transcriptText}
+${timelineGuide}
 """
 
 ${categoryPrompt}
 
 ATURAN TEKNIS WAJIB:
-1. startSec scene 1 = 0, endSec scene terakhir = ${durationSec.toFixed(2)}, berurutan tanpa celah waktu.
-2. Seluruh teks di layar (headline, bullets, quoteText, tableHeaders) HARUS 100% bersumber dari konteks transkrip di atas.
-3. Jangan pernah memakai simbol ligatur Unicode ﷺ (tulis "SAW").
-4. Kembalikan HANYA JSON valid dengan struktur persis berikut:
+1. Buat ${sceneCountInstruction} dari detik 0.00 sampai ${durationSec.toFixed(2)}.
+2. Pastikan "startSec" dan "startAnchor" setiap adegan TEPAT sesuai detik ketika kalimat tersebut mulai diucapkan pada TIMELINE di atas!
+3. Seluruh teks di layar (headline, bullets, quoteText, tableHeaders) HARUS 100% bersumber dari konteks narasi pada rentang detik adegan tersebut.
+4. Jangan pernah memakai simbol ligatur Unicode ﷺ (tulis "SAW").
+5. Kembalikan HANYA JSON valid dengan struktur persis berikut:
 {
   "title": "Judul Utama Video",
   "theme": "${resolveDefaultTheme(category)}",
   "scenes": [
     {
       "id": 1,
-      "startSec": 0,
-      "endSec": 18.0,
+      "startSec": 0.0,
+      "endSec": 21.5,
+      "startAnchor": "Di balik hiruk",
       "layoutType": "kinetic-scene",
       "choreography": "hero-emblem",
       "kicker": "JEJAK SEJARAH ULAMA BETAWI",
@@ -407,7 +451,7 @@ ATURAN TEKNIS WAJIB:
         contents: prompt,
         config: {
           responseMimeType: "application/json",
-          temperature: 0.25
+          temperature: 0.2
         }
       });
       const parsed = JSON.parse(response.text || "");
@@ -423,7 +467,7 @@ ATURAN TEKNIS WAJIB:
 }
 
 async function main() {
-  console.log("=== ORION SMART MOTION GRAPHIC ENGINE V9 (SFX + SYNC) START ===");
+  console.log("=== ORION SMART MOTION GRAPHIC ENGINE V10 (ANCHOR SYNC + BOOSTED SFX) START ===");
   ensureDir(SRC_DIR);
   ensureStudioSfx();
 
@@ -436,15 +480,10 @@ async function main() {
 
   const generated = directJson
     ? directJson
-    : await generateScenesWithGemini(transcriptText, durationSec, category);
+    : await generateScenesWithGemini(transcriptText, words, durationSec, category);
 
   const totalFrames = Math.max(FPS * 3, Math.ceil(durationSec * FPS));
   const rawScenes = generated.scenes;
-
-  const rawTotalFrames = directJson
-    ? rawScenes.reduce((acc, s) => acc + Math.max(30, Number(s.durationInFrames) || 90), 0)
-    : totalFrames;
-  const scaleRatio = rawTotalFrames > 0 ? totalFrames / rawTotalFrames : 1;
 
   const validChoreographies = [
     "hero-emblem",
@@ -459,8 +498,22 @@ async function main() {
     "legacy-outro"
   ];
 
+  // Hitung startSec terkalibrasi menggunakan startAnchor dari Whisper
+  const resolvedStartSecs = rawScenes.map((s, idx) => {
+    if (idx === 0) return 0;
+    const rawStart = Number(s.startSec) || (idx / rawScenes.length) * durationSec;
+    const anchored = findAnchorSec(words, s.startAnchor || "", rawStart);
+    return Math.min(durationSec - 2.0, Math.max(1.5, anchored));
+  });
+
+  // Pastikan urutan monotonik naik (minimal 2.5 detik per adegan)
+  for (let i = 1; i < resolvedStartSecs.length; i++) {
+    if (resolvedStartSecs[i] < resolvedStartSecs[i - 1] + 2.5) {
+      resolvedStartSecs[i] = Math.min(durationSec - 1.5, resolvedStartSecs[i - 1] + 2.5);
+    }
+  }
+
   const normalizedScenes = [];
-  let cursorFrame = 0;
   let prevChoreography = "";
 
   for (let i = 0; i < rawScenes.length; i++) {
@@ -468,32 +521,14 @@ async function main() {
     const isFirst = i === 0;
     const isLast = i === rawScenes.length - 1;
 
-    let durationInFrames;
-    if (directJson && Number(s.durationInFrames) > 0) {
-      const scaled = Math.round(Number(s.durationInFrames) * scaleRatio);
-      durationInFrames = isLast
-        ? Math.max(30, totalFrames - cursorFrame)
-        : Math.max(30, scaled);
-    } else {
-      const rawDurationSec = Math.max(3.0, (Number(s.endSec) || 0) - (Number(s.startSec) || 0));
-      durationInFrames = isLast
-        ? Math.max(30, totalFrames - cursorFrame)
-        : Math.max(60, Math.round(rawDurationSec * FPS));
+    const startSec = resolvedStartSecs[i];
+    const endSec = isLast ? durationSec : resolvedStartSecs[i + 1];
 
-      if (!isLast && cursorFrame + durationInFrames >= totalFrames - 45) {
-        durationInFrames = Math.max(
-          45,
-          Math.floor((totalFrames - cursorFrame) / (rawScenes.length - i))
-        );
-      }
-    }
-
-    const startFrame = cursorFrame;
-    const endFrame = isLast ? totalFrames : Math.min(totalFrames, startFrame + durationInFrames);
-    cursorFrame = endFrame;
+    const startFrame = Math.round(startSec * FPS);
+    const endFrame = isLast ? totalFrames : Math.max(startFrame + 45, Math.round(endSec * FPS));
 
     const sceneWords = words.filter(
-      (w) => w.start >= startFrame / FPS - 0.15 && w.start < endFrame / FPS + 0.1
+      (w) => w.start >= startFrame / FPS - 0.1 && w.start < endFrame / FPS + 0.1
     );
 
     const isExcelCategory = category === "excel-calendar" || category === "excel-spreadsheet";
@@ -511,11 +546,15 @@ async function main() {
     }
     prevChoreography = assignedChoreography;
 
+    console.log(
+      `  Scene ${i + 1} [${startSec.toFixed(1)}s - ${endSec.toFixed(1)}s] -> ${assignedChoreography} (${cleanText(s.headline || s.title || "")})`
+    );
+
     normalizedScenes.push({
       id: i + 1,
       startFrame,
       endFrame,
-      durationInFrames: Math.max(15, endFrame - startFrame),
+      durationInFrames: Math.max(30, endFrame - startFrame),
       layoutType: isExcelCategory ? "excel-grid" : "kinetic-scene",
       choreography: assignedChoreography,
       arabicCalligraphy: cleanText(s.arabicCalligraphy || ""),
@@ -572,7 +611,7 @@ async function main() {
 
   fs.writeFileSync(OUTPUT_JSON, JSON.stringify(finalJson, null, 2), "utf8");
   console.log(
-    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes adaptif + SFX, theme: ${finalTheme})`
+    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes anchor-synced + boosted SFX)`
   );
 }
 
