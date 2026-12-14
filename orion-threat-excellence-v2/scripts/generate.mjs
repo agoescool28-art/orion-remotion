@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync, execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { GoogleGenAI } from "@google/genai";
 
 const FPS = 30;
@@ -8,7 +8,6 @@ const ROOT_DIR = process.cwd();
 const PUBLIC_DIR = path.join(ROOT_DIR, "public");
 const SRC_DIR = path.join(ROOT_DIR, "src");
 const OUTPUT_JSON = path.join(SRC_DIR, "materi.json");
-const GENERATED_TSX = path.join(SRC_DIR, "GeneratedScenes.tsx");
 
 const GEMINI_MODELS = [
   "gemini-3.8-flash",
@@ -232,9 +231,6 @@ function detectTopicCategory(text = "") {
   return "creative-motion";
 }
 
-// ============================================================================
-// GENERATE STRUCTURED STORYBOARD JSON
-// ============================================================================
 async function generateScenesWithGemini(transcriptText, durationSec, category) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY belum diatur.");
@@ -256,23 +252,27 @@ MODE: TUTORIAL EXCEL DINAMIS
 `;
   } else {
     categoryPrompt = `
-MODE: CINEMATIC KINETIC MOTION GRAPHIC (ALA CLAUDE — BUKAN SLIDE PRESENTASI)
-- Pilih theme: "islamic-emerald" (keislaman/fiqih/sirah), "claude-blueprint" (teknologi/sistem/hukum), "industrial-carbon" (otomotif/manufaktur/keuangan), atau "editorial-paper" (sejarah/filsafat).
-- DILARANG membuat paragraf panjang atau kapsul teks penuh. Gunakan tipografi kinetik:
-  - "kicker": label singkat 1-3 kata huruf kapital di atas judul (misal "RUKUN ISLAM KE-2")
-  - "headline": 2-4 kata kunci sangat kuat & besar di tengah atas (misal "SATU IBADAH", "LIMA WAKTU", "TIANG AGAMA")
-  - "arabicCalligraphy": jika topik Islami dan relevan, isi dengan kata/frasa Arab berharakat lengkap (misal "الصَّلَاةُ", "مَوْقُوتًا", "تَرْكُ الصَّلَاةِ"), jika tidak relevan kosongkan "".
-  - "subKeyword": 1 frasa penegas singkat maksimal 6-8 kata (misal "Diterima langsung tanpa perantara malaikat").
-  - "visualMetaphor": deskripsi metafora visual kustom yang harus digambar di layar (misal "sajadah bercahaya di bawah sorot lampu", "siluet figur berdiri lalu ruku dan sujud", "berkas cahaya melesat ke langit malam", "jam 5 fase waktu malam fajar siang sore senja", "pilar isometrik rukun islam", "neraca dua keadaan meninggalkan salat", "figur berjalan menuju cahaya masjid").
-  - "bullets": maksimal 2-3 label singkat (maksimal 5 kata per item) HANYA jika diperlukan untuk perbandingan/urutan.
+MODE: CINEMATIC MULTI-BEAT MOTION GRAPHIC (ALA CLAUDE — ZERO CARD CLUTTER)
+- Pilih theme: "islamic-emerald" (keislaman/fiqih), "claude-blueprint" (teknologi/hukum/sistem), "industrial-carbon" (otomotif/manufaktur), atau "editorial-paper" (sejarah/filsafat).
+- WAJIB memvariasikan "choreography" di setiap adegan secara naratif dari daftar 9 koreografi multi-beat berikut (JANGAN mengulang koreografi yang sama berturut-turut!):
+  1. "hero-prayer-mat" -> Adegan pembuka: sajadah bercahaya di bawah sorot lampu -> muncul 5 lingkaran cahaya -> siluet masjid.
+  2. "pose-sequence" -> Gerakan salat (berdiri -> ruku -> sujud -> duduk) + kaligrafi Arab raksasa.
+  3. "flow-diagram" -> Diagram alur vertikal bertahap (misal TAKBIRATUL IHRAM -> RANGKAIAN UCAPAN & PERBUATAN -> SALAM).
+  4. "arc-ascension" -> Komet cahaya melesat melengkung ke langit malam (untuk Isra Mikraj / pencapaian tinggi).
+  5. "five-times-dial" -> Jam lingkaran 5 fase waktu (Malam, Fajar, Siang, Sore, Senja) + kotak kutipan ayat/dalil.
+  6. "isometric-pillars" -> Balok 3D isometrik merakit tiang pilar utama (Rukun Islam / Pilar Sistem).
+  7. "quote-highlight" -> Kutipan hadis/peringatan dengan sorotan warna merah/emas pada frasa inti.
+  8. "split-consequence" -> Perbandingan 2 kartu keadaan atas-bawah yang lalu bertransformasi menjadi tabel hukum 2 kolom.
+  9. "mosque-dawn-walk" -> Adegan penutup sinematik: figur berjalan menyusuri masjid saat langit fajar menyingsing.
+- Isi "headline" (2-3 kata besar putih), "headlineAccent" (1-2 kata besar warna emas/aksen), "arabicCalligraphy" (teks Arab berharakat jika relevan), "quoteText" & "highlightPhrase" (untuk kutipan ayat/hadis), "sourceLabel" (misal "QS. AN-NISA: 103" atau "HR. MUSLIM"), dan "bullets" (maksimal 3 item singkat).
 `;
   }
 
   const prompt = `
 Anda adalah Creative Director Motion Graphic Remotion 9:16 (1080x1920, 30 FPS) bergaya sinematik minimalis seperti Claude.
-Pecah narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi 12 sampai 16 adegan berkesinambungan dari detik 0.00 sampai ${durationSec.toFixed(2)}.
+Pecah transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi 9 sampai 12 adegan berkesinambungan dari detik 0.00 sampai ${durationSec.toFixed(2)} (setiap adegan berdurasi ideal 14–22 detik agar koreografi multi-beat di dalamnya tampil utuh dan tidak terburu-buru).
 
-NARASI:
+TRANSKRIP NARASI:
 """
 ${transcriptText}
 """
@@ -281,9 +281,8 @@ ${categoryPrompt}
 
 ATURAN WAJIB:
 1. startSec scene 1 = 0, endSec scene terakhir = ${durationSec.toFixed(2)}, tanpa celah waktu.
-2. Pilih "motionStyle" dari: "spring" | "easing" | "squash-stretch" | "follow-through" | "stagger" | "floating" | "sprite" | "motion-trail".
-3. Jangan pernah memakai simbol ligatur Unicode ﷺ (tulis "SAW").
-4. Kembalikan HANYA JSON valid:
+2. Jangan pernah memakai simbol ligatur Unicode ﷺ (tulis "SAW").
+3. Kembalikan HANYA JSON valid:
 {
   "title": "Judul Video",
   "theme": "islamic-emerald",
@@ -291,16 +290,20 @@ ATURAN WAJIB:
     {
       "id": 1,
       "startSec": 0,
-      "endSec": 6.5,
+      "endSec": 18.0,
       "layoutType": "kinetic-scene",
-      "motionStyle": "spring",
-      "kicker": "KEWAJIBAN UTAMA",
+      "choreography": "hero-prayer-mat",
+      "kicker": "RUBU' IBADAT • KITAB SHALAT",
       "headline": "SATU IBADAH",
-      "arabicCalligraphy": "الصَّلَاةُ",
-      "subKeyword": "Bukan sekadar rutinitas harian",
-      "visualMetaphor": "sajadah bercahaya di bawah sorot lampu",
+      "headlineAccent": "",
+      "arabicCalligraphy": "",
+      "arabicSub": "",
+      "subKeyword": "KEWAJIBAN UTAMA SEORANG MUSLIM",
+      "quoteText": "",
+      "highlightPhrase": "",
+      "sourceLabel": "",
       "bullets": [],
-      "subtitle": "Potongan narasi singkat untuk sinkronisasi"
+      "subtitle": "Potongan narasi untuk sinkronisasi"
     }
   ]
 }
@@ -309,7 +312,7 @@ ATURAN WAJIB:
   let lastErr = null;
   for (const model of GEMINI_MODELS) {
     try {
-      console.log(`[GEMINI] Merancang storyboard kreatif (${category}) dengan ${model}...`);
+      console.log(`[GEMINI] Merancang koreografi sinematik (${category}) dengan ${model}...`);
       const response = await ai.models.generateContent({
         model,
         contents: prompt,
@@ -327,123 +330,11 @@ ATURAN WAJIB:
       console.warn(`[GEMINI WARN] Model ${model} gagal:`, err.message);
     }
   }
-  throw lastErr || new Error("Gagal menghasilkan storyboard JSON.");
-}
-
-// ============================================================================
-// GENERATIVE TSX COMPOSER: AI MENULIS ADEGAN SVG & ANIMASI KUSTOM
-// ============================================================================
-async function generateCustomScenesTsx(scenes, theme) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return false;
-
-  const ai = new GoogleGenAI({ apiKey });
-
-  const sceneSpecSummary = scenes.map((s) => ({
-    id: s.id,
-    startFrame: s.startFrame,
-    durationInFrames: s.durationInFrames,
-    kicker: s.kicker || s.stepBadge || "",
-    headline: s.headline || s.title || "",
-    arabicCalligraphy: s.arabicCalligraphy || "",
-    subKeyword: s.subKeyword || "",
-    visualMetaphor: s.visualMetaphor || s.title || "",
-    bullets: (s.bullets || []).slice(0, 3),
-    motionStyle: s.motionStyle || "spring"
-  }));
-
-  const codePrompt = `
-Anda adalah Senior Remotion Motion Graphic Engineer. Tugas Anda menulis kode React/TypeScript lengkap untuk file \`src/GeneratedScenes.tsx\` pada kanvas vertikal 1080x1920 (30 FPS).
-
-PANDUAN DESAIN VISUAL (WAJIB DIIKUTI):
-1. Gaya visual sinematik minimalis bergaya Claude:
-   - Gunakan \`<CinematicBackdrop />\` yang diimpor dari \`./DynamicMotionVideo\` sebagai latar belakang gradien gelap mendalam dengan sorot cahaya vertikal (spotlight) dan partikel cahaya mengambang.
-   - DILARANG membuat kapsul subtitle panjang di bawah layar! Layar harus bersih, lega, dan visual-sentris.
-   - Setiap adegan memiliki 3 zona vertikal yang harmonis di dalam kanvas 1080x1920:
-     * ZONA ATAS (y: 120–420px): \`kicker\` kecil kapital berjarak huruf lebar + \`headline\` tipografi kinetik SANGAT BESAR (64px–82px, 2-4 kata) + garis aksen tipis.
-     * ZONA TENGAH (y: 440–1160px): **ILUSTRASI VEKTOR SVG KUSTOM BERANIMASI** yang digambar khusus sesuai \`visualMetaphor\` adegan tersebut! (Misalnya: sajadah perspektif bercahaya, siluet figur manusia berubah pose berdiri -> ruku -> sujud berdasarkan \`frame\`, berkas cahaya melesat ke langit dengan bulan sabit & bintang, jam lingkaran 5 fase waktu dengan jarum berputar, pilar 3D isometrik bertingkat, neraca 2 sisi bergerak, figur berjalan menuju cahaya masjid, atau diagram mekanik/sistem). Gunakan animasi \`interpolate\`, \`spring\`, \`strokeDashoffset\`, \`transform\`, dan \`useMotionPhysics(frame, fps, delay)\`.
-     * ZONA BAWAH (y: 1200–1720px): \`arabicCalligraphy\` (jika ada, ukuran 68px warna aksen emas, \`direction: "rtl"\`), \`subKeyword\` (38px–42px), serta maksimal 2–3 kartu kaca transparan tipis (\`rgba(255,255,255,0.06)\`) HANYA jika \`bullets\` tidak kosong.
-2. Palet warna berdasarkan \`theme = "${theme}"\`:
-   - Jika \`islamic-emerald\`: bgTop="#0F3D32", bgBottom="#051410", fg="#F8FAFC", accent="#FACC15", sub="#A7F3D0"
-   - Jika \`industrial-carbon\`: bgTop="#1E293B", bgBottom="#090D16", fg="#F8FAFC", accent="#F59E0B", sub="#94A3B8"
-   - Jika \`editorial-paper\`: bgTop="#292524", bgBottom="#141210", fg="#FAFAF9", accent="#F59E0B", sub="#D6D3D1"
-   - Default (\`claude-blueprint\`): bgTop="#132A4A", bgBottom="#070E1A", fg="#F8FAFC", accent="#38BDF8", sub="#94A3B8"
-3. ATURAN TEKNIS TYPESCRIPT & REMOTION (ANTI-ERROR):
-   - Impor HANYA dari \`react\`, \`remotion\`, dan \`./DynamicMotionVideo\`:
-     \`\`\`tsx
-     import React from "react";
-     import { AbsoluteFill, Easing, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-     import { CinematicBackdrop, SceneItem, useMotionPhysics } from "./DynamicMotionVideo";
-     \`\`\`
-   - JANGAN gunakan modul Node.js, JANGAN gunakan \`<img>\` eksternal, JANGAN gunakan karakter ligatur \`ﷺ\`.
-   - Pastikan semua properti SVG JSX menggunakan camelCase yang valid (\`strokeWidth\`, \`strokeLinecap\`, \`strokeLinejoin\`, \`strokeDasharray\`, \`strokeDashoffset\`, \`fillOpacity\`, \`strokeOpacity\`).
-   - Buat komponen terpisah \`Scene1\`, \`Scene2\`, ... hingga \`Scene${sceneSpecSummary.length}\` agar setiap adegan punya ilustrasi SVG unik yang benar-benar berbeda sesuai \`visualMetaphor\`-nya, lalu bungkus masing-masing di dalam \`<Sequence from={...} durationInFrames={...}>\` di dalam \`export const GeneratedScenes: React.FC<{ scenes: SceneItem[]; theme: string }> = ({ scenes, theme }) => { ... }\` dan \`export default GeneratedScenes;\`.
-   - Gunakan \`startFrame\` dan \`durationInFrames\` persis seperti data di bawah ini!
-
-DATA ADEGAN YANG HARUS DIRENDER:
-${JSON.stringify(sceneSpecSummary, null, 2)}
-
-Kembalikan HANYA kode TypeScript murni tanpa markdown fence \`\`\`tsx atau penjelasan apa pun.
-`;
-
-  for (const model of GEMINI_MODELS) {
-    try {
-      console.log(`[CREATIVE ENGINE] AI sedang merancang ilustrasi vektor & animasi kustom di GeneratedScenes.tsx (${model})...`);
-      const response = await ai.models.generateContent({
-        model,
-        contents: codePrompt,
-        config: {
-          temperature: 0.45
-        }
-      });
-
-      let code = (response.text || "").trim();
-      code = code
-        .replace(/^```(?:tsx|typescript|ts|jsx|javascript)?\s*/i, "")
-        .replace(/\s*```$/i, "")
-        .replace(/\uFDFA/g, "SAW")
-        .trim();
-
-      if (!code.includes("GeneratedScenes") || !code.includes("Sequence")) {
-        console.warn(`[CREATIVE WARN] Output ${model} tidak lengkap, mencoba model berikutnya...`);
-        continue;
-      }
-
-      fs.writeFileSync(GENERATED_TSX, code, "utf8");
-
-      // Validasi TypeScript sebelum dipakai Remotion
-      try {
-        execSync("npx tsc --noEmit", { stdio: "pipe" });
-        console.log("[CREATIVE OK] GeneratedScenes.tsx lolos uji TypeScript 100%!");
-        return true;
-      } catch (tscErr) {
-        console.warn(
-          "[CREATIVE FALLBACK] Kode generatif memiliki error TypeScript, mencoba regenerasi/fallback aman:",
-          tscErr.stdout?.toString().slice(0, 400) || tscErr.message
-        );
-      }
-    } catch (err) {
-      console.warn(`[CREATIVE WARN] Gagal memanggil ${model}:`, err.message);
-    }
-  }
-
-  // Kembalikan file stub aman jika gagal lolos tsc
-  const safeStub = `import React from "react";
-import { AbsoluteFill } from "remotion";
-import type { SceneItem } from "./DynamicMotionVideo";
-
-export const GeneratedScenes: React.FC<{ scenes: SceneItem[]; theme: string }> = () => {
-  return <AbsoluteFill style={{ backgroundColor: "#061410" }} />;
-};
-
-export default GeneratedScenes;
-`;
-  fs.writeFileSync(GENERATED_TSX, safeStub, "utf8");
-  return false;
+  throw lastErr || new Error("Gagal menghasilkan JSON koreografi.");
 }
 
 async function main() {
-  console.log("=== ORION CREATIVE MOTION ENGINE V5 START ===");
+  console.log("=== ORION CINEMATIC CHOREOGRAPHY ENGINE V6 START ===");
   ensureDir(SRC_DIR);
 
   const rawIde = (process.env.IDE_KONTEN || process.env.NARRATION_TEXT || "").trim();
@@ -465,6 +356,18 @@ async function main() {
     : totalFrames;
   const scaleRatio = rawTotalFrames > 0 ? totalFrames / rawTotalFrames : 1;
 
+  const choreographies = [
+    "hero-prayer-mat",
+    "pose-sequence",
+    "flow-diagram",
+    "arc-ascension",
+    "five-times-dial",
+    "isometric-pillars",
+    "quote-highlight",
+    "split-consequence",
+    "mosque-dawn-walk"
+  ];
+
   const normalizedScenes = [];
   let cursorFrame = 0;
 
@@ -479,14 +382,14 @@ async function main() {
         ? Math.max(30, totalFrames - cursorFrame)
         : Math.max(30, scaled);
     } else {
-      const rawDurationSec = Math.max(2.0, (Number(s.endSec) || 0) - (Number(s.startSec) || 0));
+      const rawDurationSec = Math.max(3.0, (Number(s.endSec) || 0) - (Number(s.startSec) || 0));
       durationInFrames = isLast
         ? Math.max(30, totalFrames - cursorFrame)
-        : Math.max(45, Math.round(rawDurationSec * FPS));
+        : Math.max(60, Math.round(rawDurationSec * FPS));
 
-      if (!isLast && cursorFrame + durationInFrames >= totalFrames - 30) {
+      if (!isLast && cursorFrame + durationInFrames >= totalFrames - 45) {
         durationInFrames = Math.max(
-          30,
+          45,
           Math.floor((totalFrames - cursorFrame) / (rawScenes.length - i))
         );
       }
@@ -501,18 +404,26 @@ async function main() {
     );
 
     const isExcelCategory = category === "excel-calendar" || category === "excel-spreadsheet";
+    const assignedChoreography = isLast
+      ? "mosque-dawn-walk"
+      : s.choreography || choreographies[i % choreographies.length];
 
     normalizedScenes.push({
       id: i + 1,
       startFrame,
       endFrame,
       durationInFrames: Math.max(15, endFrame - startFrame),
-      layoutType: isExcelCategory ? "excel-grid" : s.layoutType || "kinetic-scene",
-      visualMetaphor: cleanText(s.visualMetaphor || s.title || ""),
+      layoutType: isExcelCategory ? "excel-grid" : "kinetic-scene",
+      choreography: assignedChoreography,
       arabicCalligraphy: cleanText(s.arabicCalligraphy || ""),
+      arabicSub: cleanText(s.arabicSub || ""),
       kicker: cleanText(s.kicker || s.stepBadge || ""),
       headline: cleanText(s.headline || s.title || ""),
+      headlineAccent: cleanText(s.headlineAccent || ""),
       subKeyword: cleanText(s.subKeyword || ""),
+      quoteText: cleanText(s.quoteText || ""),
+      highlightPhrase: cleanText(s.highlightPhrase || ""),
+      sourceLabel: cleanText(s.sourceLabel || ""),
       motionStyle: s.motionStyle || "spring",
       stepBadge: cleanText(s.stepBadge || s.kicker || ""),
       title: cleanText(s.title || s.headline || ""),
@@ -539,13 +450,9 @@ async function main() {
       ? "excel-light"
       : generated.theme || "islamic-emerald";
 
-  const isExcel = finalTheme === "excel-light";
-  const useGeneratedScenes = !isExcel ? await generateCustomScenesTsx(normalizedScenes, finalTheme) : false;
-
   const finalJson = {
     title: cleanText(generated.title || "Video Edukasi Motion Graphic"),
     theme: finalTheme,
-    useGeneratedScenes,
     fps: FPS,
     width: 1080,
     height: 1920,
@@ -557,7 +464,7 @@ async function main() {
 
   fs.writeFileSync(OUTPUT_JSON, JSON.stringify(finalJson, null, 2), "utf8");
   console.log(
-    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes, theme: ${finalTheme}, generativeTSX: ${useGeneratedScenes})`
+    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes koreografi sinematik, theme: ${finalTheme})`
   );
 }
 
