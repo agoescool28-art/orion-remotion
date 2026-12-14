@@ -19,6 +19,56 @@ function ensureDir(dir) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
 
+function ensureStudioSfx() {
+  const sfxDir = path.join(PUBLIC_DIR, "sfx");
+  ensureDir(sfxDir);
+
+  const whooshPath = path.join(sfxDir, "whoosh.wav");
+  const popPath = path.join(sfxDir, "pop.wav");
+
+  // 1. Efek Whoosh halus untuk transisi masuk adegan & kartu utama
+  if (!fs.existsSync(whooshPath)) {
+    try {
+      execFileSync(
+        "ffmpeg",
+        [
+          "-y",
+          "-f",
+          "lavfi",
+          "-i",
+          "anoisesrc=d=0.35:c=pink:r=44100:a=0.18,afade=t=in:ss=0:d=0.12,afade=t=out:st=0.15:d=0.20,lowpass=f=950",
+          whooshPath
+        ],
+        { stdio: "ignore" }
+      );
+      console.log("[SFX OK] public/sfx/whoosh.wav berhasil dibuat.");
+    } catch (e) {
+      console.warn("[SFX WARN] Gagal membuat whoosh.wav:", e.message);
+    }
+  }
+
+  // 2. Efek Pop/Chime lembut untuk kemunculan kartu poin berurutan (stagger)
+  if (!fs.existsSync(popPath)) {
+    try {
+      execFileSync(
+        "ffmpeg",
+        [
+          "-y",
+          "-f",
+          "lavfi",
+          "-i",
+          "sine=frequency=680:duration=0.12:sample_rate=44100,afade=t=in:ss=0:d=0.01,afade=t=out:st=0.04:d=0.08,volume=0.22",
+          popPath
+        ],
+        { stdio: "ignore" }
+      );
+      console.log("[SFX OK] public/sfx/pop.wav berhasil dibuat.");
+    } catch (e) {
+      console.warn("[SFX WARN] Gagal membuat pop.wav:", e.message);
+    }
+  }
+}
+
 function cleanText(str = "") {
   return String(str)
     .replace(/<[^>]+>/g, " ")
@@ -295,7 +345,7 @@ MODE: SMART ADAPTIVE MOTION GRAPHIC STUDIO (100% CONTENT-DRIVEN, ZERO TEMPLATE)
   6. "stat-counter" -> Angka capaian / dampak besar / statistik: isi "statValue" dengan angka menonjol (misal "60+", "1982", "85%"), "statLabel" dengan satuannya (misal "CABANG AL-WATHONIYAH"), dan "bullets" dengan 2 wilayah/detail pendukung.
   7. "comparison-matrix" -> Perbandingan 2 era / 2 kondisi / sebelum vs sesudah: isi "tableHeaders" (misal ["ERA / KONDISI", "DAMPAK NYATA"]) dan "bullets" dengan format "Sisi Kiri | Sisi Kanan" (2-3 baris).
   8. "process-flow" -> Alur sebab-akibat / tahapan kerja / sanad keilmuan: isi "bullets" dengan 3 tahapan vertikal berurutan.
-  9. "numbered-roadmap" -> Daftar karya tulis / langkah aksi / warisan program: isi "bullets" dengan 3 poin bernomor yang ringkas dan padat.
+  9. "numbered-roadmap" -> Daftar karya tulis / langkah aksi / warisan program: isi "bullets" dengan 3 poin ringkas TANPA awalan nomor (JANGAN tulis "1. ", karena UI otomatis memberi nomor bulat).
   10. "legacy-outro" -> Adegan penutup video: rangkuman warisan abadi / kesimpulan utama dengan "headline", "headlineAccent", "subKeyword", dan "sourceLabel" (penanda tahun/penutup).
 
 ATURAN KUALITAS DESAIN:
@@ -373,8 +423,9 @@ ATURAN TEKNIS WAJIB:
 }
 
 async function main() {
-  console.log("=== ORION SMART MOTION GRAPHIC ENGINE V8 (PRO STUDIO) START ===");
+  console.log("=== ORION SMART MOTION GRAPHIC ENGINE V9 (SFX + SYNC) START ===");
   ensureDir(SRC_DIR);
+  ensureStudioSfx();
 
   const rawIde = (process.env.IDE_KONTEN || process.env.NARRATION_TEXT || "").trim();
   const directJson = tryParseDirectJson(rawIde);
@@ -521,7 +572,7 @@ async function main() {
 
   fs.writeFileSync(OUTPUT_JSON, JSON.stringify(finalJson, null, 2), "utf8");
   console.log(
-    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes adaptif, theme: ${finalTheme})`
+    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes adaptif + SFX, theme: ${finalTheme})`
   );
 }
 
