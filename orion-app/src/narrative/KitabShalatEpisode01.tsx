@@ -1,5 +1,4 @@
 import React from "react";
-import { MotionVisual } from "../motion/MotionPrinciples";
 import {
   AbsoluteFill,
   Audio,
