@@ -10,10 +10,9 @@ const SRC_DIR = path.join(ROOT_DIR, "src");
 const OUTPUT_JSON = path.join(SRC_DIR, "materi.json");
 
 const GEMINI_MODELS = [
-  "gemini-3.8-flash",
-  "gemini-3.5-flash-lite",
+  "gemini-2.5-flash",
   "gemini-3.0-flash",
-  "gemini-2.5-flash"
+  "gemini-3.5-flash-lite"
 ];
 
 function ensureDir(dir) {
@@ -24,6 +23,7 @@ function cleanText(str = "") {
   return String(str)
     .replace(/<[^>]+>/g, " ")
     .replace(/\uFDFA/g, "SAW")
+    .replace(/\uFDFB/g, "Jalla Jalaluhu")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -223,12 +223,36 @@ async function prepareAudioAndTranscript(directJson) {
 
 function detectTopicCategory(text = "") {
   const isCalendar = /(kalender\s+otomatis|datevalue|sequence\(6|weekday\()/i.test(text);
-  const isExcel = /(excel|spreadsheet|vlookup|iferror|sumif|countif|average|rumus|sel\s+[a-h]\d+|worksheet)/i.test(
-    text
-  );
+  const isExcel = /(excel|spreadsheet|vlookup|iferror|sumif|countif|average|rumus|sel\s+[a-h]\d+|worksheet)/i.test(text);
   if (isCalendar) return "excel-calendar";
   if (isExcel) return "excel-spreadsheet";
-  return "creative-motion";
+
+  const isBiography = /(lahir\s+di|wafat|berpulang|silsilah|rihlah|sejarah|perjuangan|agresi\s+militer|tokoh|biografi|klender|madrasah|pesantren|pahlawan)/i.test(text);
+  if (isBiography) return "biography-history";
+
+  const isAutomotive = /(mesin|transmisi|kopling|clutch|oee|yamazumi|kanban|kaizen|tps|manufaktur|pabrik|produksi|oli|rem|silinder)/i.test(text);
+  if (isAutomotive) return "automotive-industrial";
+
+  const isLegalCorporate = /(undang-undang|uu\s+no|pesangon|pensiun|regulasi|hukum\s+kerja|perusahaan|karier|organisasi|gaji|pajak)/i.test(text);
+  if (isLegalCorporate) return "legal-corporate";
+
+  return "smart-explainer";
+}
+
+function resolveDefaultTheme(category) {
+  switch (category) {
+    case "excel-calendar":
+    case "excel-spreadsheet":
+      return "excel-light";
+    case "biography-history":
+      return "editorial-emerald";
+    case "automotive-industrial":
+      return "industrial-carbon";
+    case "legal-corporate":
+      return "claude-blueprint";
+    default:
+      return "islamic-emerald";
+  }
 }
 
 async function generateScenesWithGemini(transcriptText, durationSec, category) {
@@ -236,6 +260,13 @@ async function generateScenesWithGemini(transcriptText, durationSec, category) {
   if (!apiKey) throw new Error("GEMINI_API_KEY belum diatur.");
 
   const ai = new GoogleGenAI({ apiKey });
+
+  const sceneCountInstruction =
+    category === "excel-calendar" || category === "excel-spreadsheet"
+      ? "8 sampai 12 adegan bertahap mengikuti setiap langkah pengetikan rumus"
+      : durationSec > 140
+      ? "10 sampai 12 adegan berkesinambungan (masing-masing 12-20 detik)"
+      : "8 sampai 10 adegan berkesinambungan";
 
   let categoryPrompt = "";
   if (category === "excel-calendar") {
@@ -251,32 +282,33 @@ MODE: TUTORIAL EXCEL DINAMIS
 - activeCell WAJIB baris 2 ke bawah (misal B2, C2, B6), DILARANG baris 1.
 `;
   } else {
+    const defaultTheme = resolveDefaultTheme(category);
     categoryPrompt = `
-MODE: CINEMATIC MULTI-BEAT MOTION GRAPHIC (10 UNIQ CHOREOGRAPHIES — ZERO REPETITION)
-- Pilih theme: "islamic-emerald" (keislaman/fiqih), "claude-blueprint" (teknologi/hukum/sistem), "industrial-carbon" (otomotif/manufaktur), atau "editorial-paper" (sejarah/filsafat).
-- WAJIB menggunakan 10 koreografi yang SEMUANYA BERBEDA (1 adegan = 1 koreografi unik, DILARANG mengulang koreografi yang sama dua kali dalam satu video):
-  1. "hero-prayer-mat" -> Adegan 1 pembuka: sajadah bercahaya -> 5 lingkaran cahaya -> siluet masjid.
-  2. "flow-diagram" -> Diagram alur vertikal bertahap (TAKBIRATUL IHRAM -> RANGKAIAN UCAPAN & PERBUATAN -> SALAM).
-  3. "arc-ascension" -> Komet cahaya melesat melengkung ke langit malam (Isra Mikraj / pencapaian tinggi).
-  4. "five-times-dial" -> Jam lingkaran 5 fase waktu (Malam, Fajar, Siang, Sore, Senja) + kotak kutipan ayat/dalil.
-  5. "isometric-pillars" -> Balok 3D isometrik merakit tiang pilar utama (Rukun Islam / Tiang Agama).
-  6. "pose-sequence" -> Gerakan salat (berdiri -> ruku -> sujud -> duduk) + kaligrafi Arab raksasa.
-  7. "quote-highlight" -> Kutipan hadis/peringatan dengan sorotan warna merah pada frasa inti ("meninggalkan salat").
-  8. "split-consequence" -> Perbandingan 2 kartu keadaan atas-bawah yang bertransformasi menjadi tabel hukum 2 kolom.
-  9. "taubat-steps" -> Kompas arah kembali + 3 langkah bernomor untuk taubat nasuha & qadha salat.
-  10. "mosque-dawn-walk" -> Adegan 10 penutup: figur berjalan ke masjid saat fajar + 5 lingkaran cahaya + end-card kaligrafi kitab.
-- Batasi "headline" maksimal 2-3 kata singkat agar tidak terpotong di tepi layar.
+MODE: SMART ADAPTIVE MOTION GRAPHIC STUDIO (100% CONTENT-DRIVEN, ZERO TEMPLATE)
+- Gunakan theme: "${defaultTheme}".
+- Setiap adegan WAJIB memilih "choreography" yang PALING RELEVAN dengan isi kalimat narasi pada detik tersebut (DILARANG mengulang koreografi yang sama secara berturut-turut):
+  1. "hero-emblem" -> Pembuka dramatis: emblem/siluet tematik + kicker + headline utama + subKeyword.
+  2. "timeline-milestone" -> Peristiwa bersejarah / kelahiran / kronologi tahun: isi "statValue" dengan tahun/angka utama (misal "1913" atau "1938"), dan "bullets" berisi 2-3 fakta singkat (misal ["Ayah: H. Mu'allim Ghayar", "Ibunda: Hj. Mamnin"]).
+  3. "route-network" -> Perjalanan antar kota / ekspansi wilayah / jaringan: isi "bullets" dengan 3-4 titik lokasi berurutan (misal ["Klender, Jakarta Timur", "Cipinang Muara — Guru Marzuqi", "Pesantren Buntet — KH. Abbas", "Makkah Al-Mukarramah"]).
+  4. "trio-pillars" -> 3 tokoh serangkai / 3 pilar utama / 3 karya besar: isi "bullets" dengan tepat 3 item singkat (misal ["KH. Hasbiyallah", "H. Darip", "KH. Achmad Mursyidi"]).
+  5. "quote-spotlight" -> Kutipan ikonik / pesan tokoh / dalil / prinsip: isi "quoteText" dengan kutipan lengkap dari narasi, "highlightPhrase" dengan 2-4 kata kunci yang PERSIS ADA di dalam quoteText, dan "sourceLabel" dengan sumber/penuturnya.
+  6. "stat-counter" -> Angka capaian / dampak besar / statistik: isi "statValue" dengan angka menonjol (misal "60+", "1982", "85%"), "statLabel" dengan satuannya (misal "CABANG AL-WATHONIYAH"), dan "bullets" dengan 2 wilayah/detail pendukung.
+  7. "comparison-matrix" -> Perbandingan 2 era / 2 kondisi / sebelum vs sesudah: isi "tableHeaders" (misal ["ERA / KONDISI", "DAMPAK NYATA"]) dan "bullets" dengan format "Sisi Kiri | Sisi Kanan" (2-3 baris).
+  8. "process-flow" -> Alur sebab-akibat / tahapan kerja / sanad keilmuan: isi "bullets" dengan 3 tahapan vertikal berurutan.
+  9. "numbered-roadmap" -> Daftar karya tulis / langkah aksi / warisan program: isi "bullets" dengan 3 poin bernomor yang ringkas dan padat.
+  10. "legacy-outro" -> Adegan penutup video: rangkuman warisan abadi / kesimpulan utama dengan "headline", "headlineAccent", "subKeyword", dan "sourceLabel" (penanda tahun/penutup).
+
+ATURAN KUALITAS DESAIN:
+- "headline" dan "headlineAccent" masing-masing maksimal 2-4 kata tegas agar terbaca megah di layar vertikal 9:16.
+- "bullets" setiap item maksimal 6-8 kata agar bersih, tidak menumpuk, dan mudah dipindai mata dalam 3 detik.
+- DILARANG memasukkan tema ibadah salat apabila transkrip membahas biografi sejarah, otomotif, atau topik umum lainnya!
 `;
   }
-  
-const sceneCountInstruction =
-    category === "excel-calendar" || category === "excel-spreadsheet"
-      ? "8 sampai 12 adegan bertahap mengikuti setiap langkah pengetikan rumus"
-      : "tepat 10 adegan berkesinambungan";
 
-const prompt = `
-Anda adalah Creative Director Motion Graphic Remotion 9:16 (1080x1920, 30 FPS) bergaya sinematik minimalis seperti Claude.
-Pecah transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi ${sceneCountInstruction} dari detik 0.00 sampai ${durationSec.toFixed(2)}.
+  const prompt = `
+Anda adalah Senior Motion Graphic Director (setara studio kreatif kelas dunia) untuk video vertikal Remotion 9:16 (1080x1920, 30 FPS).
+Analisa transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut, lalu pecah menjadi ${sceneCountInstruction} dari detik 0.00 sampai ${durationSec.toFixed(2)}.
+
 TRANSKRIP NARASI:
 """
 ${transcriptText}
@@ -284,31 +316,33 @@ ${transcriptText}
 
 ${categoryPrompt}
 
-ATURAN WAJIB:
-1. startSec scene 1 = 0, endSec scene terakhir = ${durationSec.toFixed(2)}, tanpa celah waktu.
-2. Jangan pernah memakai simbol ligatur Unicode ﷺ (tulis "SAW").
-3. Kembalikan HANYA JSON valid:
+ATURAN TEKNIS WAJIB:
+1. startSec scene 1 = 0, endSec scene terakhir = ${durationSec.toFixed(2)}, berurutan tanpa celah waktu.
+2. Seluruh teks di layar (headline, bullets, quoteText, tableHeaders) HARUS 100% bersumber dari konteks transkrip di atas.
+3. Jangan pernah memakai simbol ligatur Unicode ﷺ (tulis "SAW").
+4. Kembalikan HANYA JSON valid dengan struktur persis berikut:
 {
-  "title": "Judul Video",
-  "theme": "islamic-emerald",
+  "title": "Judul Utama Video",
+  "theme": "${resolveDefaultTheme(category)}",
   "scenes": [
     {
       "id": 1,
       "startSec": 0,
       "endSec": 18.0,
       "layoutType": "kinetic-scene",
-      "choreography": "hero-prayer-mat",
-      "kicker": "RUBU' IBADAT • KITAB SHALAT",
-      "headline": "SATU IBADAH",
-      "headlineAccent": "",
-      "arabicCalligraphy": "",
-      "arabicSub": "",
-      "subKeyword": "KEWAJIBAN UTAMA SEORANG MUSLIM",
+      "choreography": "hero-emblem",
+      "kicker": "JEJAK SEJARAH ULAMA BETAWI",
+      "headline": "KH. HASBIYALLAH",
+      "headlineAccent": "CAHAYA AL-WATHONIYAH",
+      "subKeyword": "ULAMA • PEJUANG • PENDIDIK",
+      "statValue": "",
+      "statLabel": "",
       "quoteText": "",
       "highlightPhrase": "",
       "sourceLabel": "",
+      "tableHeaders": ["ASPEK", "KETERANGAN"],
       "bullets": [],
-      "subtitle": "Potongan narasi untuk sinkronisasi"
+      "subtitle": "Potongan narasi pada segmen ini"
     }
   ]
 }
@@ -317,13 +351,13 @@ ATURAN WAJIB:
   let lastErr = null;
   for (const model of GEMINI_MODELS) {
     try {
-      console.log(`[GEMINI] Merancang 10 koreografi unik (${category}) dengan ${model}...`);
+      console.log(`[GEMINI] Merancang Smart Choreography (${category}) dengan ${model}...`);
       const response = await ai.models.generateContent({
         model,
         contents: prompt,
         config: {
           responseMimeType: "application/json",
-          temperature: 0.3
+          temperature: 0.25
         }
       });
       const parsed = JSON.parse(response.text || "");
@@ -339,7 +373,7 @@ ATURAN WAJIB:
 }
 
 async function main() {
-  console.log("=== ORION CINEMATIC CHOREOGRAPHY ENGINE V7 (FINAL POLISH) START ===");
+  console.log("=== ORION SMART MOTION GRAPHIC ENGINE V8 (PRO STUDIO) START ===");
   ensureDir(SRC_DIR);
 
   const rawIde = (process.env.IDE_KONTEN || process.env.NARRATION_TEXT || "").trim();
@@ -361,25 +395,26 @@ async function main() {
     : totalFrames;
   const scaleRatio = rawTotalFrames > 0 ? totalFrames / rawTotalFrames : 1;
 
-  const uniqueChoreographies = [
-    "hero-prayer-mat",
-    "flow-diagram",
-    "arc-ascension",
-    "five-times-dial",
-    "isometric-pillars",
-    "pose-sequence",
-    "quote-highlight",
-    "split-consequence",
-    "taubat-steps",
-    "mosque-dawn-walk"
+  const validChoreographies = [
+    "hero-emblem",
+    "timeline-milestone",
+    "route-network",
+    "trio-pillars",
+    "quote-spotlight",
+    "stat-counter",
+    "comparison-matrix",
+    "process-flow",
+    "numbered-roadmap",
+    "legacy-outro"
   ];
 
-  const usedSet = new Set();
   const normalizedScenes = [];
   let cursorFrame = 0;
+  let prevChoreography = "";
 
   for (let i = 0; i < rawScenes.length; i++) {
     const s = rawScenes[i];
+    const isFirst = i === 0;
     const isLast = i === rawScenes.length - 1;
 
     let durationInFrames;
@@ -412,18 +447,18 @@ async function main() {
 
     const isExcelCategory = category === "excel-calendar" || category === "excel-spreadsheet";
 
-    let assignedChoreography = "mosque-dawn-walk";
-    if (!isLast) {
-      const requested = s.choreography;
-      if (requested && uniqueChoreographies.includes(requested) && !usedSet.has(requested) && requested !== "mosque-dawn-walk") {
-        assignedChoreography = requested;
-      } else {
-        assignedChoreography =
-          uniqueChoreographies.find((c) => !usedSet.has(c) && c !== "mosque-dawn-walk") ||
-          uniqueChoreographies[i % (uniqueChoreographies.length - 1)];
-      }
+    let assignedChoreography = s.choreography;
+    if (isFirst && (!assignedChoreography || !validChoreographies.includes(assignedChoreography))) {
+      assignedChoreography = "hero-emblem";
+    } else if (isLast) {
+      assignedChoreography = "legacy-outro";
+    } else if (!assignedChoreography || !validChoreographies.includes(assignedChoreography) || assignedChoreography === prevChoreography) {
+      const candidates = validChoreographies.filter(
+        (c) => c !== prevChoreography && c !== "hero-emblem" && c !== "legacy-outro"
+      );
+      assignedChoreography = candidates[i % candidates.length];
     }
-    usedSet.add(assignedChoreography);
+    prevChoreography = assignedChoreography;
 
     normalizedScenes.push({
       id: i + 1,
@@ -438,9 +473,14 @@ async function main() {
       headline: cleanText(s.headline || s.title || ""),
       headlineAccent: cleanText(s.headlineAccent || ""),
       subKeyword: cleanText(s.subKeyword || ""),
+      statValue: cleanText(s.statValue || ""),
+      statLabel: cleanText(s.statLabel || ""),
       quoteText: cleanText(s.quoteText || ""),
       highlightPhrase: cleanText(s.highlightPhrase || ""),
       sourceLabel: cleanText(s.sourceLabel || ""),
+      tableHeaders: Array.isArray(s.tableHeaders) && s.tableHeaders.length >= 2
+        ? s.tableHeaders.slice(0, 2).map((h) => cleanText(h))
+        : ["ASPEK", "KETERANGAN"],
       motionStyle: s.motionStyle || "spring",
       stepBadge: cleanText(s.stepBadge || s.kicker || ""),
       title: cleanText(s.title || s.headline || ""),
@@ -465,7 +505,7 @@ async function main() {
   const finalTheme =
     category === "excel-calendar" || category === "excel-spreadsheet"
       ? "excel-light"
-      : generated.theme || "islamic-emerald";
+      : generated.theme || resolveDefaultTheme(category);
 
   const finalJson = {
     title: cleanText(generated.title || "Video Edukasi Motion Graphic"),
@@ -481,7 +521,7 @@ async function main() {
 
   fs.writeFileSync(OUTPUT_JSON, JSON.stringify(finalJson, null, 2), "utf8");
   console.log(
-    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes unik tanpa pengulangan, theme: ${finalTheme})`
+    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes adaptif, theme: ${finalTheme})`
   );
 }
 
