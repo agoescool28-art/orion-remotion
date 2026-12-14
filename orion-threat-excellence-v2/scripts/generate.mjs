@@ -23,6 +23,7 @@ function ensureDir(dir) {
 function cleanText(str = "") {
   return String(str)
     .replace(/<[^>]+>/g, " ")
+    .replace(/\uFDFA/g, "SAW")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -274,33 +275,28 @@ MODE: TUTORIAL RUMUS / DATA EXCEL DINAMIS (BUKAN KALENDER)
 - Setiap scene WAJIB mengisi data tabel Excel yang relevan dengan kalimat narasi saat itu di dalam "excelState":
   - "mode": "spreadsheet"
   - "sheetName": nama sheet relevan, misal "Penjualan", "Nilai_Ujian", "Stok_Harga", atau "Tips_Rumus"
-  - "activeCell": koordinat sel yang sedang dibahas (WAJIB mulai dari baris 2 ke bawah seperti "B2", "B6", "C2", DILARANG keras menggunakan baris 1 seperti "A1" atau "B1" agar tidak menimpa header tabel! Selain itu, pastikan koordinat mengarah ke sel yang berisi data di dalam "rows", bukan baris kosong).
-  - "formulaBar": isi formula bar di atas (misal "=SUM(B2:B8)", "=IF(B2>=75; \\"Lulus\\"; \\"Remedial\\")", atau teks penjelasan singkat)
+  - "activeCell": koordinat sel yang sedang dibahas (WAJIB mulai dari baris 2 ke bawah seperti "B2", "B6", "C2", DILARANG keras menggunakan baris 1 seperti "A1" atau "B1").
+  - "formulaBar": isi formula bar di atas
   - "formulaCard": rumus besar yang ditampilkan pada kartu putih di atas subtitle (atau "" jika hanya pengantar/tips)
   - "isTyping": true jika sedang mendemonstrasikan pengetikan rumus, false jika sudah menampilkan hasil
-  - "highlightRange": array koordinat sel yang disorot kuning/hijau, misal ["B2","B3","B4","B5","B6"]
-  - "headers": array maksimal 5 header kolom singkat, misal ["Hari", "Penjualan", "Target", "Status"]
-  - "rows": array 5 sampai 6 baris data nyata (setiap baris adalah array string sesuai jumlah headers).
-  - "proTipBanner": teks banner khusus jika sedang membahas perbandingan (misal "Pemisah Rumus: Titik Koma ( ; ) vs Koma ( , )"), selain itu "".
+  - "highlightRange": array koordinat sel yang disorot kuning/hijau
+  - "headers": array maksimal 5 header kolom singkat
+  - "rows": array 5 sampai 6 baris data nyata
+  - "proTipBanner": teks banner khusus jika sedang membahas perbandingan, selain itu "".
 - Kosongkan imageQuery ("").
 `;
   } else {
     categoryPrompt = `
 MODE: SMART MOTION EXPLAINER (NON-EXCEL)
 - Pilih theme paling cocok: "claude-blueprint" (teknis/sistem/kerja), "editorial-paper" (edukasi/sejarah/hukum), "islamic-emerald" (keislaman/sirah), atau "industrial-carbon" (otomotif/manufaktur/keuangan).
-- Variasikan "layoutType" secara cerdas mengikuti isi kalimat narasi:
-  - "hero": pembuka dramatis dengan judul besar & subjudul
-  - "stats": menyorot angka/persentase/fakta utama dalam kartu besar (format bullets: "ANGKA | Keterangan")
-  - "comparison": membandingkan 2 hal (isi bullets tepat 2 item: "JUDUL KIRI | Penjelasan" dan "JUDUL KANAN | Penjelasan")
-  - "timeline": urutan langkah 1, 2, 3 secara vertikal
-  - "step-list": daftar poin kunci dengan ikon aksen
-  - "quote": kutipan penting / kesimpulan / ajakan penutup (CTA)
-- Isi "imageQuery" dengan 2-3 kata kunci bahasa Inggris yang sangat relevan untuk background foto halus (atau "" jika tidak perlu).
+- Variasikan "layoutType" secara cerdas: "hero" | "stats" | "comparison" | "timeline" | "step-list" | "quote".
+- Pilih "visualType" ilustrasi SVG animasi yang paling cocok dari: "mosque" | "isra-miraj" | "quran-book" | "time-clock" | "pillars" | "balance" | "shield" | "gear-system".
+- Isi "imageQuery" dengan 2-3 kata kunci bahasa Inggris untuk background foto Pixabay.
 `;
   }
 
   const prompt = `
-Anda adalah Sutradara Motion Graphic Remotion Pro 9:16 (30 FPS) yang menguasai 8 prinsip animasi (Easing, Spring, Squash & Stretch, Follow-through, Stagger, Floating, Sprite, Motion Trail).
+Anda adalah Sutradara Motion Graphic Remotion Pro 9:16 (30 FPS).
 Pecah transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi 12 sampai 16 scene yang sinkron secara kronologis dari detik 0 sampai ${durationSec.toFixed(2)}.
 
 TRANSKRIP NARASI:
@@ -312,46 +308,27 @@ ${categoryPrompt}
 
 ATURAN WAJIB:
 1. Total durasi seluruh scene harus tepat sama dengan ${durationSec.toFixed(2)} detik (startSec scene 1 = 0, endSec scene terakhir = ${durationSec.toFixed(2)}, tanpa celah).
-2. Pilih "motionStyle" yang paling pas untuk energi tiap scene dari salah satu nilai berikut:
-   "spring" | "easing" | "squash-stretch" | "follow-through" | "stagger" | "floating" | "sprite" | "motion-trail"
-3. "subtitle" adalah potongan kalimat narasi yang diucapkan pada rentang waktu scene tersebut (maksimal 12-14 kata per scene). Penulisan istilah teknis di subtitle harus akurat (misal "#N/A", "IFERROR", "VLOOKUP").
-4. "highlightWords" adalah 1-3 kata kunci dari subtitle untuk diberi sorotan kuning.
-5. Kembalikan HANYA JSON valid dengan struktur:
+2. Pilih "motionStyle" dari: "spring" | "easing" | "squash-stretch" | "follow-through" | "stagger" | "floating" | "sprite" | "motion-trail"
+3. "subtitle" adalah potongan kalimat narasi pada rentang waktu scene tersebut (maksimal 12-14 kata). Jangan gunakan simbol ligatur Unicode seperti ﷺ, tulis "SAW".
+4. Kembalikan HANYA JSON valid dengan struktur:
 {
   "title": "Judul Video",
-  "theme": "excel-light",
+  "theme": "islamic-emerald",
   "scenes": [
     {
       "id": 1,
       "startSec": 0,
       "endSec": 5.5,
-      "layoutType": "excel-grid",
-      "motionStyle": "stagger",
+      "layoutType": "hero",
+      "visualType": "mosque",
+      "motionStyle": "spring",
       "stepBadge": "LANGKAH 1",
       "title": "Judul Singkat",
       "subtitle": "Teks narasi di layar",
       "highlightWords": ["kata kunci"],
       "bullets": ["Poin 1", "Poin 2"],
       "codeSnippet": "",
-      "imageQuery": "",
-      "excelState": {
-        "mode": "spreadsheet",
-        "sheetName": "Penjualan",
-        "activeCell": "B6",
-        "formulaBar": "=SUM(B2:B5)",
-        "formulaCard": "=SUM(B2:B5)",
-        "isTyping": true,
-        "highlightRange": ["B2", "B3", "B4", "B5"],
-        "headers": ["Hari", "Total Penjualan"],
-        "rows": [
-          ["Senin", "1.500.000"],
-          ["Selasa", "2.100.000"],
-          ["Rabu", "1.800.000"],
-          ["Kamis", "2.400.000"],
-          ["Total", "=SUM(B2:B5)"]
-        ],
-        "proTipBanner": ""
-      }
+      "imageQuery": "mosque light"
     }
   ]
 }
@@ -383,7 +360,7 @@ ATURAN WAJIB:
 }
 
 async function main() {
-  console.log("=== ORION SMART MODE GENERATOR V3 (8-MOTION PHYSICS) START ===");
+  console.log("=== ORION SMART MODE GENERATOR V4 (ANIMATED SVG + PROPORTIONAL SYNC) START ===");
   ensureDir(SRC_DIR);
 
   const rawIde = (process.env.IDE_KONTEN || process.env.NARRATION_TEXT || "").trim();
@@ -400,6 +377,12 @@ async function main() {
   const totalFrames = Math.max(FPS * 3, Math.ceil(durationSec * FPS));
   const rawScenes = generated.scenes;
 
+  // Hitung total frame estimasi pada directJson agar bisa diskalakan secara proporsional
+  const rawTotalFrames = directJson
+    ? rawScenes.reduce((acc, s) => acc + Math.max(30, Number(s.durationInFrames) || 90), 0)
+    : totalFrames;
+  const scaleRatio = rawTotalFrames > 0 ? totalFrames / rawTotalFrames : 1;
+
   const normalizedScenes = [];
   let cursorFrame = 0;
 
@@ -409,9 +392,10 @@ async function main() {
 
     let durationInFrames;
     if (directJson && Number(s.durationInFrames) > 0) {
+      const scaled = Math.round(Number(s.durationInFrames) * scaleRatio);
       durationInFrames = isLast
         ? Math.max(30, totalFrames - cursorFrame)
-        : Math.max(30, Math.round(Number(s.durationInFrames)));
+        : Math.max(30, scaled);
     } else {
       const rawDurationSec = Math.max(1.8, (Number(s.endSec) || 0) - (Number(s.startSec) || 0));
       durationInFrames = isLast
@@ -430,8 +414,9 @@ async function main() {
     const endFrame = isLast ? totalFrames : Math.min(totalFrames, startFrame + durationInFrames);
     cursorFrame = endFrame;
 
+    // Izinkan Pixabay baik di mode general maupun direct-json jika imageQuery diisi
     let imageUrl = s.imageUrl || "";
-    if (!imageUrl && category === "general" && s.imageQuery) {
+    if (!imageUrl && (category === "general" || category === "direct-json") && s.imageQuery) {
       imageUrl = (await fetchPixabayImage(s.imageQuery)) || "";
     }
 
@@ -447,12 +432,13 @@ async function main() {
       endFrame,
       durationInFrames: Math.max(15, endFrame - startFrame),
       layoutType: isExcelCategory ? "excel-grid" : s.layoutType || "step-list",
+      visualType: s.visualType || undefined,
       motionStyle: s.motionStyle || "spring",
-      stepBadge: s.stepBadge || "",
-      title: s.title || "",
-      subtitle: s.subtitle || "",
-      highlightWords: Array.isArray(s.highlightWords) ? s.highlightWords : [],
-      bullets: Array.isArray(s.bullets) ? s.bullets.map(String) : [],
+      stepBadge: cleanText(s.stepBadge || ""),
+      title: cleanText(s.title || ""),
+      subtitle: cleanText(s.subtitle || ""),
+      highlightWords: Array.isArray(s.highlightWords) ? s.highlightWords.map((w) => cleanText(w)) : [],
+      bullets: Array.isArray(s.bullets) ? s.bullets.map((b) => cleanText(b)) : [],
       codeSnippet: s.codeSnippet || "",
       imageUrl,
       words: sceneWords,
@@ -470,7 +456,7 @@ async function main() {
   }
 
   const finalJson = {
-    title: generated.title || "Video Edukasi Motion Graphic",
+    title: cleanText(generated.title || "Video Edukasi Motion Graphic"),
     theme:
       category === "excel-calendar" || category === "excel-spreadsheet"
         ? "excel-light"
