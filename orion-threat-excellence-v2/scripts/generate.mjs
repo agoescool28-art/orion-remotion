@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { GoogleGenAI } from "@google/genai";
 
 const FPS = 30;
@@ -8,6 +8,7 @@ const ROOT_DIR = process.cwd();
 const PUBLIC_DIR = path.join(ROOT_DIR, "public");
 const SRC_DIR = path.join(ROOT_DIR, "src");
 const OUTPUT_JSON = path.join(SRC_DIR, "materi.json");
+const GENERATED_TSX = path.join(SRC_DIR, "GeneratedScenes.tsx");
 
 const GEMINI_MODELS = [
   "gemini-3.8-flash",
@@ -172,7 +173,7 @@ async function prepareAudioAndTranscript(directJson) {
   const rawInput = (process.env.NARRATION_TEXT || process.env.IDE_KONTEN || "").trim();
 
   const narrationInput = directJson
-    ? directJson.scenes.map((s) => s.subtitle || s.title || "").join(" ").trim()
+    ? directJson.scenes.map((s) => s.subtitle || s.headline || s.title || "").join(" ").trim()
     : rawInput;
 
   let activeAudioFilename = "";
@@ -228,28 +229,12 @@ function detectTopicCategory(text = "") {
   );
   if (isCalendar) return "excel-calendar";
   if (isExcel) return "excel-spreadsheet";
-  return "general";
+  return "creative-motion";
 }
 
-async function fetchPixabayImage(query) {
-  const apiKey = process.env.PIXABAY_API_KEY;
-  if (!apiKey || !query) return null;
-  try {
-    const url = `https://pixabay.com/api/?key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(
-      query
-    )}&image_type=photo&orientation=vertical&per_page=3&safesearch=true`;
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (data.hits && data.hits.length > 0) {
-      return data.hits[0].largeImageURL || data.hits[0].webformatURL || null;
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
-
+// ============================================================================
+// GENERATE STRUCTURED STORYBOARD JSON
+// ============================================================================
 async function generateScenesWithGemini(transcriptText, durationSec, category) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY belum diatur.");
@@ -257,49 +242,37 @@ async function generateScenesWithGemini(transcriptText, durationSec, category) {
   const ai = new GoogleGenAI({ apiKey });
 
   let categoryPrompt = "";
-
   if (category === "excel-calendar") {
     categoryPrompt = `
 MODE: TUTORIAL KALENDER EXCEL
-- theme: "excel-light"
-- layoutType: "excel-grid" pada seluruh scene, dengan excelState.mode = "calendar".
-- Gunakan stage progresif: "dropdown-demo" -> "select-d11" -> "formula-datevalue" -> "result-datevalue" -> "formula-sequence" -> "serial-numbers" -> "format-custom" -> "calendar-dates" -> "conditional-rule" -> "dimmed-final".
-- Kosongkan imageQuery ("").
+- theme: "excel-light", layoutType: "excel-grid", excelState.mode: "calendar"
+- stage progresif: "dropdown-demo" -> "select-d11" -> "formula-datevalue" -> "result-datevalue" -> "formula-sequence" -> "serial-numbers" -> "format-custom" -> "calendar-dates" -> "conditional-rule" -> "dimmed-final".
 `;
   } else if (category === "excel-spreadsheet") {
     categoryPrompt = `
-MODE: TUTORIAL RUMUS / DATA EXCEL DINAMIS (BUKAN KALENDER)
-- theme: "excel-light"
-- layoutType: "excel-grid" pada seluruh scene, dengan excelState.mode = "spreadsheet".
-- DILARANG keras menggunakan stage kalender ("dropdown-demo", "format-custom", "serial-numbers").
-- Setiap scene WAJIB mengisi data tabel Excel yang relevan dengan kalimat narasi saat itu di dalam "excelState":
-  - "mode": "spreadsheet"
-  - "sheetName": nama sheet relevan, misal "Penjualan", "Nilai_Ujian", "Stok_Harga", atau "Tips_Rumus"
-  - "activeCell": koordinat sel yang sedang dibahas (WAJIB mulai dari baris 2 ke bawah seperti "B2", "B6", "C2", DILARANG keras menggunakan baris 1 seperti "A1" atau "B1").
-  - "formulaBar": isi formula bar di atas
-  - "formulaCard": rumus besar yang ditampilkan pada kartu putih di atas subtitle (atau "" jika hanya pengantar/tips)
-  - "isTyping": true jika sedang mendemonstrasikan pengetikan rumus, false jika sudah menampilkan hasil
-  - "highlightRange": array koordinat sel yang disorot kuning/hijau
-  - "headers": array maksimal 5 header kolom singkat
-  - "rows": array 5 sampai 6 baris data nyata
-  - "proTipBanner": teks banner khusus jika sedang membahas perbandingan, selain itu "".
-- Kosongkan imageQuery ("").
+MODE: TUTORIAL EXCEL DINAMIS
+- theme: "excel-light", layoutType: "excel-grid", excelState.mode: "spreadsheet"
+- activeCell WAJIB baris 2 ke bawah (misal B2, C2, B6), DILARANG baris 1.
 `;
   } else {
     categoryPrompt = `
-MODE: SMART MOTION EXPLAINER (NON-EXCEL)
-- Pilih theme paling cocok: "claude-blueprint" (teknis/sistem/kerja), "editorial-paper" (edukasi/sejarah/hukum), "islamic-emerald" (keislaman/sirah), atau "industrial-carbon" (otomotif/manufaktur/keuangan).
-- Variasikan "layoutType" secara cerdas: "hero" | "stats" | "comparison" | "timeline" | "step-list" | "quote".
-- Pilih "visualType" ilustrasi SVG animasi yang paling cocok dari: "mosque" | "isra-miraj" | "quran-book" | "time-clock" | "pillars" | "balance" | "shield" | "gear-system".
-- Isi "imageQuery" dengan 2-3 kata kunci bahasa Inggris untuk background foto Pixabay.
+MODE: CINEMATIC KINETIC MOTION GRAPHIC (ALA CLAUDE — BUKAN SLIDE PRESENTASI)
+- Pilih theme: "islamic-emerald" (keislaman/fiqih/sirah), "claude-blueprint" (teknologi/sistem/hukum), "industrial-carbon" (otomotif/manufaktur/keuangan), atau "editorial-paper" (sejarah/filsafat).
+- DILARANG membuat paragraf panjang atau kapsul teks penuh. Gunakan tipografi kinetik:
+  - "kicker": label singkat 1-3 kata huruf kapital di atas judul (misal "RUKUN ISLAM KE-2")
+  - "headline": 2-4 kata kunci sangat kuat & besar di tengah atas (misal "SATU IBADAH", "LIMA WAKTU", "TIANG AGAMA")
+  - "arabicCalligraphy": jika topik Islami dan relevan, isi dengan kata/frasa Arab berharakat lengkap (misal "الصَّلَاةُ", "مَوْقُوتًا", "تَرْكُ الصَّلَاةِ"), jika tidak relevan kosongkan "".
+  - "subKeyword": 1 frasa penegas singkat maksimal 6-8 kata (misal "Diterima langsung tanpa perantara malaikat").
+  - "visualMetaphor": deskripsi metafora visual kustom yang harus digambar di layar (misal "sajadah bercahaya di bawah sorot lampu", "siluet figur berdiri lalu ruku dan sujud", "berkas cahaya melesat ke langit malam", "jam 5 fase waktu malam fajar siang sore senja", "pilar isometrik rukun islam", "neraca dua keadaan meninggalkan salat", "figur berjalan menuju cahaya masjid").
+  - "bullets": maksimal 2-3 label singkat (maksimal 5 kata per item) HANYA jika diperlukan untuk perbandingan/urutan.
 `;
   }
 
   const prompt = `
-Anda adalah Sutradara Motion Graphic Remotion Pro 9:16 (30 FPS).
-Pecah transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi 12 sampai 16 scene yang sinkron secara kronologis dari detik 0 sampai ${durationSec.toFixed(2)}.
+Anda adalah Creative Director Motion Graphic Remotion 9:16 (1080x1920, 30 FPS) bergaya sinematik minimalis seperti Claude.
+Pecah narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi 12 sampai 16 adegan berkesinambungan dari detik 0.00 sampai ${durationSec.toFixed(2)}.
 
-TRANSKRIP NARASI:
+NARASI:
 """
 ${transcriptText}
 """
@@ -307,10 +280,10 @@ ${transcriptText}
 ${categoryPrompt}
 
 ATURAN WAJIB:
-1. Total durasi seluruh scene harus tepat sama dengan ${durationSec.toFixed(2)} detik (startSec scene 1 = 0, endSec scene terakhir = ${durationSec.toFixed(2)}, tanpa celah).
-2. Pilih "motionStyle" dari: "spring" | "easing" | "squash-stretch" | "follow-through" | "stagger" | "floating" | "sprite" | "motion-trail"
-3. "subtitle" adalah potongan kalimat narasi pada rentang waktu scene tersebut (maksimal 12-14 kata). Jangan gunakan simbol ligatur Unicode seperti ﷺ, tulis "SAW".
-4. Kembalikan HANYA JSON valid dengan struktur:
+1. startSec scene 1 = 0, endSec scene terakhir = ${durationSec.toFixed(2)}, tanpa celah waktu.
+2. Pilih "motionStyle" dari: "spring" | "easing" | "squash-stretch" | "follow-through" | "stagger" | "floating" | "sprite" | "motion-trail".
+3. Jangan pernah memakai simbol ligatur Unicode ﷺ (tulis "SAW").
+4. Kembalikan HANYA JSON valid:
 {
   "title": "Judul Video",
   "theme": "islamic-emerald",
@@ -318,17 +291,16 @@ ATURAN WAJIB:
     {
       "id": 1,
       "startSec": 0,
-      "endSec": 5.5,
-      "layoutType": "hero",
-      "visualType": "mosque",
+      "endSec": 6.5,
+      "layoutType": "kinetic-scene",
       "motionStyle": "spring",
-      "stepBadge": "LANGKAH 1",
-      "title": "Judul Singkat",
-      "subtitle": "Teks narasi di layar",
-      "highlightWords": ["kata kunci"],
-      "bullets": ["Poin 1", "Poin 2"],
-      "codeSnippet": "",
-      "imageQuery": "mosque light"
+      "kicker": "KEWAJIBAN UTAMA",
+      "headline": "SATU IBADAH",
+      "arabicCalligraphy": "الصَّلَاةُ",
+      "subKeyword": "Bukan sekadar rutinitas harian",
+      "visualMetaphor": "sajadah bercahaya di bawah sorot lampu",
+      "bullets": [],
+      "subtitle": "Potongan narasi singkat untuk sinkronisasi"
     }
   ]
 }
@@ -337,17 +309,16 @@ ATURAN WAJIB:
   let lastErr = null;
   for (const model of GEMINI_MODELS) {
     try {
-      console.log(`[GEMINI] Menghasilkan struktur scene (${category}) menggunakan ${model}...`);
+      console.log(`[GEMINI] Merancang storyboard kreatif (${category}) dengan ${model}...`);
       const response = await ai.models.generateContent({
         model,
         contents: prompt,
         config: {
           responseMimeType: "application/json",
-          temperature: 0.3
+          temperature: 0.35
         }
       });
-      const rawText = response.text || "";
-      const parsed = JSON.parse(rawText);
+      const parsed = JSON.parse(response.text || "");
       if (parsed && Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
         return parsed;
       }
@@ -356,11 +327,123 @@ ATURAN WAJIB:
       console.warn(`[GEMINI WARN] Model ${model} gagal:`, err.message);
     }
   }
-  throw lastErr || new Error("Semua model Gemini gagal menghasilkan JSON.");
+  throw lastErr || new Error("Gagal menghasilkan storyboard JSON.");
+}
+
+// ============================================================================
+// GENERATIVE TSX COMPOSER: AI MENULIS ADEGAN SVG & ANIMASI KUSTOM
+// ============================================================================
+async function generateCustomScenesTsx(scenes, theme) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return false;
+
+  const ai = new GoogleGenAI({ apiKey });
+
+  const sceneSpecSummary = scenes.map((s) => ({
+    id: s.id,
+    startFrame: s.startFrame,
+    durationInFrames: s.durationInFrames,
+    kicker: s.kicker || s.stepBadge || "",
+    headline: s.headline || s.title || "",
+    arabicCalligraphy: s.arabicCalligraphy || "",
+    subKeyword: s.subKeyword || "",
+    visualMetaphor: s.visualMetaphor || s.title || "",
+    bullets: (s.bullets || []).slice(0, 3),
+    motionStyle: s.motionStyle || "spring"
+  }));
+
+  const codePrompt = `
+Anda adalah Senior Remotion Motion Graphic Engineer. Tugas Anda menulis kode React/TypeScript lengkap untuk file \`src/GeneratedScenes.tsx\` pada kanvas vertikal 1080x1920 (30 FPS).
+
+PANDUAN DESAIN VISUAL (WAJIB DIIKUTI):
+1. Gaya visual sinematik minimalis bergaya Claude:
+   - Gunakan \`<CinematicBackdrop />\` yang diimpor dari \`./DynamicMotionVideo\` sebagai latar belakang gradien gelap mendalam dengan sorot cahaya vertikal (spotlight) dan partikel cahaya mengambang.
+   - DILARANG membuat kapsul subtitle panjang di bawah layar! Layar harus bersih, lega, dan visual-sentris.
+   - Setiap adegan memiliki 3 zona vertikal yang harmonis di dalam kanvas 1080x1920:
+     * ZONA ATAS (y: 120–420px): \`kicker\` kecil kapital berjarak huruf lebar + \`headline\` tipografi kinetik SANGAT BESAR (64px–82px, 2-4 kata) + garis aksen tipis.
+     * ZONA TENGAH (y: 440–1160px): **ILUSTRASI VEKTOR SVG KUSTOM BERANIMASI** yang digambar khusus sesuai \`visualMetaphor\` adegan tersebut! (Misalnya: sajadah perspektif bercahaya, siluet figur manusia berubah pose berdiri -> ruku -> sujud berdasarkan \`frame\`, berkas cahaya melesat ke langit dengan bulan sabit & bintang, jam lingkaran 5 fase waktu dengan jarum berputar, pilar 3D isometrik bertingkat, neraca 2 sisi bergerak, figur berjalan menuju cahaya masjid, atau diagram mekanik/sistem). Gunakan animasi \`interpolate\`, \`spring\`, \`strokeDashoffset\`, \`transform\`, dan \`useMotionPhysics(frame, fps, delay)\`.
+     * ZONA BAWAH (y: 1200–1720px): \`arabicCalligraphy\` (jika ada, ukuran 68px warna aksen emas, \`direction: "rtl"\`), \`subKeyword\` (38px–42px), serta maksimal 2–3 kartu kaca transparan tipis (\`rgba(255,255,255,0.06)\`) HANYA jika \`bullets\` tidak kosong.
+2. Palet warna berdasarkan \`theme = "${theme}"\`:
+   - Jika \`islamic-emerald\`: bgTop="#0F3D32", bgBottom="#051410", fg="#F8FAFC", accent="#FACC15", sub="#A7F3D0"
+   - Jika \`industrial-carbon\`: bgTop="#1E293B", bgBottom="#090D16", fg="#F8FAFC", accent="#F59E0B", sub="#94A3B8"
+   - Jika \`editorial-paper\`: bgTop="#292524", bgBottom="#141210", fg="#FAFAF9", accent="#F59E0B", sub="#D6D3D1"
+   - Default (\`claude-blueprint\`): bgTop="#132A4A", bgBottom="#070E1A", fg="#F8FAFC", accent="#38BDF8", sub="#94A3B8"
+3. ATURAN TEKNIS TYPESCRIPT & REMOTION (ANTI-ERROR):
+   - Impor HANYA dari \`react\`, \`remotion\`, dan \`./DynamicMotionVideo\`:
+     \`\`\`tsx
+     import React from "react";
+     import { AbsoluteFill, Easing, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+     import { CinematicBackdrop, SceneItem, useMotionPhysics } from "./DynamicMotionVideo";
+     \`\`\`
+   - JANGAN gunakan modul Node.js, JANGAN gunakan \`<img>\` eksternal, JANGAN gunakan karakter ligatur \`ﷺ\`.
+   - Pastikan semua properti SVG JSX menggunakan camelCase yang valid (\`strokeWidth\`, \`strokeLinecap\`, \`strokeLinejoin\`, \`strokeDasharray\`, \`strokeDashoffset\`, \`fillOpacity\`, \`strokeOpacity\`).
+   - Buat komponen terpisah \`Scene1\`, \`Scene2\`, ... hingga \`Scene${sceneSpecSummary.length}\` agar setiap adegan punya ilustrasi SVG unik yang benar-benar berbeda sesuai \`visualMetaphor\`-nya, lalu bungkus masing-masing di dalam \`<Sequence from={...} durationInFrames={...}>\` di dalam \`export const GeneratedScenes: React.FC<{ scenes: SceneItem[]; theme: string }> = ({ scenes, theme }) => { ... }\` dan \`export default GeneratedScenes;\`.
+   - Gunakan \`startFrame\` dan \`durationInFrames\` persis seperti data di bawah ini!
+
+DATA ADEGAN YANG HARUS DIRENDER:
+${JSON.stringify(sceneSpecSummary, null, 2)}
+
+Kembalikan HANYA kode TypeScript murni tanpa markdown fence \`\`\`tsx atau penjelasan apa pun.
+`;
+
+  for (const model of GEMINI_MODELS) {
+    try {
+      console.log(`[CREATIVE ENGINE] AI sedang merancang ilustrasi vektor & animasi kustom di GeneratedScenes.tsx (${model})...`);
+      const response = await ai.models.generateContent({
+        model,
+        contents: codePrompt,
+        config: {
+          temperature: 0.45
+        }
+      });
+
+      let code = (response.text || "").trim();
+      code = code
+        .replace(/^```(?:tsx|typescript|ts|jsx|javascript)?\s*/i, "")
+        .replace(/\s*```$/i, "")
+        .replace(/\uFDFA/g, "SAW")
+        .trim();
+
+      if (!code.includes("GeneratedScenes") || !code.includes("Sequence")) {
+        console.warn(`[CREATIVE WARN] Output ${model} tidak lengkap, mencoba model berikutnya...`);
+        continue;
+      }
+
+      fs.writeFileSync(GENERATED_TSX, code, "utf8");
+
+      // Validasi TypeScript sebelum dipakai Remotion
+      try {
+        execSync("npx tsc --noEmit", { stdio: "pipe" });
+        console.log("[CREATIVE OK] GeneratedScenes.tsx lolos uji TypeScript 100%!");
+        return true;
+      } catch (tscErr) {
+        console.warn(
+          "[CREATIVE FALLBACK] Kode generatif memiliki error TypeScript, mencoba regenerasi/fallback aman:",
+          tscErr.stdout?.toString().slice(0, 400) || tscErr.message
+        );
+      }
+    } catch (err) {
+      console.warn(`[CREATIVE WARN] Gagal memanggil ${model}:`, err.message);
+    }
+  }
+
+  // Kembalikan file stub aman jika gagal lolos tsc
+  const safeStub = `import React from "react";
+import { AbsoluteFill } from "remotion";
+import type { SceneItem } from "./DynamicMotionVideo";
+
+export const GeneratedScenes: React.FC<{ scenes: SceneItem[]; theme: string }> = () => {
+  return <AbsoluteFill style={{ backgroundColor: "#061410" }} />;
+};
+
+export default GeneratedScenes;
+`;
+  fs.writeFileSync(GENERATED_TSX, safeStub, "utf8");
+  return false;
 }
 
 async function main() {
-  console.log("=== ORION SMART MODE GENERATOR V4 (ANIMATED SVG + PROPORTIONAL SYNC) START ===");
+  console.log("=== ORION CREATIVE MOTION ENGINE V5 START ===");
   ensureDir(SRC_DIR);
 
   const rawIde = (process.env.IDE_KONTEN || process.env.NARRATION_TEXT || "").trim();
@@ -377,7 +460,6 @@ async function main() {
   const totalFrames = Math.max(FPS * 3, Math.ceil(durationSec * FPS));
   const rawScenes = generated.scenes;
 
-  // Hitung total frame estimasi pada directJson agar bisa diskalakan secara proporsional
   const rawTotalFrames = directJson
     ? rawScenes.reduce((acc, s) => acc + Math.max(30, Number(s.durationInFrames) || 90), 0)
     : totalFrames;
@@ -397,7 +479,7 @@ async function main() {
         ? Math.max(30, totalFrames - cursorFrame)
         : Math.max(30, scaled);
     } else {
-      const rawDurationSec = Math.max(1.8, (Number(s.endSec) || 0) - (Number(s.startSec) || 0));
+      const rawDurationSec = Math.max(2.0, (Number(s.endSec) || 0) - (Number(s.startSec) || 0));
       durationInFrames = isLast
         ? Math.max(30, totalFrames - cursorFrame)
         : Math.max(45, Math.round(rawDurationSec * FPS));
@@ -414,12 +496,6 @@ async function main() {
     const endFrame = isLast ? totalFrames : Math.min(totalFrames, startFrame + durationInFrames);
     cursorFrame = endFrame;
 
-    // Izinkan Pixabay baik di mode general maupun direct-json jika imageQuery diisi
-    let imageUrl = s.imageUrl || "";
-    if (!imageUrl && (category === "general" || category === "direct-json") && s.imageQuery) {
-      imageUrl = (await fetchPixabayImage(s.imageQuery)) || "";
-    }
-
     const sceneWords = words.filter(
       (w) => w.start >= startFrame / FPS - 0.15 && w.start < endFrame / FPS + 0.1
     );
@@ -431,16 +507,19 @@ async function main() {
       startFrame,
       endFrame,
       durationInFrames: Math.max(15, endFrame - startFrame),
-      layoutType: isExcelCategory ? "excel-grid" : s.layoutType || "step-list",
-      visualType: s.visualType || undefined,
+      layoutType: isExcelCategory ? "excel-grid" : s.layoutType || "kinetic-scene",
+      visualMetaphor: cleanText(s.visualMetaphor || s.title || ""),
+      arabicCalligraphy: cleanText(s.arabicCalligraphy || ""),
+      kicker: cleanText(s.kicker || s.stepBadge || ""),
+      headline: cleanText(s.headline || s.title || ""),
+      subKeyword: cleanText(s.subKeyword || ""),
       motionStyle: s.motionStyle || "spring",
-      stepBadge: cleanText(s.stepBadge || ""),
-      title: cleanText(s.title || ""),
+      stepBadge: cleanText(s.stepBadge || s.kicker || ""),
+      title: cleanText(s.title || s.headline || ""),
       subtitle: cleanText(s.subtitle || ""),
       highlightWords: Array.isArray(s.highlightWords) ? s.highlightWords.map((w) => cleanText(w)) : [],
       bullets: Array.isArray(s.bullets) ? s.bullets.map((b) => cleanText(b)) : [],
       codeSnippet: s.codeSnippet || "",
-      imageUrl,
       words: sceneWords,
       excelState: s.excelState || {
         mode: category === "excel-calendar" ? "calendar" : "spreadsheet",
@@ -455,12 +534,18 @@ async function main() {
     });
   }
 
+  const finalTheme =
+    category === "excel-calendar" || category === "excel-spreadsheet"
+      ? "excel-light"
+      : generated.theme || "islamic-emerald";
+
+  const isExcel = finalTheme === "excel-light";
+  const useGeneratedScenes = !isExcel ? await generateCustomScenesTsx(normalizedScenes, finalTheme) : false;
+
   const finalJson = {
     title: cleanText(generated.title || "Video Edukasi Motion Graphic"),
-    theme:
-      category === "excel-calendar" || category === "excel-spreadsheet"
-        ? "excel-light"
-        : generated.theme || "claude-blueprint",
+    theme: finalTheme,
+    useGeneratedScenes,
     fps: FPS,
     width: 1080,
     height: 1920,
@@ -472,7 +557,7 @@ async function main() {
 
   fs.writeFileSync(OUTPUT_JSON, JSON.stringify(finalJson, null, 2), "utf8");
   console.log(
-    `[SUCCESS] src/materi.json berhasil ditulis (${normalizedScenes.length} scenes, mode: ${category}, audio: ${audioFile})`
+    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes, theme: ${finalTheme}, generativeTSX: ${useGeneratedScenes})`
   );
 }
 
