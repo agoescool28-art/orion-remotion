@@ -251,6 +251,9 @@ MODE: TUTORIAL EXCEL DINAMIS
 - activeCell WAJIB baris 2 ke bawah (misal B2, C2, B6), DILARANG baris 1.
 `;
   } else {
+  const prompt = `
+Anda adalah Creative Director Motion Graphic Remotion 9:16 (1080x1920, 30 FPS) bergaya sinematik minimalis seperti Claude.
+Pecah transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi ${sceneCountInstruction} dari detik 0.00 sampai ${durationSec.toFixed(2)}.
     categoryPrompt = `
 MODE: CINEMATIC MULTI-BEAT MOTION GRAPHIC (10 UNIQ CHOREOGRAPHIES — ZERO REPETITION)
 - Pilih theme: "islamic-emerald" (keislaman/fiqih), "claude-blueprint" (teknologi/hukum/sistem), "industrial-carbon" (otomotif/manufaktur), atau "editorial-paper" (sejarah/filsafat).
@@ -268,11 +271,15 @@ MODE: CINEMATIC MULTI-BEAT MOTION GRAPHIC (10 UNIQ CHOREOGRAPHIES — ZERO REPET
 - Batasi "headline" maksimal 2-3 kata singkat agar tidak terpotong di tepi layar.
 `;
   }
+  
+const sceneCountInstruction =
+    category === "excel-calendar" || category === "excel-spreadsheet"
+      ? "8 sampai 12 adegan bertahap mengikuti setiap langkah pengetikan rumus"
+      : "tepat 10 adegan berkesinambungan";
 
-  const prompt = `
+const prompt = `
 Anda adalah Creative Director Motion Graphic Remotion 9:16 (1080x1920, 30 FPS) bergaya sinematik minimalis seperti Claude.
-Pecah transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi tepat 10 adegan berkesinambungan dari detik 0.00 sampai ${durationSec.toFixed(2)}.
-
+Pecah transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi ${sceneCountInstruction} dari detik 0.00 sampai ${durationSec.toFixed(2)}.
 TRANSKRIP NARASI:
 """
 ${transcriptText}
