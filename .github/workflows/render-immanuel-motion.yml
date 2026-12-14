@@ -56,7 +56,19 @@ jobs:
         run: |
           mkdir -p out
           cp src/materi.json src/input-props.json
-          npx remotion render DynamicMotionVideo out/video_1.mp4 --props=./src/materi.json --codec h264
+          npx remotion render DynamicMotionVideo out/video_1.mp4 --props=./src/materi.json --codec h264 --crf 24
+
+      - name: Kompres Video Jika Melebihi 45 MB (Limit Telegram 50 MB)
+        run: |
+          FILE="out/video_1.mp4"
+          SIZE_MB=$(du -m "$FILE" | cut -f1)
+          echo "Ukuran awal video: ${SIZE_MB} MB"
+          if [ "$SIZE_MB" -ge 45 ]; then
+            echo "Mengompresi video agar lolos limit 50 MB Telegram..."
+            ffmpeg -y -i "$FILE" -c:v libx264 -crf 27 -preset faster -pix_fmt yuv420p -c:a aac -b:a 128k out/video_compressed.mp4
+            mv out/video_compressed.mp4 "$FILE"
+            echo "Ukuran setelah kompresi: $(du -m "$FILE" | cut -f1) MB"
+          fi
 
       - name: Send Video to Telegram
         if: success()
@@ -66,7 +78,7 @@ jobs:
           AUDIO_FILE: ${{ github.event.inputs.audio_file }}
         run: |
           if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ] && [ -f "out/video_1.mp4" ]; then
-            curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendVideo" \
+            curl -f -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendVideo" \
               -F chat_id="${TELEGRAM_CHAT_ID}" \
               -F video=@"out/video_1.mp4" \
               -F caption="Render Selesai: ${AUDIO_FILE:-Auto TTS}"
