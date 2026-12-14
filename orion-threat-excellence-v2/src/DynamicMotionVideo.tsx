@@ -238,8 +238,17 @@ const KineticHeadline: React.FC<{
   const { fps } = useVideoConfig();
   const phys = useMotionPhysics(frame, fps, delay);
 
-  const cleanTop = sanitizeGlyphs(topText);
+  let cleanTop = sanitizeGlyphs(topText);
   const cleanAccent = sanitizeGlyphs(accentText);
+
+  if (cleanTop && cleanAccent) {
+    const escaped = cleanAccent.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const stripped = cleanTop.replace(new RegExp(`\\b${escaped}\\b`, "gi"), "").replace(/\s+/g, " ").trim();
+    if (stripped.length >= 3) {
+      cleanTop = stripped;
+    }
+  }
+
   const charCount = Math.max(
     1,
     Math.floor(
@@ -285,7 +294,6 @@ const KineticHeadline: React.FC<{
     </div>
   );
 };
-
 // ============================================================================
 // 10 MULTI-BEAT CHOREOGRAPHED CINEMATIC SCENES (FINAL POLISH)
 // ============================================================================
@@ -717,15 +725,11 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
     );
   }
 
-  // 7. QUOTE HIGHLIGHT (WORD-BY-WORD REVEAL + PENUTUP "BUKAN PERKARA RINGAN")
-  if (kind === "quote-highlight") {
-    const quote = sanitizeGlyphs(scene.quoteText || scene.subtitle || "");
-    const phrase = sanitizeGlyphs(scene.highlightPhrase || "");
-    const quoteWords = quote.split(/\s+/).filter(Boolean);
-    const visibleWordCount = Math.max(
-      1,
-      Math.floor(interpolate(progress, [0.1, 0.58], [1, quoteWords.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }))
-    );
+  // Pada bagian 7. QUOTE HIGHLIGHT:
+  const visibleWordCount = Math.max(
+    1,
+    Math.floor(interpolate(progress, [0.06, 0.48], [1, quoteWords.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }))
+  );
     const visibleQuote = quoteWords.slice(0, visibleWordCount).join(" ");
     const showOutroBanner = progress > 0.72;
     const parts = phrase && visibleQuote.includes(phrase) ? visibleQuote.split(phrase) : [visibleQuote];
@@ -783,14 +787,11 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
     );
   }
 
-  // 8. SPLIT CONSEQUENCE (STAGED REVEAL + TABEL HUKUM)
-  if (kind === "split-consequence") {
-    const showSummaryTable = progress > 0.58;
-    const item1 = bullets[0] || "Mengingkari Kewajiban | MURTAD";
-    const item2 = bullets[1] || "Meninggalkan Karena Malas | Dosa Besar";
-    const [cond1, law1] = item1.includes("|") ? item1.split("|").map((s) => s.trim()) : [item1, "MURTAD"];
-    const [cond2, law2] = item2.includes("|") ? item2.split("|").map((s) => s.trim()) : [item2, "Dosa Besar"];
-
+  // Pada bagian 8. SPLIT CONSEQUENCE:
+  const [rawCond1, law1] = item1.includes("|") ? item1.split("|").map((s) => s.trim()) : [item1, "MURTAD"];
+  const [rawCond2, law2] = item2.includes("|") ? item2.split("|").map((s) => s.trim()) : [item2, "Dosa Besar"];
+  const cond1 = rawCond1.split(":")[0].trim();
+  const cond2 = rawCond2.split(":")[0].trim();
     const card1Op = interpolate(progress, [0.06, 0.14], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
     const slashOp = interpolate(progress, [0.2, 0.28], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
     const card2Op = interpolate(progress, [0.32, 0.4], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
