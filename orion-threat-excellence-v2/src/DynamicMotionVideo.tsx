@@ -725,11 +725,22 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
     );
   }
 
-  // Pada bagian 7. QUOTE HIGHLIGHT:
-  const visibleWordCount = Math.max(
-    1,
-    Math.floor(interpolate(progress, [0.06, 0.48], [1, quoteWords.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }))
-  );
+  // 7. QUOTE HIGHLIGHT
+  if (kind === "quote-highlight") {
+    const rawQuote = sanitizeGlyphs(
+      scene.quoteText || subKeyword || "Perbedaan antara seseorang dengan kekufuran adalah meninggalkan salat."
+    );
+    const quoteWords = rawQuote.split(/\s+/).filter(Boolean);
+    const phrase = sanitizeGlyphs(scene.highlightPhrase || "");
+    const visibleWordCount = Math.max(
+      1,
+      Math.floor(
+        interpolate(progress, [0.06, 0.48], [1, quoteWords.length], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp"
+        })
+      )
+    );
     const visibleQuote = quoteWords.slice(0, visibleWordCount).join(" ");
     const showOutroBanner = progress > 0.72;
     const parts = phrase && visibleQuote.includes(phrase) ? visibleQuote.split(phrase) : [visibleQuote];
@@ -787,11 +798,15 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
     );
   }
 
-  // Pada bagian 8. SPLIT CONSEQUENCE:
-  const [rawCond1, law1] = item1.includes("|") ? item1.split("|").map((s) => s.trim()) : [item1, "MURTAD"];
-  const [rawCond2, law2] = item2.includes("|") ? item2.split("|").map((s) => s.trim()) : [item2, "Dosa Besar"];
-  const cond1 = rawCond1.split(":")[0].trim();
-  const cond2 = rawCond2.split(":")[0].trim();
+  // 8. SPLIT CONSEQUENCE
+  if (kind === "split-consequence") {
+    const item1 = bullets[0] || "Mengingkari Kewajiban | MURTAD";
+    const item2 = bullets[1] || "Malas atau Lalai | Dosa Besar";
+    const [rawCond1, law1] = item1.includes("|") ? item1.split("|").map((s) => s.trim()) : [item1, "MURTAD"];
+    const [rawCond2, law2] = item2.includes("|") ? item2.split("|").map((s) => s.trim()) : [item2, "Dosa Besar"];
+    const cond1 = rawCond1.split(":")[0].trim();
+    const cond2 = rawCond2.split(":")[0].trim();
+    const showSummaryTable = progress > 0.54;
     const card1Op = interpolate(progress, [0.06, 0.14], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
     const slashOp = interpolate(progress, [0.2, 0.28], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
     const card2Op = interpolate(progress, [0.32, 0.4], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
@@ -861,7 +876,6 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
       </AbsoluteFill>
     );
   }
-
   // 9. TAUBAT & QADHA STEPS (KOMPAS ARAH KEMBALI + CHECKLIST BERCAHAYA)
   if (kind === "taubat-steps") {
     const items =
