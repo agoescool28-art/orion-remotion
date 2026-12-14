@@ -387,16 +387,16 @@ const PillarScene: React.FC = () => {
 
         <div style={{ position: "absolute", left: 90, right: 90, bottom: 192, height: 20, background: "linear-gradient(90deg,transparent,rgba(216,182,106,.55),transparent)", filter: "blur(12px)", opacity: beamOpacity }} />
 
-        <MotionStagger index={0} step={1} distance={34}>
-          <div style={{ position: "absolute", left: 138, right: 138, bottom: 192, height: 74, background: "linear-gradient(180deg,#276052 0%,#0B4B40 55%,#062C27 100%)", border: "2px solid rgba(232,204,139,.9)", boxShadow: "0 24px 55px rgba(0,0,0,.45), inset 0 2px 12px rgba(255,255,255,.12)", transform: "perspective(500px) rotateX(18deg)", opacity: baseIn }} />
-        </MotionStagger>
+        <div style={{ position: "absolute", inset: 0, opacity: baseIn, transform: `translateY(${(1 - baseIn) * 34}px)` }}>
+          <div style={{ position: "absolute", left: 138, right: 138, bottom: 192, height: 74, background: "linear-gradient(180deg,#276052 0%,#0B4B40 55%,#062C27 100%)", border: "2px solid rgba(232,204,139,.9)", boxShadow: "0 24px 55px rgba(0,0,0,.45), inset 0 2px 12px rgba(255,255,255,.12)", transform: "perspective(500px) rotateX(18deg)" }} />
+        </div>
 
-        <MotionStagger index={1} step={1} distance={46}>
-          <div style={{ position: "absolute", left: 272, bottom: 258, width: 176, height: 292, opacity: shaftIn, transform: `translateY(${(1 - shaftIn) * 92}px) skewY(-1deg)`, background: "linear-gradient(90deg,#6E5937 0%,#B99A5A 14%,#F0D58E 42%,#D5B66F 66%,#80683E 100%)", border: "2px solid #F0D99E", boxShadow: "0 0 48px rgba(216,182,106,.22), inset 10px 0 18px rgba(255,255,255,.18), inset -12px 0 22px rgba(0,0,0,.22)" }}>
+        <div style={{ position: "absolute", inset: 0, opacity: shaftIn, transform: `translateY(${(1 - shaftIn) * 92}px)` }}>
+          <div style={{ position: "absolute", left: 272, bottom: 258, width: 176, height: 292, transform: "skewY(-1deg)", background: "linear-gradient(90deg,#6E5937 0%,#B99A5A 14%,#F0D58E 42%,#D5B66F 66%,#80683E 100%)", border: "2px solid #F0D99E", boxShadow: "0 0 48px rgba(216,182,106,.22), inset 10px 0 18px rgba(255,255,255,.18), inset -12px 0 22px rgba(0,0,0,.22)" }}>
             <div style={{ position: "absolute", inset: "0 18% 0 18%", borderLeft: "1px solid rgba(255,255,255,.28)", borderRight: "1px solid rgba(0,0,0,.18)" }} />
             <div style={{ position: "absolute", top: 0, bottom: 0, left: `${lightSweep * 50 + 50}%`, width: 30, transform: "skewX(-18deg)", background: "linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent)", filter: "blur(5px)" }} />
           </div>
-        </MotionStagger>
+        </div>
 
         <MotionFollowThrough delay={100} distance={10}>
           <div style={{ position: "absolute", left: 238, bottom: 532, width: 244, height: 46, background: "linear-gradient(180deg,#F3D995,#C9A85F 72%,#8B7041)", border: "2px solid #F5E1AC", boxShadow: "0 12px 32px rgba(0,0,0,.35)", opacity: capitalIn, transform: `translateY(${(1 - capitalIn) * -48}px) skewY(-3deg)` }} />
