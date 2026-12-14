@@ -132,16 +132,16 @@ export function useMotionPhysics(frame: number, fps: number, delay = 0) {
 }
 
 // ============================================================================
-// STUDIO SOUND EFFECTS TRIGGER (WHOOSH & POP)
+// STUDIO SOUND EFFECTS TRIGGER (WHOOSH & POP — AUDIBLE STUDIO LEVEL)
 // ============================================================================
 const CardSfx: React.FC<{
   type: "whoosh" | "pop";
   delayFrames?: number;
   volume?: number;
-}> = ({ type, delayFrames = 0, volume = 0.24 }) => {
+}> = ({ type, delayFrames = 0, volume = 0.68 }) => {
   const src = type === "whoosh" ? staticFile("sfx/whoosh.wav") : staticFile("sfx/pop.wav");
   return (
-    <Sequence from={Math.max(0, Math.round(delayFrames))} durationInFrames={24}>
+    <Sequence from={Math.max(0, Math.round(delayFrames))} durationInFrames={30}>
       <Audio src={src} volume={volume} />
     </Sequence>
   );
@@ -390,7 +390,6 @@ const LiveCaptionFooter: React.FC<{
 }> = ({ words = [], fallbackSubtitle = "", palette, sceneStartFrame = 0 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  // Menggunakan waktu global video (frame lokal + startFrame adegan) agar sinkron di semua adegan
   const currentTime = (frame + sceneStartFrame) / fps;
 
   if (!words.length && !fallbackSubtitle) return null;
@@ -484,7 +483,7 @@ const LiveCaptionFooter: React.FC<{
 };
 
 // ============================================================================
-// SMART STUDIO CHOREOGRAPHY STAGE (100% CONTENT-DRIVEN + SFX + SYNCED CAPTIONS)
+// SMART STUDIO CHOREOGRAPHY STAGE (100% CONTENT-DRIVEN + AUDIBLE SFX + SYNC)
 // ============================================================================
 const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene, theme }) => {
   const frame = useCurrentFrame();
@@ -523,7 +522,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={true} showSpotlight={true} />
-        <CardSfx type="whoosh" delayFrames={2} volume={0.28} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.75} />
 
         {kicker ? (
           <div
@@ -616,7 +615,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
               const tagPhys = useMotionPhysics(frame, fps, tagDelay);
               return (
                 <React.Fragment key={idx}>
-                  <CardSfx type="pop" delayFrames={tagDelay} volume={0.18} />
+                  <CardSfx type="pop" delayFrames={tagDelay} volume={0.62} />
                   <div
                     style={{
                       backgroundColor: palette.cardBg,
@@ -657,7 +656,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} />
-        <CardSfx type="whoosh" delayFrames={2} volume={0.25} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.7} />
 
         <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
           <KineticHeadline
@@ -701,7 +700,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
               const cardPhys = useMotionPhysics(frame, fps, cardDelay);
               return (
                 <React.Fragment key={idx}>
-                  <CardSfx type="pop" delayFrames={cardDelay} volume={0.2} />
+                  <CardSfx type="pop" delayFrames={cardDelay} volume={0.65} />
                   <div
                     style={{
                       backgroundColor: palette.cardBg,
@@ -740,7 +739,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} />
-        <CardSfx type="whoosh" delayFrames={2} volume={0.25} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.7} />
 
         <div style={{ position: "absolute", top: 200, width: "100%", padding: "0 56px" }}>
           <KineticHeadline
@@ -773,7 +772,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                 const nodePhys = useMotionPhysics(frame, fps, nodeDelay);
                 return (
                   <React.Fragment key={idx}>
-                    <CardSfx type="pop" delayFrames={nodeDelay} volume={0.2} />
+                    <CardSfx type="pop" delayFrames={nodeDelay} volume={0.65} />
                     <div
                       style={{
                         position: "relative",
@@ -837,7 +836,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={true} />
-        <CardSfx type="whoosh" delayFrames={2} volume={0.25} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.7} />
 
         <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
           {kicker ? (
@@ -860,7 +859,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
               const pPhys = useMotionPhysics(frame, fps, pDelay);
               return (
                 <React.Fragment key={idx}>
-                  <CardSfx type="pop" delayFrames={pDelay} volume={0.2} />
+                  <CardSfx type="pop" delayFrames={pDelay} volume={0.65} />
                   <div
                     style={{
                       display: "flex",
@@ -944,7 +943,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} showSpotlight={true} />
-        <CardSfx type="whoosh" delayFrames={2} volume={0.28} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.75} />
 
         <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
           <KineticHeadline
@@ -1038,7 +1037,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={true} showSpotlight={true} />
-        <CardSfx type="whoosh" delayFrames={2} volume={0.28} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.75} />
 
         <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
           <KineticHeadline
@@ -1076,7 +1075,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                 const bPhys = useMotionPhysics(frame, fps, bDelay);
                 return (
                   <React.Fragment key={idx}>
-                    <CardSfx type="pop" delayFrames={bDelay} volume={0.18} />
+                    <CardSfx type="pop" delayFrames={bDelay} volume={0.62} />
                     <div
                       style={{
                         backgroundColor: palette.accentSoft,
@@ -1116,7 +1115,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} />
-        <CardSfx type="whoosh" delayFrames={2} volume={0.25} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.7} />
 
         <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 52px", textAlign: "center" }}>
           <KineticHeadline
@@ -1164,7 +1163,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
 
               return (
                 <React.Fragment key={idx}>
-                  <CardSfx type="pop" delayFrames={rDelay} volume={0.18} />
+                  <CardSfx type="pop" delayFrames={rDelay} volume={0.62} />
                   <div
                     style={{
                       display: "grid",
@@ -1207,7 +1206,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={true} />
-        <CardSfx type="whoosh" delayFrames={2} volume={0.25} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.7} />
 
         <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 58px", textAlign: "center" }}>
           <KineticHeadline
@@ -1224,7 +1223,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
               const sPhys = useMotionPhysics(frame, fps, sDelay);
               return (
                 <React.Fragment key={idx}>
-                  <CardSfx type="pop" delayFrames={sDelay} volume={0.2} />
+                  <CardSfx type="pop" delayFrames={sDelay} volume={0.65} />
                   <div
                     style={{
                       width: "100%",
@@ -1269,7 +1268,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} />
-        <CardSfx type="whoosh" delayFrames={2} volume={0.25} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.7} />
 
         <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
           {kicker ? (
@@ -1290,11 +1289,10 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
             {items.map((txt, idx) => {
               const itemDelay = 10 + idx * 10;
               const itemPhys = useMotionPhysics(frame, fps, itemDelay);
-              // Menghapus awalan nomor ganda jika AI menyertakan "1. " atau "2) "
               const cleanItemText = txt.replace(/^\d+[\.\)\-]\s*/, "");
               return (
                 <React.Fragment key={idx}>
-                  <CardSfx type="pop" delayFrames={itemDelay} volume={0.2} />
+                  <CardSfx type="pop" delayFrames={itemDelay} volume={0.65} />
                   <div
                     style={{
                       display: "flex",
@@ -1349,7 +1347,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
   return (
     <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
       <CinematicBackdrop palette={palette} showGeometry={true} showSpotlight={true} horizonGlow={progress} />
-      <CardSfx type="whoosh" delayFrames={2} volume={0.28} />
+      <CardSfx type="whoosh" delayFrames={1} volume={0.75} />
 
       <div
         style={{
