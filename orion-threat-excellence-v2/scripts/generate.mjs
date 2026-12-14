@@ -252,25 +252,26 @@ MODE: TUTORIAL EXCEL DINAMIS
 `;
   } else {
     categoryPrompt = `
-MODE: CINEMATIC MULTI-BEAT MOTION GRAPHIC (ALA CLAUDE — ZERO CARD CLUTTER)
+MODE: CINEMATIC MULTI-BEAT MOTION GRAPHIC (10 UNIQ CHOREOGRAPHIES — ZERO REPETITION)
 - Pilih theme: "islamic-emerald" (keislaman/fiqih), "claude-blueprint" (teknologi/hukum/sistem), "industrial-carbon" (otomotif/manufaktur), atau "editorial-paper" (sejarah/filsafat).
-- WAJIB memvariasikan "choreography" di setiap adegan secara naratif dari daftar 9 koreografi multi-beat berikut (JANGAN mengulang koreografi yang sama berturut-turut!):
-  1. "hero-prayer-mat" -> Adegan pembuka: sajadah bercahaya di bawah sorot lampu -> muncul 5 lingkaran cahaya -> siluet masjid.
-  2. "pose-sequence" -> Gerakan salat (berdiri -> ruku -> sujud -> duduk) + kaligrafi Arab raksasa.
-  3. "flow-diagram" -> Diagram alur vertikal bertahap (misal TAKBIRATUL IHRAM -> RANGKAIAN UCAPAN & PERBUATAN -> SALAM).
-  4. "arc-ascension" -> Komet cahaya melesat melengkung ke langit malam (untuk Isra Mikraj / pencapaian tinggi).
-  5. "five-times-dial" -> Jam lingkaran 5 fase waktu (Malam, Fajar, Siang, Sore, Senja) + kotak kutipan ayat/dalil.
-  6. "isometric-pillars" -> Balok 3D isometrik merakit tiang pilar utama (Rukun Islam / Pilar Sistem).
-  7. "quote-highlight" -> Kutipan hadis/peringatan dengan sorotan warna merah/emas pada frasa inti.
-  8. "split-consequence" -> Perbandingan 2 kartu keadaan atas-bawah yang lalu bertransformasi menjadi tabel hukum 2 kolom.
-  9. "mosque-dawn-walk" -> Adegan penutup sinematik: figur berjalan menyusuri masjid saat langit fajar menyingsing.
-- Isi "headline" (2-3 kata besar putih), "headlineAccent" (1-2 kata besar warna emas/aksen), "arabicCalligraphy" (teks Arab berharakat jika relevan), "quoteText" & "highlightPhrase" (untuk kutipan ayat/hadis), "sourceLabel" (misal "QS. AN-NISA: 103" atau "HR. MUSLIM"), dan "bullets" (maksimal 3 item singkat).
+- WAJIB menggunakan 10 koreografi yang SEMUANYA BERBEDA (1 adegan = 1 koreografi unik, DILARANG mengulang koreografi yang sama dua kali dalam satu video):
+  1. "hero-prayer-mat" -> Adegan 1 pembuka: sajadah bercahaya -> 5 lingkaran cahaya -> siluet masjid.
+  2. "flow-diagram" -> Diagram alur vertikal bertahap (TAKBIRATUL IHRAM -> RANGKAIAN UCAPAN & PERBUATAN -> SALAM).
+  3. "arc-ascension" -> Komet cahaya melesat melengkung ke langit malam (Isra Mikraj / pencapaian tinggi).
+  4. "five-times-dial" -> Jam lingkaran 5 fase waktu (Malam, Fajar, Siang, Sore, Senja) + kotak kutipan ayat/dalil.
+  5. "isometric-pillars" -> Balok 3D isometrik merakit tiang pilar utama (Rukun Islam / Tiang Agama).
+  6. "pose-sequence" -> Gerakan salat (berdiri -> ruku -> sujud -> duduk) + kaligrafi Arab raksasa.
+  7. "quote-highlight" -> Kutipan hadis/peringatan dengan sorotan warna merah pada frasa inti ("meninggalkan salat").
+  8. "split-consequence" -> Perbandingan 2 kartu keadaan atas-bawah yang bertransformasi menjadi tabel hukum 2 kolom.
+  9. "taubat-steps" -> Kompas arah kembali + 3 langkah bernomor untuk taubat nasuha & qadha salat.
+  10. "mosque-dawn-walk" -> Adegan 10 penutup: figur berjalan ke masjid saat fajar + 5 lingkaran cahaya + end-card kaligrafi kitab.
+- Batasi "headline" maksimal 2-3 kata singkat agar tidak terpotong di tepi layar.
 `;
   }
 
   const prompt = `
 Anda adalah Creative Director Motion Graphic Remotion 9:16 (1080x1920, 30 FPS) bergaya sinematik minimalis seperti Claude.
-Pecah transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi 9 sampai 12 adegan berkesinambungan dari detik 0.00 sampai ${durationSec.toFixed(2)} (setiap adegan berdurasi ideal 14–22 detik agar koreografi multi-beat di dalamnya tampil utuh dan tidak terburu-buru).
+Pecah transkrip narasi berdurasi ${durationSec.toFixed(2)} detik berikut menjadi tepat 10 adegan berkesinambungan dari detik 0.00 sampai ${durationSec.toFixed(2)}.
 
 TRANSKRIP NARASI:
 """
@@ -312,13 +313,13 @@ ATURAN WAJIB:
   let lastErr = null;
   for (const model of GEMINI_MODELS) {
     try {
-      console.log(`[GEMINI] Merancang koreografi sinematik (${category}) dengan ${model}...`);
+      console.log(`[GEMINI] Merancang 10 koreografi unik (${category}) dengan ${model}...`);
       const response = await ai.models.generateContent({
         model,
         contents: prompt,
         config: {
           responseMimeType: "application/json",
-          temperature: 0.35
+          temperature: 0.3
         }
       });
       const parsed = JSON.parse(response.text || "");
@@ -334,7 +335,7 @@ ATURAN WAJIB:
 }
 
 async function main() {
-  console.log("=== ORION CINEMATIC CHOREOGRAPHY ENGINE V6 START ===");
+  console.log("=== ORION CINEMATIC CHOREOGRAPHY ENGINE V7 (FINAL POLISH) START ===");
   ensureDir(SRC_DIR);
 
   const rawIde = (process.env.IDE_KONTEN || process.env.NARRATION_TEXT || "").trim();
@@ -356,18 +357,20 @@ async function main() {
     : totalFrames;
   const scaleRatio = rawTotalFrames > 0 ? totalFrames / rawTotalFrames : 1;
 
-  const choreographies = [
+  const uniqueChoreographies = [
     "hero-prayer-mat",
-    "pose-sequence",
     "flow-diagram",
     "arc-ascension",
     "five-times-dial",
     "isometric-pillars",
+    "pose-sequence",
     "quote-highlight",
     "split-consequence",
+    "taubat-steps",
     "mosque-dawn-walk"
   ];
 
+  const usedSet = new Set();
   const normalizedScenes = [];
   let cursorFrame = 0;
 
@@ -404,9 +407,19 @@ async function main() {
     );
 
     const isExcelCategory = category === "excel-calendar" || category === "excel-spreadsheet";
-    const assignedChoreography = isLast
-      ? "mosque-dawn-walk"
-      : s.choreography || choreographies[i % choreographies.length];
+
+    let assignedChoreography = "mosque-dawn-walk";
+    if (!isLast) {
+      const requested = s.choreography;
+      if (requested && uniqueChoreographies.includes(requested) && !usedSet.has(requested) && requested !== "mosque-dawn-walk") {
+        assignedChoreography = requested;
+      } else {
+        assignedChoreography =
+          uniqueChoreographies.find((c) => !usedSet.has(c) && c !== "mosque-dawn-walk") ||
+          uniqueChoreographies[i % (uniqueChoreographies.length - 1)];
+      }
+    }
+    usedSet.add(assignedChoreography);
 
     normalizedScenes.push({
       id: i + 1,
@@ -464,7 +477,7 @@ async function main() {
 
   fs.writeFileSync(OUTPUT_JSON, JSON.stringify(finalJson, null, 2), "utf8");
   console.log(
-    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes koreografi sinematik, theme: ${finalTheme})`
+    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes unik tanpa pengulangan, theme: ${finalTheme})`
   );
 }
 
