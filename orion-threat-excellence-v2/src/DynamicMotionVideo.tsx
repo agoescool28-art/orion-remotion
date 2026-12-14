@@ -49,6 +49,15 @@ export interface SceneItem {
   endFrame: number;
   durationInFrames: number;
   layoutType: string;
+  visualType?:
+    | "mosque"
+    | "isra-miraj"
+    | "quran-book"
+    | "time-clock"
+    | "pillars"
+    | "balance"
+    | "shield"
+    | "gear-system";
   motionStyle?:
     | "spring"
     | "easing"
@@ -81,6 +90,13 @@ export interface DynamicMotionVideoProps {
   scenes?: SceneItem[];
 }
 
+// Sanitizer agar karakter ligatur Arab (ﷺ) tidak menjadi kotak kosong di font Linux
+function sanitizeGlyphs(text = ""): string {
+  return String(text)
+    .replace(/\uFDFA/g, "SAW")
+    .replace(/\uFDFB/g, "Jalla Jalaluhu");
+}
+
 // ============================================================================
 // 8-PRINCIPLE MOTION GRAPHIC PHYSICS HELPERS
 // ============================================================================
@@ -101,7 +117,7 @@ function useMotionPhysics(frame: number, fps: number, delay = 0) {
     config: { damping: 11, stiffness: 175, mass: 0.85 }
   });
 
-  // 3. Squash & Stretch (Memanjang saat meluncur, memipih saat mendarat)
+  // 3. Squash & Stretch
   const squashStretchY = interpolate(
     localFrame,
     [0, 7, 12, 18],
@@ -115,21 +131,21 @@ function useMotionPhysics(frame: number, fps: number, delay = 0) {
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
-  // 4. Follow-through (Bagian sekunder menyusul berhenti 6 frame lebih lambat)
+  // 4. Follow-through
   const followThrough = spring({
     frame: Math.max(0, localFrame - 6),
     fps,
     config: { damping: 9, stiffness: 140, mass: 1 }
   });
 
-  // 6. Floating (Mengambang naik-turun perlahan agar layar hidup)
-  const floatY = Math.sin((frame + delay * 3) / 16) * 5;
-  const floatRotate = Math.sin((frame + delay * 2) / 24) * 0.6;
+  // 6. Floating
+  const floatY = Math.sin((frame + delay * 3) / 16) * 6;
+  const floatRotate = Math.sin((frame + delay * 2) / 24) * 1.2;
 
-  // 7. Sprite (Pergantian cepat ikon/frame klasik setiap 8 frame)
+  // 7. Sprite
   const spriteIndex = Math.floor(frame / 8) % 4;
 
-  // 8. Motion Trail (Jejak bayangan saat objek bergerak cepat di awal masuk)
+  // 8. Motion Trail
   const trailOpacity = interpolate(localFrame, [0, 4, 14], [0, 0.32, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp"
@@ -154,6 +170,224 @@ function useMotionPhysics(frame: number, fps: number, delay = 0) {
     trailOffset
   };
 }
+
+// ============================================================================
+// ANIMATED SVG VISUAL STAGE (ILUSTRASI MOTION GRAPHIC BERANIMASI PER ADEGAN)
+// ============================================================================
+const AnimatedSceneVisual: React.FC<{
+  scene: SceneItem;
+  accent: string;
+  fg: string;
+}> = ({ scene, accent, fg }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const phys = useMotionPhysics(frame, fps, 2);
+
+  const pulse = 1 + Math.sin(frame / 14) * 0.04;
+  const orbitDeg = (frame * 1.1) % 360;
+  const dashOffset = interpolate(frame, [0, 45], [260, 0], {
+    extrapolateRight: "clamp"
+  });
+
+  // Deteksi jenis ilustrasi otomatis dari visualType atau kata kunci judul
+  const rawText = `${scene.visualType || ""} ${scene.title || ""} ${scene.stepBadge || ""}`.toLowerCase();
+  const kind =
+    scene.visualType ||
+    (/isra|mikraj|malam|langit/.test(rawText)
+      ? "isra-miraj"
+      : /quran|an-nisa|hadis|muslim|kitab|syariat|definisi/.test(rawText)
+      ? "quran-book"
+      : /waktu|qadha|jaga/.test(rawText)
+      ? "time-clock"
+      : /rukun|tiang|kedudukan/.test(rawText)
+      ? "pillars"
+      : /mazhab|keadaan|banding|perbedaan/.test(rawText)
+      ? "balance"
+      : /peringatan|keras|sakit|keringanan/.test(rawText)
+      ? "shield"
+      : "mosque");
+
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: 230,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        marginBottom: 18,
+        position: "relative",
+        opacity: phys.easeProgress,
+        transform: `translateY(${phys.floatY}px) scaleX(${phys.squashStretchX}) scaleY(${phys.squashStretchY})`
+      }}
+    >
+      {/* Aura Lingkaran Bercahaya di Belakang Ilustrasi */}
+      <div
+        style={{
+          position: "absolute",
+          width: 210,
+          height: 210,
+          borderRadius: "50%",
+          background: `radial-gradient(circle, ${accent}33 0%, transparent 70%)`,
+          transform: `scale(${pulse})`
+        }}
+      />
+
+      <svg width="260" height="220" viewBox="0 0 260 220" fill="none">
+        {/* Cincin Orbit Putus-putus Berputar */}
+        <circle
+          cx="130"
+          cy="110"
+          r="92"
+          stroke={accent}
+          strokeWidth="2.5"
+          strokeDasharray="10 10"
+          strokeOpacity="0.45"
+          transform={`rotate(${orbitDeg} 130 110)`}
+        />
+
+        {kind === "isra-miraj" ? (
+          /* Ilustrasi Bulan Sabit, Bintang & Cahaya Naik ke Langit */
+          <g>
+            <path
+              d="M148 46C118 48 96 73 96 104C96 136 122 162 154 162C167 162 179 158 189 150C173 153 156 146 146 132C134 115 137 91 153 78C161 72 170 69 180 69C171 55 160 46 148 46Z"
+              fill={accent}
+              stroke={fg}
+              strokeWidth="3"
+            />
+            {/* Bintang Berkedip */}
+            <polygon
+              points="78,64 82,74 93,74 84,81 87,91 78,85 69,91 72,81 63,74 74,74"
+              fill={fg}
+              transform={`scale(${pulse})`}
+              style={{ transformOrigin: "78px 78px" }}
+            />
+            <circle cx="195" cy="95" r="5" fill={accent} />
+            <circle cx="68" cy="136" r="4" fill={fg} opacity="0.8" />
+            <path
+              d="M130 186V134M116 148L130 132L144 148"
+              stroke={fg}
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDashoffset={dashOffset}
+              strokeDasharray="120"
+            />
+          </g>
+        ) : kind === "quran-book" ? (
+          /* Ilustrasi Kitab Terbuka & Cahaya Ilmu */
+          <g>
+            <path
+              d="M46 74C74 66 106 72 130 88C154 72 186 66 214 74V162C186 154 154 160 130 176C106 160 74 154 46 162V74Z"
+              fill={`${accent}28`}
+              stroke={accent}
+              strokeWidth="4.5"
+              strokeLinejoin="round"
+            />
+            <line x1="130" y1="88" x2="130" y2="176" stroke={fg} strokeWidth="3.5" />
+            <path d="M68 100H112M68 118H110M68 136H104" stroke={fg} strokeWidth="3.5" strokeLinecap="round" />
+            <path d="M148 100H192M148 118H190M148 136H184" stroke={fg} strokeWidth="3.5" strokeLinecap="round" />
+            {/* Sinar Cahaya di Atas Kitab */}
+            <path
+              d="M130 34V54M104 42L114 58M156 42L146 58"
+              stroke={accent}
+              strokeWidth="4"
+              strokeLinecap="round"
+            />
+          </g>
+        ) : kind === "time-clock" ? (
+          /* Ilustrasi Jam Waktu Salat & Panah Penjagaan */
+          <g>
+            <circle cx="130" cy="110" r="62" fill={`${accent}22`} stroke={accent} strokeWidth="5" />
+            <circle cx="130" cy="110" r="6" fill={fg} />
+            {/* Jarum Jam & Menit Berputar */}
+            <line
+              x1="130"
+              y1="110"
+              x2="130"
+              y2="72"
+              stroke={fg}
+              strokeWidth="5"
+              strokeLinecap="round"
+              transform={`rotate(${(frame * 3) % 360} 130 110)`}
+            />
+            <line
+              x1="130"
+              y1="110"
+              x2="160"
+              y2="110"
+              stroke={accent}
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              transform={`rotate(${(frame * 0.6) % 360} 130 110)`}
+            />
+          </g>
+        ) : kind === "pillars" ? (
+          /* Ilustrasi 3 Pilar Utama & Mahkota Tiang Agama */
+          <g>
+            <polygon points="130,36 62,72 198,72" fill={accent} stroke={fg} strokeWidth="3" />
+            <rect x="74" y="78" width="22" height="82" rx="4" fill={fg} opacity="0.92" />
+            <rect x="119" y="78" width="22" height="82" rx="4" fill={accent} />
+            <rect x="164" y="78" width="22" height="82" rx="4" fill={fg} opacity="0.92" />
+            <rect x="56" y="164" width="148" height="14" rx="6" fill={accent} />
+          </g>
+        ) : kind === "balance" ? (
+          /* Ilustrasi Neraca / Dua Sisi Perbandingan */
+          <g transform={`rotate(${phys.floatRotate * 2.5} 130 90)`}>
+            <line x1="130" y1="48" x2="130" y2="174" stroke={fg} strokeWidth="5" strokeLinecap="round" />
+            <line x1="64" y1="80" x2="196" y2="80" stroke={accent} strokeWidth="5" strokeLinecap="round" />
+            <path d="M64 80L48 122H80L64 80Z" fill={`${accent}44`} stroke={accent} strokeWidth="3" />
+            <path d="M196 80L180 122H212L196 80Z" fill={`${fg}33`} stroke={fg} strokeWidth="3" />
+            <rect x="94" y="170" width="72" height="12" rx="6" fill={accent} />
+          </g>
+        ) : kind === "shield" ? (
+          /* Ilustrasi Perisai Keteguhan & Tanda Peringatan */
+          <g>
+            <path
+              d="M130 42L186 64V112C186 148 162 174 130 186C98 174 74 148 74 112V64L130 42Z"
+              fill={`${accent}28`}
+              stroke={accent}
+              strokeWidth="5"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M108 112L123 128L154 94"
+              stroke={fg}
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray="100"
+              strokeDashoffset={dashOffset * 0.4}
+            />
+          </g>
+        ) : (
+          /* Default: Ilustrasi Kubah Masjid & Menara Bercahaya */
+          <g>
+            {/* Kubah Utama */}
+            <path
+              d="M82 126C82 88 130 62 130 62C130 62 178 88 178 126H82Z"
+              fill={`${accent}35`}
+              stroke={accent}
+              strokeWidth="4.5"
+              strokeLinejoin="round"
+            />
+            {/* Bulan Sabit Puncak Kubah */}
+            <circle cx="130" cy="48" r="9" fill={accent} />
+            {/* Badan Masjid & Pintu Mihrab */}
+            <rect x="72" y="126" width="116" height="52" rx="6" fill={`${fg}18`} stroke={fg} strokeWidth="3.5" />
+            <path
+              d="M114 178V148C114 139 146 139 146 148V178"
+              fill={accent}
+            />
+            {/* Menara Kiri & Kanan */}
+            <rect x="52" y="88" width="14" height="90" rx="4" fill={accent} opacity="0.85" />
+            <rect x="194" y="88" width="14" height="90" rx="4" fill={accent} opacity="0.85" />
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+};
 
 const MONTH_CONFIG: Record<
   string,
@@ -208,15 +442,16 @@ const ReferenceSubtitleOverlay: React.FC<{
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // Menggabungkan Spring + Follow-through + Floating + Motion Trail
   const mainPhys = useMotionPhysics(frame, fps, 0);
-  const cardPhys = useMotionPhysics(frame, fps, 5); // Follow-through 5 frame
+  const cardPhys = useMotionPhysics(frame, fps, 5);
+  const cleanSubtitle = sanitizeGlyphs(subtitle);
+  const cleanBadge = sanitizeGlyphs(stepBadge || "");
 
   const renderHighlightedText = (text: string) => {
     if (!highlightWords.length) return <span>{text}</span>;
     const escaped = highlightWords
       .filter(Boolean)
-      .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      .map((w) => sanitizeGlyphs(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
     if (!escaped.length) return <span>{text}</span>;
 
     const regex = new RegExp(`(${escaped.join("|")})`, "gi");
@@ -224,7 +459,7 @@ const ReferenceSubtitleOverlay: React.FC<{
 
     return parts.map((part, idx) => {
       const isMatch = highlightWords.some(
-        (hw) => hw.toLowerCase() === part.toLowerCase()
+        (hw) => sanitizeGlyphs(hw).toLowerCase() === part.toLowerCase()
       );
       if (isMatch) {
         return (
@@ -255,7 +490,7 @@ const ReferenceSubtitleOverlay: React.FC<{
         position: "absolute",
         left: 44,
         right: 44,
-        bottom: 120,
+        bottom: 110,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -268,10 +503,8 @@ const ReferenceSubtitleOverlay: React.FC<{
         opacity: interpolate(mainPhys.easeProgress, [0, 1], [0, 1])
       }}
     >
-      {/* Formula Card dengan Follow-through + Floating + Motion Trail */}
       {formulaCard ? (
         <div style={{ width: "100%", position: "relative", marginBottom: 18 }}>
-          {/* Motion Trail Ghost Layer */}
           {cardPhys.trailOpacity > 0.01 ? (
             <div
               style={{
@@ -299,7 +532,6 @@ const ReferenceSubtitleOverlay: React.FC<{
               }px)`
             }}
           >
-            {/* Follow-through Badge di sudut kiri atas kartu */}
             <div
               style={{
                 position: "absolute",
@@ -315,7 +547,7 @@ const ReferenceSubtitleOverlay: React.FC<{
                 transform: `scaleX(${cardPhys.squashStretchX}) scaleY(${cardPhys.squashStretchY})`
               }}
             >
-              {stepBadge || "RUMUS EXCEL"}
+              {cleanBadge || "RUMUS EXCEL"}
             </div>
             <div
               style={{
@@ -332,8 +564,7 @@ const ReferenceSubtitleOverlay: React.FC<{
         </div>
       ) : null}
 
-      {/* Step Badge dengan Squash & Stretch + Follow-through */}
-      {stepBadge && !formulaCard ? (
+      {cleanBadge && !formulaCard ? (
         <div
           style={{
             backgroundColor: "#FEF08A",
@@ -354,28 +585,27 @@ const ReferenceSubtitleOverlay: React.FC<{
             )}px) scaleX(${cardPhys.squashStretchX}) scaleY(${cardPhys.squashStretchY})`
           }}
         >
-          {stepBadge}
+          {cleanBadge}
         </div>
       ) : null}
 
-      {/* Subtitle Kapsul Hijau Tua */}
-      {subtitle ? (
+      {cleanSubtitle ? (
         <div
           style={{
             backgroundColor: "#0E6B3A",
             color: "#FFFFFF",
-            fontSize: 37,
+            fontSize: 36,
             fontWeight: 800,
-            lineHeight: 1.36,
+            lineHeight: 1.35,
             textAlign: "center",
-            padding: "24px 32px",
+            padding: "22px 30px",
             borderRadius: 28,
             boxShadow: "0 16px 36px rgba(6, 78, 59, 0.35)",
             border: "3px solid #15803D",
             maxWidth: "96%"
           }}
         >
-          {renderHighlightedText(subtitle)}
+          {renderHighlightedText(cleanSubtitle)}
         </div>
       ) : null}
     </div>
@@ -383,7 +613,7 @@ const ReferenceSubtitleOverlay: React.FC<{
 };
 
 // ============================================================================
-// DYNAMIC EXCEL SPREADSHEET ENGINE (DENGAN STAGGER, EASING & ANTI-CLIPPING)
+// DYNAMIC EXCEL SPREADSHEET ENGINE
 // ============================================================================
 const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
   const frame = useCurrentFrame();
@@ -416,7 +646,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
         (!state.headers || state.headers.length === 0)
     );
 
-  // Easing pada pengetikan rumus bertahap
   const rawFormula = state.formulaBar || "";
   const typingProgress = interpolate(
     frame,
@@ -436,7 +665,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
       ? rawFormula.slice(0, typedLen)
       : rawFormula;
 
-  // Sprite cursor kedip klasik
   const cursorSprite = Math.floor(frame / 10) % 2 === 0 ? "▌" : "";
 
   const renderRibbonAndFormulaBar = (nameBoxText: string, fxText: string) => (
@@ -567,9 +795,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
     </>
   );
 
-  // ==========================================================================
-  // RENDER MODE A: DYNAMIC SPREADSHEET DATA (STAGGERED ROWS + ADAPTIVE FONT)
-  // ==========================================================================
   if (!isCalendarMode) {
     const colLetters = ["A", "B", "C", "D", "E"];
     const headers =
@@ -585,7 +810,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
             ["Data 3", "92", "Lulus"]
           ];
 
-    // Lindungi Row 1 agar activeCell tidak menimpa header
     let activeCell = (state.activeCell || "B2").toUpperCase();
     if (/^[A-E]1$/.test(activeCell)) {
       activeCell = activeCell.replace("1", "2");
@@ -594,8 +818,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
     const highlightSet = new Set((state.highlightRange || []).map((c) => c.toUpperCase()));
     const totalGridRows = Math.max(8, rows.length + 2);
     const dynamicGridCols = "56px 1.38fr 1.62fr 1fr 0.95fr 0.85fr";
-
-    // Physics untuk Banner ProTip (Floating + Spring + Motion Trail)
     const bannerPhys = useMotionPhysics(frame, fps, 6);
 
     return (
@@ -608,7 +830,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
       >
         {renderRibbonAndFormulaBar(activeCell, animatedFormula || scene.title || "")}
 
-        {/* Column Header Letters A - E */}
         <div
           style={{
             display: "grid",
@@ -640,14 +861,11 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
           ))}
         </div>
 
-        {/* Dynamic Spreadsheet Rows dengan Stagger Entrance */}
         <div style={{ position: "relative", flex: 1 }}>
           {Array.from({ length: totalGridRows }).map((_, rIdx) => {
             const excelRowNum = rIdx + 1;
             const isHeaderRow = rIdx === 0;
             const dataRow = !isHeaderRow ? rows[rIdx - 1] : null;
-
-            // Stagger delay 2 frame per baris
             const rowPhys = useMotionPhysics(frame, fps, rIdx * 2);
 
             return (
@@ -662,7 +880,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
                   transform: `translateX(${interpolate(rowPhys.easeProgress, [0, 1], [18, 0])}px)`
                 }}
               >
-                {/* Row Number */}
                 <div
                   style={{
                     backgroundColor: "#F3F4F6",
@@ -678,7 +895,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
                   {excelRowNum}
                 </div>
 
-                {/* Cells A..E */}
                 {colLetters.map((colLetter, cIdx) => {
                   const coord = `${colLetter}${excelRowNum}`;
                   const isActive = activeCell === coord || activeCell.includes(coord);
@@ -701,11 +917,9 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
                     cellContent.toLowerCase() === "valid";
                   const isWarnVal = cellContent.toLowerCase() === "remedial";
 
-                  // Sprite badge icon untuk status Lulus/Remedial
                   const statusSprites = ["✓", "★", "✓", "✦"];
                   const warnSprites = ["!", "▲", "!", "◆"];
 
-                  // Adaptive Font Size agar rumus/label panjang tidak terpotong
                   const adaptiveFontSize = isHeaderRow
                     ? 21
                     : cellContent.length > 22
@@ -781,7 +995,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
             );
           })}
 
-          {/* Pro-Tip Banner diposisikan di bawah grid (tidak menutupi baris tabel atas/tengah) */}
           {state.proTipBanner ? (
             <div
               style={{
@@ -812,7 +1025,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
           ) : null}
         </div>
 
-        {/* Bottom Sheet Tab */}
         <div
           style={{
             height: 64,
@@ -850,9 +1062,7 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
     );
   }
 
-  // ==========================================================================
-  // RENDER MODE B: CALENDAR STAGE (KHUSUS TUTORIAL KALENDER OTOMATIS)
-  // ==========================================================================
+  // MODE B: CALENDAR STAGE
   const stage = state.stage || "calendar-dates";
   const availableMonths = ["May", "February", "August", "December", "March"];
   const cycleIndex = Math.floor(frame / 28) % availableMonths.length;
@@ -1369,14 +1579,14 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
 };
 
 // ============================================================================
-// CLAUDE-STYLE ADAPTIVE MOTION EXPLAINER (8-PRINCIPLE PHYSICS ENGINE)
+// CLAUDE-STYLE ADAPTIVE MOTION EXPLAINER (WITH ANIMATED SVG ILLUSTRATIONS)
 // ============================================================================
 const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene, theme }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
   const titlePhys = useMotionPhysics(frame, fps, 0);
-  const badgePhys = useMotionPhysics(frame, fps, 4); // Follow-through badge
+  const badgePhys = useMotionPhysics(frame, fps, 4);
 
   const palette =
     theme === "industrial-carbon"
@@ -1388,7 +1598,9 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
       : { bg: "#FAF8F5", fg: "#1E293B", card: "#FFFFFF", accent: "#D97706", sub: "#64748B" };
 
   const layout = scene.layoutType || "step-list";
-  const bullets = scene.bullets || [];
+  const bullets = (scene.bullets || []).map((b) => sanitizeGlyphs(b));
+  const cleanTitle = sanitizeGlyphs(scene.title || "");
+  const cleanBadge = sanitizeGlyphs(scene.stepBadge || "");
   const spriteIcons = ["◆", "▶", "✦", "●"];
 
   return (
@@ -1396,7 +1608,7 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
       style={{
         backgroundColor: palette.bg,
         color: palette.fg,
-        padding: "92px 54px 360px 54px",
+        padding: "74px 52px 350px 52px",
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
@@ -1416,6 +1628,7 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
         }}
       />
 
+      {/* Foto Latar Pixabay (jika tersedia) */}
       {scene.imageUrl ? (
         <Img
           src={scene.imageUrl}
@@ -1425,8 +1638,8 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
             width: "100%",
             height: "100%",
             objectFit: "cover",
-            opacity: 0.22,
-            transform: `scale(${interpolate(frame, [0, scene.durationInFrames], [1, 1.09], {
+            opacity: 0.25,
+            transform: `scale(${interpolate(frame, [0, scene.durationInFrames], [1, 1.1], {
               easing: Easing.inOut(Easing.ease)
             })})`
           }}
@@ -1434,8 +1647,11 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
       ) : null}
 
       <div style={{ zIndex: 2 }}>
-        {/* Step Badge dengan Squash & Stretch + Follow-through */}
-        {scene.stepBadge ? (
+        {/* Ilustrasi Vektor SVG Animasi Utama */}
+        <AnimatedSceneVisual scene={scene} accent={palette.accent} fg={palette.fg} />
+
+        {/* Step Badge */}
+        {cleanBadge ? (
           <div
             style={{
               display: "inline-flex",
@@ -1443,11 +1659,11 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
               gap: 10,
               backgroundColor: palette.accent,
               color: "#0F172A",
-              fontSize: 24,
+              fontSize: 23,
               fontWeight: 900,
-              padding: "8px 22px",
+              padding: "7px 20px",
               borderRadius: 12,
-              marginBottom: 22,
+              marginBottom: 16,
               letterSpacing: 1,
               transform: `translateY(${interpolate(
                 badgePhys.followThrough,
@@ -1458,7 +1674,7 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
             }}
           >
             <span>{spriteIcons[badgePhys.spriteIndex]}</span>
-            <span>{scene.stepBadge}</span>
+            <span>{cleanBadge}</span>
           </div>
         ) : null}
 
@@ -1469,43 +1685,43 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
               style={{
                 position: "absolute",
                 inset: 0,
-                fontSize: layout === "hero" ? 68 : 56,
+                fontSize: layout === "hero" ? 60 : 50,
                 fontWeight: 900,
-                lineHeight: 1.18,
+                lineHeight: 1.16,
                 color: palette.accent,
                 opacity: titlePhys.trailOpacity,
                 transform: `translateX(${titlePhys.trailOffset}px)`
               }}
             >
-              {scene.title}
+              {cleanTitle}
             </h1>
           ) : null}
 
           <h1
             style={{
-              fontSize: layout === "hero" ? 68 : 56,
+              fontSize: layout === "hero" ? 60 : 50,
               fontWeight: 900,
-              lineHeight: 1.18,
-              marginBottom: 30,
+              lineHeight: 1.16,
+              marginBottom: 24,
               transform: `translateX(${interpolate(titlePhys.easeProgress, [0, 1], [36, 0])}px)`,
               opacity: titlePhys.easeProgress
             }}
           >
-            {scene.title}
+            {cleanTitle}
           </h1>
         </div>
 
-        {/* Code Snippet dengan Floating */}
+        {/* Code Snippet */}
         {scene.codeSnippet ? (
           <div
             style={{
               backgroundColor: "#1E293B",
               color: "#38BDF8",
-              padding: 30,
+              padding: 26,
               borderRadius: 20,
               fontFamily: "Consolas, monospace",
-              fontSize: 30,
-              marginBottom: 28,
+              fontSize: 28,
+              marginBottom: 24,
               border: "2px solid #334155",
               whiteSpace: "pre-wrap",
               transform: `translateY(${titlePhys.floatY * 0.6}px) scale(${interpolate(
@@ -1519,9 +1735,9 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
           </div>
         ) : null}
 
-        {/* LAYOUT: STATS CARDS (Stagger + Squash & Stretch + Floating) */}
+        {/* LAYOUT: STATS CARDS */}
         {layout === "stats" && bullets.length > 0 ? (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 22 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 18 }}>
             {bullets.map((b, i) => {
               const itemPhys = useMotionPhysics(frame, fps, 6 + i * 6);
               const [metric, desc] = b.includes("|") ? b.split("|").map((x) => x.trim()) : [b, ""];
@@ -1530,8 +1746,8 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
                   key={i}
                   style={{
                     backgroundColor: palette.card,
-                    padding: "26px 34px",
-                    borderRadius: 24,
+                    padding: "22px 30px",
+                    borderRadius: 22,
                     borderTop: `8px solid ${palette.accent}`,
                     boxShadow: "0 14px 30px rgba(0,0,0,0.16)",
                     opacity: itemPhys.easeProgress,
@@ -1540,11 +1756,11 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
                     }px) scaleX(${itemPhys.squashStretchX}) scaleY(${itemPhys.squashStretchY})`
                   }}
                 >
-                  <div style={{ fontSize: 54, fontWeight: 900, color: palette.accent }}>
+                  <div style={{ fontSize: 46, fontWeight: 900, color: palette.accent }}>
                     {metric}
                   </div>
                   {desc ? (
-                    <div style={{ fontSize: 30, fontWeight: 600, color: palette.fg, marginTop: 6 }}>
+                    <div style={{ fontSize: 28, fontWeight: 600, color: palette.fg, marginTop: 4 }}>
                       {desc}
                     </div>
                   ) : null}
@@ -1554,9 +1770,9 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
           </div>
         ) : null}
 
-        {/* LAYOUT: COMPARISON (Stagger + Motion Trail) */}
+        {/* LAYOUT: COMPARISON */}
         {layout === "comparison" && bullets.length >= 2 ? (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
             {bullets.slice(0, 2).map((b, i) => {
               const itemPhys = useMotionPhysics(frame, fps, 6 + i * 7);
               const [head, body] = b.includes("|") ? b.split("|").map((x) => x.trim()) : [`Opsi ${i + 1}`, b];
@@ -1566,7 +1782,7 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
                   key={i}
                   style={{
                     backgroundColor: palette.card,
-                    padding: "28px 24px",
+                    padding: "24px 22px",
                     borderRadius: 22,
                     borderTop: `8px solid ${isRight ? "#22C55E" : "#EF4444"}`,
                     boxShadow: "0 14px 28px rgba(0,0,0,0.16)",
@@ -1580,29 +1796,28 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
                 >
                   <div
                     style={{
-                      fontSize: 28,
+                      fontSize: 26,
                       fontWeight: 900,
                       color: isRight ? "#22C55E" : "#EF4444",
-                      marginBottom: 14
+                      marginBottom: 12
                     }}
                   >
                     {head}
                   </div>
-                  <div style={{ fontSize: 28, fontWeight: 600, lineHeight: 1.35 }}>{body}</div>
+                  <div style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.35 }}>{body}</div>
                 </div>
               );
             })}
           </div>
         ) : null}
 
-        {/* LAYOUT: TIMELINE / STEP-LIST / HERO / QUOTE (Stagger + Motion Trail + Sprite) */}
+        {/* LAYOUT: TIMELINE / STEP-LIST / HERO / QUOTE */}
         {layout !== "stats" && layout !== "comparison" && bullets.length > 0 ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             {bullets.map((b, i) => {
               const itemPhys = useMotionPhysics(frame, fps, 5 + i * 5);
               return (
                 <div key={i} style={{ position: "relative" }}>
-                  {/* Motion Trail Ghost */}
                   {itemPhys.trailOpacity > 0.01 ? (
                     <div
                       style={{
@@ -1619,15 +1834,15 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
                   <div
                     style={{
                       backgroundColor: palette.card,
-                      padding: "24px 30px",
+                      padding: "20px 26px",
                       borderRadius: 20,
-                      fontSize: 33,
+                      fontSize: 30,
                       fontWeight: 700,
                       borderLeft: `10px solid ${palette.accent}`,
                       boxShadow: "0 10px 25px rgba(0,0,0,0.12)",
                       display: "flex",
                       alignItems: "center",
-                      gap: 18,
+                      gap: 16,
                       opacity: itemPhys.easeProgress,
                       transform: `translateX(${interpolate(
                         itemPhys.springPop,
@@ -1639,15 +1854,15 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
                     {layout === "timeline" ? (
                       <span
                         style={{
-                          minWidth: 46,
-                          height: 46,
+                          minWidth: 44,
+                          height: 44,
                           borderRadius: "50%",
                           backgroundColor: palette.accent,
                           color: "#0F172A",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          fontSize: 24,
+                          fontSize: 23,
                           fontWeight: 900,
                           transform: `scaleX(${itemPhys.squashStretchX}) scaleY(${itemPhys.squashStretchY})`
                         }}
@@ -1655,7 +1870,7 @@ const GenericMotionStage: React.FC<{ scene: SceneItem; theme: string }> = ({ sce
                         {i + 1}
                       </span>
                     ) : (
-                      <span style={{ color: palette.accent, fontSize: 24 }}>
+                      <span style={{ color: palette.accent, fontSize: 22 }}>
                         {spriteIcons[(itemPhys.spriteIndex + i) % spriteIcons.length]}
                       </span>
                     )}
