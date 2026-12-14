@@ -49,25 +49,28 @@ export interface SceneItem {
   durationInFrames: number;
   layoutType: string;
   choreography?:
-    | "hero-prayer-mat"
-    | "pose-sequence"
-    | "flow-diagram"
-    | "arc-ascension"
-    | "five-times-dial"
-    | "isometric-pillars"
-    | "quote-highlight"
-    | "split-consequence"
-    | "taubat-steps"
-    | "mosque-dawn-walk";
+    | "hero-emblem"
+    | "timeline-milestone"
+    | "route-network"
+    | "trio-pillars"
+    | "quote-spotlight"
+    | "stat-counter"
+    | "comparison-matrix"
+    | "process-flow"
+    | "numbered-roadmap"
+    | "legacy-outro";
   arabicCalligraphy?: string;
   arabicSub?: string;
   kicker?: string;
   headline?: string;
   headlineAccent?: string;
   subKeyword?: string;
+  statValue?: string;
+  statLabel?: string;
   quoteText?: string;
   highlightPhrase?: string;
   sourceLabel?: string;
+  tableHeaders?: string[];
   motionStyle?: string;
   stepBadge?: string;
   title?: string;
@@ -99,7 +102,7 @@ export function sanitizeGlyphs(text = ""): string {
 export function useMotionPhysics(frame: number, fps: number, delay = 0) {
   const localFrame = Math.max(0, frame - delay);
 
-  const easeProgress = interpolate(localFrame, [0, 22], [0, 1], {
+  const easeProgress = interpolate(localFrame, [0, 20], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.bezier(0.22, 1, 0.36, 1)
@@ -108,16 +111,16 @@ export function useMotionPhysics(frame: number, fps: number, delay = 0) {
   const springPop = spring({
     frame: localFrame,
     fps,
-    config: { damping: 12, stiffness: 160, mass: 0.9 }
+    config: { damping: 13, stiffness: 170, mass: 0.85 }
   });
 
   const followThrough = spring({
-    frame: Math.max(0, localFrame - 7),
+    frame: Math.max(0, localFrame - 6),
     fps,
-    config: { damping: 10, stiffness: 130, mass: 1 }
+    config: { damping: 11, stiffness: 140, mass: 0.95 }
   });
 
-  const floatY = Math.sin((frame + delay * 3) / 18) * 7;
+  const floatY = Math.sin((frame + delay * 3) / 18) * 6;
 
   return {
     localFrame,
@@ -128,24 +131,91 @@ export function useMotionPhysics(frame: number, fps: number, delay = 0) {
   };
 }
 
-const CinematicBackdrop: React.FC<{
+interface PaletteConfig {
   bgTop: string;
   bgBottom: string;
+  cardBg: string;
+  cardBorder: string;
+  fg: string;
   accent: string;
-  showOctagram?: boolean;
+  accentSoft: string;
+  sub: string;
+}
+
+function getThemePalette(theme: string): PaletteConfig {
+  switch (theme) {
+    case "editorial-emerald":
+      return {
+        bgTop: "#16382B",
+        bgBottom: "#081711",
+        cardBg: "rgba(17, 48, 36, 0.88)",
+        cardBorder: "#D4AF37",
+        fg: "#FAF6EE",
+        accent: "#D4AF37",
+        accentSoft: "rgba(212, 175, 55, 0.16)",
+        sub: "#D8D2C5"
+      };
+    case "industrial-carbon":
+      return {
+        bgTop: "#1E293B",
+        bgBottom: "#090D16",
+        cardBg: "rgba(15, 23, 42, 0.9)",
+        cardBorder: "#F59E0B",
+        fg: "#F8FAFC",
+        accent: "#F59E0B",
+        accentSoft: "rgba(245, 158, 11, 0.16)",
+        sub: "#CBD5E1"
+      };
+    case "claude-blueprint":
+      return {
+        bgTop: "#132A4A",
+        bgBottom: "#070E1A",
+        cardBg: "rgba(12, 29, 54, 0.9)",
+        cardBorder: "#38BDF8",
+        fg: "#F8FAFC",
+        accent: "#38BDF8",
+        accentSoft: "rgba(56, 189, 248, 0.16)",
+        sub: "#CBD5E1"
+      };
+    case "editorial-paper":
+      return {
+        bgTop: "#2B2118",
+        bgBottom: "#120D09",
+        cardBg: "rgba(38, 29, 21, 0.9)",
+        cardBorder: "#EAB308",
+        fg: "#FAF6EE",
+        accent: "#EAB308",
+        accentSoft: "rgba(234, 179, 8, 0.16)",
+        sub: "#D6CFC2"
+      };
+    default:
+      return {
+        bgTop: "#0F362C",
+        bgBottom: "#05120E",
+        cardBg: "rgba(11, 59, 46, 0.9)",
+        cardBorder: "#FACC15",
+        fg: "#F8FAFC",
+        accent: "#FACC15",
+        accentSoft: "rgba(250, 204, 21, 0.15)",
+        sub: "#A7F3D0"
+      };
+  }
+}
+
+const CinematicBackdrop: React.FC<{
+  palette: PaletteConfig;
+  showGeometry?: boolean;
   showSpotlight?: boolean;
-  dawnProgress?: number;
+  horizonGlow?: number;
 }> = ({
-  bgTop,
-  bgBottom,
-  accent,
-  showOctagram = true,
+  palette,
+  showGeometry = true,
   showSpotlight = false,
-  dawnProgress = 0
+  horizonGlow = 0
 }) => {
   const frame = useCurrentFrame();
-  const octagramRot = (frame * 0.18) % 360;
-  const beamOpacity = 0.2 + Math.sin(frame / 24) * 0.04;
+  const slowRot = (frame * 0.15) % 360;
+  const beamOpacity = 0.18 + Math.sin(frame / 24) * 0.04;
 
   const particles = [
     { x: 130, y: 280, r: 3, s: 0.55, p: 0 },
@@ -162,15 +232,25 @@ const CinematicBackdrop: React.FC<{
     <AbsoluteFill
       style={{
         background:
-          dawnProgress > 0
-            ? `linear-gradient(180deg, #061310 0%, rgba(34, 78, 60, ${
-                0.35 + dawnProgress * 0.55
-              }) 62%, rgba(105, 84, 46, ${0.15 + dawnProgress * 0.45}) 100%)`
-            : `radial-gradient(circle at 50% 35%, ${bgTop} 0%, ${bgBottom} 82%)`,
+          horizonGlow > 0
+            ? `linear-gradient(180deg, ${palette.bgBottom} 0%, ${palette.bgTop} 58%, rgba(180, 130, 50, ${
+                0.15 + horizonGlow * 0.35
+              }) 100%)`
+            : `radial-gradient(circle at 50% 34%, ${palette.bgTop} 0%, ${palette.bgBottom} 84%)`,
         overflow: "hidden"
       }}
     >
-      {showOctagram ? (
+      {/* Fine Architectural Grid Overlay */}
+      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0, opacity: 0.06 }}>
+        <defs>
+          <pattern id="studioGrid" width="90" height="90" patternUnits="userSpaceOnUse">
+            <path d="M 90 0 L 0 0 0 90" fill="none" stroke={palette.fg} strokeWidth="1.5" />
+          </pattern>
+        </defs>
+        <rect width="1080" height="1920" fill="url(#studioGrid)" />
+      </svg>
+
+      {showGeometry ? (
         <svg
           width="900"
           height="900"
@@ -178,23 +258,23 @@ const CinematicBackdrop: React.FC<{
           style={{
             position: "absolute",
             left: 90,
-            top: 420,
-            opacity: 0.14,
-            transform: `rotate(${octagramRot}deg)`
+            top: 440,
+            opacity: 0.12,
+            transform: `rotate(${slowRot}deg)`
           }}
         >
-          <rect x="210" y="210" width="480" height="480" fill="none" stroke={accent} strokeWidth="2.5" />
+          <rect x="210" y="210" width="480" height="480" fill="none" stroke={palette.accent} strokeWidth="2.5" />
           <rect
             x="210"
             y="210"
             width="480"
             height="480"
             fill="none"
-            stroke={accent}
+            stroke={palette.accent}
             strokeWidth="2.5"
             transform="rotate(45 450 450)"
           />
-          <circle cx="450" cy="450" r="340" fill="none" stroke={accent} strokeWidth="1.5" />
+          <circle cx="450" cy="450" r="345" fill="none" stroke={palette.accent} strokeWidth="1.5" />
         </svg>
       ) : null}
 
@@ -205,11 +285,11 @@ const CinematicBackdrop: React.FC<{
             top: -80,
             left: "16%",
             width: "68%",
-            height: 1220,
-            background: `linear-gradient(180deg, ${accent} 0%, rgba(250,204,21,0.03) 85%, transparent 100%)`,
+            height: 1200,
+            background: `linear-gradient(180deg, ${palette.accent} 0%, transparent 90%)`,
             clipPath: "polygon(36% 0%, 64% 0%, 100% 100%, 0% 100%)",
             opacity: beamOpacity,
-            filter: "blur(18px)"
+            filter: "blur(22px)"
           }}
         />
       ) : null}
@@ -217,9 +297,9 @@ const CinematicBackdrop: React.FC<{
       <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
         {particles.map((pt, i) => {
           const dy = ((frame * pt.s + pt.p * 18) % 280) - 140;
-          const alpha = 0.22 + Math.sin((frame + pt.p) / 14) * 0.18;
+          const alpha = 0.18 + Math.sin((frame + pt.p) / 14) * 0.14;
           return (
-            <circle key={i} cx={pt.x} cy={pt.y - dy} r={pt.r} fill="#FFFFFF" opacity={Math.max(0.06, alpha)} />
+            <circle key={i} cx={pt.x} cy={pt.y - dy} r={pt.r} fill={palette.fg} opacity={Math.max(0.05, alpha)} />
           );
         })}
       </svg>
@@ -231,9 +311,10 @@ const KineticHeadline: React.FC<{
   topText?: string;
   accentText?: string;
   size?: number;
+  fgColor: string;
   accentColor: string;
   delay?: number;
-}> = ({ topText = "", accentText = "", size = 76, accentColor, delay = 0 }) => {
+}> = ({ topText = "", accentText = "", size = 72, fgColor, accentColor, delay = 0 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const phys = useMotionPhysics(frame, fps, delay);
@@ -249,15 +330,6 @@ const KineticHeadline: React.FC<{
     }
   }
 
-  const charCount = Math.max(
-    1,
-    Math.floor(
-      interpolate(phys.localFrame, [0, 16], [0, cleanTop.length], {
-        extrapolateRight: "clamp"
-      })
-    )
-  );
-
   return (
     <div style={{ textAlign: "center", width: "100%" }}>
       {cleanTop ? (
@@ -265,14 +337,14 @@ const KineticHeadline: React.FC<{
           style={{
             fontSize: size,
             fontWeight: 900,
-            lineHeight: 1.12,
-            color: "#F8FAFC",
+            lineHeight: 1.14,
+            color: fgColor,
             letterSpacing: 1,
-            transform: `translateY(${interpolate(phys.easeProgress, [0, 1], [20, 0])}px)`,
+            transform: `translateY(${interpolate(phys.easeProgress, [0, 1], [24, 0])}px)`,
             opacity: phys.easeProgress
           }}
         >
-          {cleanTop.slice(0, charCount)}
+          {cleanTop}
         </div>
       ) : null}
       {cleanAccent ? (
@@ -280,10 +352,10 @@ const KineticHeadline: React.FC<{
           style={{
             fontSize: size,
             fontWeight: 900,
-            lineHeight: 1.12,
+            lineHeight: 1.14,
             color: accentColor,
             letterSpacing: 1,
-            marginTop: 6,
+            marginTop: 8,
             transform: `scale(${interpolate(phys.followThrough, [0, 1], [0.88, 1])})`,
             opacity: phys.followThrough
           }}
@@ -294,617 +366,854 @@ const KineticHeadline: React.FC<{
     </div>
   );
 };
+
+const LiveCaptionFooter: React.FC<{
+  words?: WordTiming[];
+  fallbackSubtitle?: string;
+  palette: PaletteConfig;
+}> = ({ words = [], fallbackSubtitle = "", palette }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const currentTime = frame / fps;
+
+  if (!words.length && !fallbackSubtitle) return null;
+
+  if (words.length > 0) {
+    const activeIndex = words.findIndex((w) => currentTime >= w.start && currentTime <= w.end + 0.25);
+    const centerIdx = activeIndex >= 0 ? activeIndex : 0;
+    const windowStart = Math.max(0, Math.floor(centerIdx / 7) * 7);
+    const chunk = words.slice(windowStart, windowStart + 7);
+
+    return (
+      <div
+        style={{
+          position: "absolute",
+          bottom: 110,
+          left: 56,
+          right: 56,
+          display: "flex",
+          justifyContent: "center",
+          zIndex: 25
+        }}
+      >
+        <div
+          style={{
+            backgroundColor: "rgba(5, 12, 10, 0.72)",
+            backdropFilter: "blur(8px)",
+            border: `1.5px solid ${palette.accentSoft}`,
+            borderRadius: 18,
+            padding: "16px 26px",
+            textAlign: "center",
+            lineHeight: 1.4
+          }}
+        >
+          {chunk.map((w, idx) => {
+            const isSpoken = currentTime >= w.start;
+            const isCurrent = currentTime >= w.start && currentTime <= w.end + 0.15;
+            return (
+              <span
+                key={idx}
+                style={{
+                  fontSize: 30,
+                  fontWeight: isCurrent ? 900 : 700,
+                  color: isCurrent ? palette.accent : isSpoken ? palette.fg : palette.sub,
+                  marginRight: 9,
+                  transition: "color 0.1s ease"
+                }}
+              >
+                {sanitizeGlyphs(w.word)}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        bottom: 110,
+        left: 56,
+        right: 56,
+        textAlign: "center",
+        zIndex: 25
+      }}
+    >
+      <div
+        style={{
+          display: "inline-block",
+          backgroundColor: "rgba(5, 12, 10, 0.72)",
+          borderRadius: 18,
+          padding: "16px 26px",
+          fontSize: 28,
+          fontWeight: 700,
+          color: palette.fg,
+          lineHeight: 1.4
+        }}
+      >
+        {sanitizeGlyphs(fallbackSubtitle)}
+      </div>
+    </div>
+  );
+};
+
 // ============================================================================
-// 10 MULTI-BEAT CHOREOGRAPHED CINEMATIC SCENES (FINAL POLISH)
+// SMART STUDIO CHOREOGRAPHY STAGE (100% CONTENT-DRIVEN, ZERO HARDCODE)
 // ============================================================================
-const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = ({
-  scene,
-  theme
-}) => {
+const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene, theme }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const dur = Math.max(45, scene.durationInFrames);
   const progress = Math.min(1, Math.max(0, frame / dur));
 
-  const palette =
-    theme === "industrial-carbon"
-      ? { bgTop: "#1E293B", bgBottom: "#090D16", fg: "#F8FAFC", accent: "#F59E0B", sub: "#CBD5E1" }
-      : theme === "editorial-paper"
-      ? { bgTop: "#292524", bgBottom: "#12100E", fg: "#FAFAF9", accent: "#F59E0B", sub: "#D6D3D1" }
-      : theme === "claude-blueprint"
-      ? { bgTop: "#132A4A", bgBottom: "#070E1A", fg: "#F8FAFC", accent: "#38BDF8", sub: "#CBD5E1" }
-      : { bgTop: "#0F362C", bgBottom: "#05120E", fg: "#F8FAFC", accent: "#FACC15", sub: "#A7F3D0" };
+  const palette = getThemePalette(theme);
+  const kind = scene.choreography || "hero-emblem";
 
-  const kind = scene.choreography || "hero-prayer-mat";
   const kicker = sanitizeGlyphs(scene.kicker || scene.stepBadge || "");
   const headline = sanitizeGlyphs(scene.headline || scene.title || "");
   const headlineAccent = sanitizeGlyphs(scene.headlineAccent || "");
-  const arabic = sanitizeGlyphs(scene.arabicCalligraphy || "");
-  const arabicSub = sanitizeGlyphs(scene.arabicSub || "");
   const subKeyword = sanitizeGlyphs(scene.subKeyword || "");
-  const bullets = (scene.bullets || []).map((b) => sanitizeGlyphs(b));
+  const statValue = sanitizeGlyphs(scene.statValue || "");
+  const statLabel = sanitizeGlyphs(scene.statLabel || "");
+  const sourceLabel = sanitizeGlyphs(scene.sourceLabel || "");
+  const arabic = sanitizeGlyphs(scene.arabicCalligraphy || "");
+  const bullets = (scene.bullets || []).map((b) => sanitizeGlyphs(b)).filter(Boolean);
 
   const mainPhys = useMotionPhysics(frame, fps, 0);
 
-  // 1. HERO PRAYER MAT
-  if (kind === "hero-prayer-mat") {
-    const beat2 = progress > 0.35;
-    const beat3 = progress > 0.65;
-    const orbCoords = [
-      { cx: 190, cy: 760 },
-      { cx: 430, cy: 565 },
-      { cx: 635, cy: 640 },
-      { cx: 880, cy: 720 },
-      { cx: 365, cy: 960 }
-    ];
+  // Subtle scene entry & exit fade for smooth editorial pacing
+  const sceneOpacity = interpolate(
+    frame,
+    [0, 10, Math.max(12, dur - 10), dur],
+    [0, 1, 1, 0.15],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
+
+  // 1. HERO EMBLEM (Opening Hook)
+  if (kind === "hero-emblem") {
+    const tags = subKeyword
+      ? subKeyword.split(/•|\||,/).map((t) => t.trim()).filter(Boolean)
+      : [];
 
     return (
-      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg }}>
-        <CinematicBackdrop bgTop={palette.bgTop} bgBottom={palette.bgBottom} accent={palette.accent} showOctagram={false} showSpotlight={true} />
+      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
+        <CinematicBackdrop palette={palette} showGeometry={true} showSpotlight={true} />
 
+        {/* Top Kicker */}
+        {kicker ? (
+          <div
+            style={{
+              position: "absolute",
+              top: 210,
+              width: "100%",
+              textAlign: "center",
+              opacity: mainPhys.easeProgress
+            }}
+          >
+            <span
+              style={{
+                display: "inline-block",
+                padding: "10px 26px",
+                borderRadius: 999,
+                border: `2px solid ${palette.accent}`,
+                backgroundColor: palette.accentSoft,
+                fontSize: 24,
+                fontWeight: 800,
+                letterSpacing: 4,
+                color: palette.accent
+              }}
+            >
+              {kicker}
+            </span>
+          </div>
+        ) : null}
+
+        {/* Center Architectural Crest / Medallion */}
         <div
           style={{
             position: "absolute",
-            top: 140,
-            width: "100%",
-            textAlign: "center",
-            opacity: interpolate(progress, [0, 0.1, 0.32, 0.38], [0, 1, 1, 0])
-          }}
-        >
-          <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: 6, color: palette.accent }}>
-            {kicker || "RUBU' IBADAT • KITAB SHALAT"}
-          </div>
-          <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: 4, color: palette.sub, marginTop: 10 }}>
-            {subKeyword || "KEWAJIBAN UTAMA SEORANG MUSLIM"}
-          </div>
-        </div>
-
-        <svg
-          width="1080"
-          height="420"
-          viewBox="0 0 1080 420"
-          style={{
-            position: "absolute",
-            bottom: 0,
-            opacity: interpolate(progress, [0.32, 0.45], [0, 0.55], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
-          }}
-        >
-          <rect x="200" y="130" width="38" height="290" fill="#0D3B2E" />
-          <polygon points="219,88 195,130 243,130" fill="#0D3B2E" />
-          <rect x="842" y="130" width="38" height="290" fill="#0D3B2E" />
-          <polygon points="861,88 837,130 885,130" fill="#0D3B2E" />
-          <path d="M320 260C320 145 540 90 540 90C540 90 760 145 760 260H320Z" fill="#0D3B2E" />
-          <rect x="270" y="260" width="540" height="160" fill="#0D3B2E" />
-        </svg>
-
-        <div
-          style={{
-            position: "absolute",
-            top: 490,
+            top: 430,
             width: "100%",
             display: "flex",
             justifyContent: "center",
-            transform: `translateY(${mainPhys.floatY}px) scale(${interpolate(mainPhys.springPop, [0, 1], [0.85, 1])})`
+            transform: `translateY(${mainPhys.floatY}px) scale(${interpolate(mainPhys.springPop, [0, 1], [0.82, 1])})`
           }}
         >
-          <svg width="360" height="540" viewBox="0 0 360 540" fill="none">
-            <rect x="42" y="36" width="276" height="468" rx="20" fill="#0B4635" stroke={palette.accent} strokeWidth="5" />
-            {Array.from({ length: 14 }).map((_, i) => (
-              <React.Fragment key={i}>
-                <line x1={62 + i * 18} y1="16" x2={62 + i * 18} y2="36" stroke={palette.accent} strokeWidth="3" />
-                <line x1={62 + i * 18} y1="504" x2={62 + i * 18} y2="524" stroke={palette.accent} strokeWidth="3" />
-              </React.Fragment>
-            ))}
-            <path d="M95 455V235C95 140 265 140 265 235V455" stroke={palette.accent} strokeWidth="4" />
-            <path d="M118 455V245C118 175 242 175 242 245V455" stroke={palette.sub} strokeWidth="2.5" />
+          <svg width="380" height="380" viewBox="0 0 380 380" fill="none">
+            <circle cx="190" cy="190" r="168" fill={palette.cardBg} stroke={palette.accent} strokeWidth="4" />
+            <circle cx="190" cy="190" r="144" stroke={palette.accent} strokeWidth="1.5" strokeDasharray="8 8" />
+            <rect
+              x="105"
+              y="105"
+              width="170"
+              height="170"
+              rx="18"
+              stroke={palette.accent}
+              strokeWidth="3"
+              transform="rotate(45 190 190)"
+            />
+            {/* Minimalist Heritage Dome / Arch & Book Icon */}
+            <path
+              d="M128 232V172C128 134 252 134 252 172V232"
+              stroke={palette.fg}
+              strokeWidth="5"
+              strokeLinecap="round"
+            />
+            <line x1="112" y1="232" x2="268" y2="232" stroke={palette.accent} strokeWidth="5" strokeLinecap="round" />
+            <circle cx="190" cy="118" r="10" fill={palette.accent} />
           </svg>
         </div>
 
-        {beat2 ? (
-          <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
-            {orbCoords.map((orb, idx) => {
-              const orbProgress = interpolate(progress, [0.35 + idx * 0.04, 0.42 + idx * 0.04], [0, 1], {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp"
-              });
+        {/* Main Title & Accent */}
+        <div style={{ position: "absolute", top: 870, width: "100%", padding: "0 54px" }}>
+          <KineticHeadline
+            topText={headline}
+            accentText={headlineAccent}
+            size={68}
+            fgColor={palette.fg}
+            accentColor={palette.accent}
+            delay={4}
+          />
+        </div>
+
+        {/* Dynamic Pillar Pills */}
+        {tags.length > 0 ? (
+          <div
+            style={{
+              position: "absolute",
+              top: 1150,
+              width: "100%",
+              display: "flex",
+              justifyContent: "center",
+              flexWrap: "wrap",
+              gap: 18,
+              padding: "0 54px"
+            }}
+          >
+            {tags.slice(0, 3).map((tag, idx) => {
+              const tagPhys = useMotionPhysics(frame, fps, 14 + idx * 6);
               return (
-                <g key={idx} opacity={orbProgress} transform={`translate(0, ${Math.sin((frame + idx * 10) / 14) * 6})`}>
-                  <circle cx={orb.cx} cy={orb.cy} r="32" fill={`${palette.accent}18`} stroke={palette.accent} strokeWidth="2.5" />
-                  <circle cx={orb.cx} cy={orb.cy} r="10" fill={palette.accent} />
-                </g>
-              );
-            })}
-          </svg>
-        ) : null}
-
-        <div style={{ position: "absolute", bottom: 260, width: "100%", padding: "0 50px" }}>
-          {!beat2 ? (
-            <KineticHeadline topText={headline || "SATU IBADAH"} size={82} accentColor={palette.accent} />
-          ) : !beat3 ? (
-            <KineticHeadline topText="" accentText="LIMA WAKTU" size={82} accentColor={palette.accent} delay={Math.floor(dur * 0.35)} />
-          ) : (
-            <KineticHeadline topText="JANGAN PERNAH" accentText="DITINGGALKAN" size={72} accentColor={palette.accent} delay={Math.floor(dur * 0.65)} />
-          )}
-        </div>
-      </AbsoluteFill>
-    );
-  }
-
-  // 2. POSE MORPHING SEQUENCE
-  if (kind === "pose-sequence") {
-    const poseIdx = Math.floor(progress * 4) % 4;
-    return (
-      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg }}>
-        <CinematicBackdrop bgTop={palette.bgTop} bgBottom={palette.bgBottom} accent={palette.accent} />
-
-        <div style={{ position: "absolute", top: 230, width: "100%", textAlign: "center", fontSize: 28, fontWeight: 800, letterSpacing: 4, color: palette.accent, opacity: mainPhys.easeProgress }}>
-          {kicker || "DOA  →  UCAPAN  →  PERBUATAN"}
-        </div>
-
-        <div style={{ position: "absolute", top: 580, width: "100%", display: "flex", justifyContent: "center" }}>
-          <svg width="560" height="480" viewBox="0 0 560 480" fill="none">
-            <line x1="80" y1="390" x2="480" y2="390" stroke={palette.accent} strokeWidth="4" />
-            {poseIdx === 0 ? (
-              <g transform="translate(240, 80)">
-                <circle cx="40" cy="36" r="24" fill="#F8FAFC" />
-                <path d="M24 72C24 62 56 62 56 72L60 190H20L24 72Z" fill="#F8FAFC" />
-                <path d="M46 84L68 124L44 134" stroke="#FDE68A" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" />
-                <rect x="24" y="190" width="32" height="114" rx="14" fill="#F8FAFC" />
-              </g>
-            ) : poseIdx === 1 ? (
-              <g transform="translate(200, 140)">
-                <circle cx="132" cy="56" r="24" fill="#F8FAFC" />
-                <path d="M32 62C32 46 112 46 112 62L112 94H32V62Z" fill="#F8FAFC" />
-                <line x1="94" y1="88" x2="64" y2="165" stroke="#FDE68A" strokeWidth="14" strokeLinecap="round" />
-                <rect x="24" y="88" width="32" height="156" rx="14" fill="#F8FAFC" />
-              </g>
-            ) : poseIdx === 2 ? (
-              <g transform="translate(160, 250)">
-                <circle cx="215" cy="112" r="22" fill="#F8FAFC" />
-                <path d="M74 68C115 44 175 68 196 102L174 122C150 96 108 88 84 106Z" fill="#F8FAFC" />
-                <path d="M36 126H92L78 82" stroke="#F8FAFC" strokeWidth="26" strokeLinecap="round" strokeLinejoin="round" />
-                <line x1="158" y1="106" x2="184" y2="132" stroke="#FDE68A" strokeWidth="13" strokeLinecap="round" />
-              </g>
-            ) : (
-              <g transform="translate(210, 150)">
-                <circle cx="48" cy="40" r="24" fill="#F8FAFC" />
-                <path d="M30 76C30 66 66 66 66 76L72 178H28L30 76Z" fill="#F8FAFC" />
-                <line x1="56" y1="88" x2="112" y2="178" stroke="#FDE68A" strokeWidth="14" strokeLinecap="round" />
-                <path d="M36 184H128L116 226H24Z" fill="#F8FAFC" />
-              </g>
-            )}
-          </svg>
-        </div>
-
-        <div style={{ position: "absolute", bottom: 260, width: "100%", padding: "0 56px", textAlign: "center" }}>
-          {arabic && progress < 0.45 ? (
-            <>
-              <div style={{ fontSize: 38, color: palette.sub, marginBottom: 8 }}>{arabicSub}</div>
-              <div style={{ fontSize: 120, fontWeight: 800, color: palette.accent, direction: "rtl" }}>{arabic}</div>
-            </>
-          ) : (
-            <div style={{ display: "flex", gap: 24, justifyContent: "center" }}>
-              {(bullets.length >= 2 ? bullets.slice(0, 2) : ["UCAPAN", "PERBUATAN"]).map((lbl, idx) => (
                 <div
                   key={idx}
                   style={{
-                    flex: 1,
-                    backgroundColor: "rgba(13, 59, 46, 0.85)",
-                    border: `3px solid ${palette.accent}`,
-                    borderRadius: 22,
-                    padding: "24px 20px",
-                    fontSize: 32,
+                    backgroundColor: palette.cardBg,
+                    border: `2.5px solid ${palette.accent}`,
+                    borderRadius: 16,
+                    padding: "16px 28px",
+                    fontSize: 28,
                     fontWeight: 900,
-                    color: "#FFFFFF"
+                    letterSpacing: 2,
+                    color: palette.fg,
+                    opacity: tagPhys.easeProgress,
+                    transform: `translateY(${interpolate(tagPhys.easeProgress, [0, 1], [18, 0])}px)`
                   }}
                 >
-                  {lbl}
+                  {tag}
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </AbsoluteFill>
-    );
-  }
-
-  // 3. FLOWCHART DIAGRAM
-  if (kind === "flow-diagram") {
-    const steps =
-      bullets.length >= 2
-        ? bullets.slice(0, 3)
-        : ["TAKBIRATUL IHRAM", "RANGKAIAN UCAPAN & PERBUATAN", "SALAM"];
-
-    return (
-      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, padding: "240px 64px" }}>
-        <CinematicBackdrop bgTop={palette.bgTop} bgBottom={palette.bgBottom} accent={palette.accent} />
-        <div style={{ zIndex: 2, width: "100%", textAlign: "center" }}>
-          <KineticHeadline topText={headline || "TAKBIR →"} accentText={headlineAccent || "SALAM"} size={66} accentColor={palette.accent} />
-
-          <div style={{ marginTop: 90, display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
-            {steps.map((st, idx) => {
-              const stepDelay = idx * Math.floor(dur * 0.22);
-              const sPhys = useMotionPhysics(frame, fps, stepDelay);
-              return (
-                <React.Fragment key={idx}>
-                  <div
-                    style={{
-                      width: "100%",
-                      backgroundColor: "rgba(11, 59, 46, 0.92)",
-                      border: `3px solid ${palette.accent}`,
-                      borderRadius: 24,
-                      padding: "36px 28px",
-                      fontSize: 34,
-                      fontWeight: 900,
-                      color: "#FFFFFF",
-                      opacity: sPhys.easeProgress,
-                      transform: `scale(${interpolate(sPhys.springPop, [0, 1], [0.86, 1])})`
-                    }}
-                  >
-                    {st}
-                  </div>
-                  {idx < steps.length - 1 ? (
-                    <div style={{ fontSize: 44, fontWeight: 900, color: palette.accent, opacity: sPhys.followThrough }}>↓</div>
-                  ) : null}
-                </React.Fragment>
               );
             })}
           </div>
+        ) : null}
 
-          {subKeyword ? (
-            <div style={{ display: "inline-block", marginTop: 54, backgroundColor: "#785C2A", border: `2px solid ${palette.accent}`, borderRadius: 16, padding: "14px 30px", fontSize: 26, fontWeight: 800, color: "#FEF08A" }}>
-              + {subKeyword}
-            </div>
-          ) : null}
-        </div>
+        <LiveCaptionFooter words={scene.words} fallbackSubtitle={scene.subtitle} palette={palette} />
       </AbsoluteFill>
     );
   }
 
-  // 4. ARC ASCENSION
-  if (kind === "arc-ascension") {
-    const arcProg = interpolate(progress, [0.1, 0.7], [0, 1], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-      easing: Easing.out(Easing.cubic)
-    });
-    const dotX = interpolate(arcProg, [0, 1], [150, 910]);
-    const dotY = 1280 - arcProg * 680 - Math.sin(arcProg * Math.PI) * 140;
+  // 2. TIMELINE MILESTONE (Era / Birth / Historical Dates)
+  if (kind === "timeline-milestone") {
+    const yearBadge = statValue || kicker || "SEJARAH";
+    const cards = bullets.length > 0 ? bullets.slice(0, 3) : subKeyword ? [subKeyword] : [];
 
     return (
-      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg }}>
-        <CinematicBackdrop bgTop="#10293D" bgBottom="#061019" accent={palette.accent} />
+      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
+        <CinematicBackdrop palette={palette} showGeometry={false} />
 
-        <div style={{ position: "absolute", top: 340, width: "100%", padding: "0 48px", textAlign: "center" }}>
-          <KineticHeadline topText={headline || "ISRA' MI'RAJ"} size={82} accentColor={palette.accent} />
-          {subKeyword ? (
-            <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: 3, color: palette.accent, marginTop: 18, opacity: interpolate(progress, [0.25, 0.35], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
-              {subKeyword}
-            </div>
-          ) : null}
+        <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
+          <KineticHeadline
+            topText={headline}
+            accentText={headlineAccent}
+            size={62}
+            fgColor={palette.fg}
+            accentColor={palette.accent}
+          />
+
+          {/* Giant Year / Milestone Node */}
+          <div
+            style={{
+              marginTop: 54,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "22px 54px",
+              borderRadius: 28,
+              backgroundColor: palette.cardBg,
+              border: `4px solid ${palette.accent}`,
+              transform: `scale(${interpolate(mainPhys.springPop, [0, 1], [0.85, 1])})`
+            }}
+          >
+            <span style={{ fontSize: 78, fontWeight: 900, letterSpacing: 4, color: palette.accent }}>
+              {yearBadge}
+            </span>
+          </div>
+
+          {/* Vertical Connector Line */}
+          <div
+            style={{
+              width: 4,
+              height: interpolate(mainPhys.easeProgress, [0, 1], [0, 74]),
+              backgroundColor: palette.accent,
+              margin: "0 auto"
+            }}
+          />
+
+          {/* Milestone Detail Cards */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+            {cards.map((item, idx) => {
+              const cardPhys = useMotionPhysics(frame, fps, 12 + idx * 8);
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    backgroundColor: palette.cardBg,
+                    border: `2.5px solid ${palette.cardBorder}`,
+                    borderRadius: 22,
+                    padding: "28px 32px",
+                    fontSize: 32,
+                    fontWeight: 800,
+                    color: palette.fg,
+                    opacity: cardPhys.easeProgress,
+                    transform: `translateY(${interpolate(cardPhys.easeProgress, [0, 1], [20, 0])}px)`
+                  }}
+                >
+                  {item}
+                </div>
+              );
+            })}
+          </div>
         </div>
 
-        <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
-          <defs>
-            <linearGradient id="arcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor={palette.accent} stopOpacity="0.05" />
-              <stop offset="100%" stopColor={palette.accent} stopOpacity="0.85" />
-            </linearGradient>
-          </defs>
-          <path d="M 150 1280 Q 520 1120 910 600" stroke="url(#arcGrad)" strokeWidth="12" strokeLinecap="round" fill="none" strokeDasharray="1100" strokeDashoffset={1100 * (1 - arcProg)} />
-          <circle cx={dotX} cy={dotY} r="28" fill={`${palette.accent}33`} />
-          <circle cx={dotX} cy={dotY} r="13" fill="#FFFBEB" />
-          <rect x="240" y="1680" width="28" height="240" fill="#0C352B" />
-          <rect x="812" y="1680" width="28" height="240" fill="#0C352B" />
-          <path d="M340 1790C340 1690 540 1640 540 1640C540 1640 740 1690 740 1790H340Z" fill="#0C352B" />
-          <rect x="300" y="1790" width="480" height="130" fill="#0C352B" />
-        </svg>
+        <LiveCaptionFooter words={scene.words} fallbackSubtitle={scene.subtitle} palette={palette} />
+      </AbsoluteFill>
+    );
+  }
 
-        {progress > 0.55 ? (
-          <div style={{ position: "absolute", bottom: 320, width: "100%", textAlign: "center" }}>
-            <div style={{ display: "flex", justifyContent: "center", gap: 46, marginBottom: 42 }}>
-              {[0, 1, 2, 3, 4].map((i) => {
-                const p = interpolate(progress, [0.55 + i * 0.04, 0.62 + i * 0.04], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  // 3. ROUTE NETWORK (Travel / Rihlah / Geographic Expansion)
+  if (kind === "route-network") {
+    const stops = bullets.length > 0 ? bullets.slice(0, 4) : subKeyword ? [subKeyword] : [];
+
+    return (
+      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
+        <CinematicBackdrop palette={palette} showGeometry={false} />
+
+        <div style={{ position: "absolute", top: 200, width: "100%", padding: "0 56px" }}>
+          <KineticHeadline
+            topText={headline}
+            accentText={headlineAccent}
+            size={60}
+            fgColor={palette.fg}
+            accentColor={palette.accent}
+          />
+
+          <div style={{ marginTop: 72, position: "relative", paddingLeft: 64 }}>
+            {/* Animated Vertical Route Line */}
+            <div
+              style={{
+                position: "absolute",
+                left: 24,
+                top: 28,
+                width: 6,
+                height: `${interpolate(progress, [0.05, 0.75], [0, 88], {
+                  extrapolateLeft: "clamp",
+                  extrapolateRight: "clamp"
+                })}%`,
+                backgroundColor: palette.accent,
+                borderRadius: 4
+              }}
+            />
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
+              {stops.map((stop, idx) => {
+                const nodeDelay = Math.floor(dur * (0.08 + idx * 0.18));
+                const nodePhys = useMotionPhysics(frame, fps, nodeDelay);
                 return (
-                  <div key={i} style={{ width: 68, height: 68, borderRadius: "50%", border: `3px solid ${palette.accent}`, backgroundColor: `${palette.accent}22`, display: "flex", alignItems: "center", justifyContent: "center", opacity: p, transform: `scale(${0.7 + p * 0.3})` }}>
-                    <div style={{ width: 22, height: 22, borderRadius: "50%", backgroundColor: palette.accent }} />
+                  <div
+                    key={idx}
+                    style={{
+                      position: "relative",
+                      display: "flex",
+                      alignItems: "center",
+                      opacity: nodePhys.easeProgress,
+                      transform: `translateX(${interpolate(nodePhys.easeProgress, [0, 1], [28, 0])}px)`
+                    }}
+                  >
+                    {/* Glowing Waypoint Pin */}
+                    <div
+                      style={{
+                        position: "absolute",
+                        left: -55,
+                        width: 34,
+                        height: 34,
+                        borderRadius: "50%",
+                        backgroundColor: palette.accent,
+                        border: `5px solid ${palette.bgBottom}`,
+                        boxShadow: `0 0 18px ${palette.accent}`
+                      }}
+                    />
+
+                    <div
+                      style={{
+                        width: "100%",
+                        backgroundColor: palette.cardBg,
+                        border: `2.5px solid ${palette.cardBorder}`,
+                        borderRadius: 22,
+                        padding: "28px 30px"
+                      }}
+                    >
+                      <div style={{ fontSize: 20, fontWeight: 800, color: palette.accent, letterSpacing: 2, marginBottom: 6 }}>
+                        TITIK {idx + 1}
+                      </div>
+                      <div style={{ fontSize: 32, fontWeight: 800, color: palette.fg, lineHeight: 1.3 }}>
+                        {stop}
+                      </div>
+                    </div>
                   </div>
                 );
               })}
             </div>
-            <KineticHeadline topText={bullets[0] || "PERINTAH LANGSUNG"} size={64} accentColor={palette.accent} delay={Math.floor(dur * 0.55)} />
           </div>
-        ) : null}
-      </AbsoluteFill>
-    );
-  }
-
-  // 5. FIVE TIMES DIAL + WEATHER ICONS + QURAN VERSE
-  if (kind === "five-times-dial") {
-    const handDeg = (frame * 3.2) % 360;
-    const showVerse = progress > 0.42;
-    const showKeywordCalligraphy = progress > 0.72 && arabic;
-
-    return (
-      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg }}>
-        <CinematicBackdrop bgTop={palette.bgTop} bgBottom={palette.bgBottom} accent={palette.accent} showOctagram={false} />
-
-        {!showVerse ? (
-          <div style={{ position: "absolute", top: 300, width: "100%", padding: "0 48px" }}>
-            <KineticHeadline topText={headline || "SALAT MEMILIKI"} accentText={headlineAccent || "WAKTU"} size={72} accentColor={palette.accent} />
-          </div>
-        ) : null}
-
-        <div style={{ position: "absolute", top: showVerse ? 300 : 610, width: "100%", display: "flex", justifyContent: "center", transform: `scale(${showVerse ? 0.72 : 1})` }}>
-          <svg width="720" height="560" viewBox="0 0 720 560" fill="none">
-            <circle cx="360" cy="280" r="175" fill="#0B2E26" stroke={palette.accent} strokeWidth="7" />
-            <circle cx="360" cy="280" r="142" stroke="#38BDF8" strokeWidth="14" strokeDasharray="160 800" strokeDashoffset="40" />
-            <circle cx="360" cy="280" r="142" stroke={palette.accent} strokeWidth="14" strokeDasharray="220 800" strokeDashoffset="-160" />
-            <circle cx="360" cy="280" r="142" stroke="#EA580C" strokeWidth="14" strokeDasharray="150 800" strokeDashoffset="-420" />
-            <line x1="360" y1="280" x2="360" y2="155" stroke={palette.accent} strokeWidth="8" strokeLinecap="round" transform={`rotate(${handDeg} 360 280)`} />
-            <circle cx="360" cy="280" r="12" fill={palette.accent} />
-
-            {/* Ikon & Label 5 Fase Waktu */}
-            <text x="180" y="95" fill="#CBD5E1" fontSize="22" fontWeight="800" textAnchor="middle">MALAM</text>
-            <path d="M184 114C175 114 168 121 168 130C168 139 175 146 184 146C188 146 192 144 195 141C189 141 184 136 184 130C184 124 189 119 195 119C192 116 188 114 184 114Z" fill="#CBD5E1" />
-
-            <text x="540" y="95" fill="#FDE68A" fontSize="22" fontWeight="800" textAnchor="middle">FAJAR</text>
-            <path d="M524 134H556M530 134C530 128 534 124 540 124C546 124 550 128 550 134" stroke="#FDE68A" strokeWidth="4" strokeLinecap="round" />
-
-            <text x="615" y="340" fill="#FACC15" fontSize="22" fontWeight="800" textAnchor="middle">SIANG</text>
-            <circle cx="615" cy="304" r="12" fill="#FACC15" />
-
-            <text x="360" y="535" fill="#FB923C" fontSize="22" fontWeight="800" textAnchor="middle">SORE</text>
-            <circle cx="360" cy="496" r="11" fill="#FB923C" />
-
-            <text x="105" y="340" fill="#F87171" fontSize="22" fontWeight="800" textAnchor="middle">SENJA</text>
-            <path d="M88 308H122M94 308C94 302 99 298 105 298C111 298 116 302 116 308" stroke="#F87171" strokeWidth="4" strokeLinecap="round" />
-          </svg>
         </div>
 
-        {showVerse ? (
-          <div style={{ position: "absolute", bottom: 250, width: "100%", padding: "0 54px", textAlign: "center" }}>
-            {showKeywordCalligraphy ? (
-              <div style={{ fontSize: 112, fontWeight: 900, color: palette.accent, direction: "rtl", marginBottom: 24 }}>{arabic}</div>
-            ) : null}
-
-            <div style={{ backgroundColor: "rgba(9, 38, 30, 0.92)", border: `3px solid ${palette.accent}`, borderRadius: 24, padding: "32px 28px" }}>
-              {scene.sourceLabel ? (
-                <div style={{ fontSize: 24, fontWeight: 900, color: palette.accent, letterSpacing: 3, marginBottom: 14 }}>{scene.sourceLabel}</div>
-              ) : null}
-              <div style={{ fontSize: 32, fontWeight: 700, lineHeight: 1.45, color: "#F8FAFC" }}>
-                "{sanitizeGlyphs(scene.quoteText || subKeyword)}"
-              </div>
-            </div>
-          </div>
-        ) : null}
+        <LiveCaptionFooter words={scene.words} fallbackSubtitle={scene.subtitle} palette={palette} />
       </AbsoluteFill>
     );
   }
 
-  // 6. ISOMETRIC PILLARS
-  if (kind === "isometric-pillars") {
-    const pillarBuild = interpolate(progress, [0.15, 0.55], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-    const topDrop = interpolate(pillarBuild, [0, 1], [-140, 0]);
+  // 4. TRIO PILLARS (3 Figures / 3 Core Pillars / 3 Works)
+  if (kind === "trio-pillars") {
+    const pillars = bullets.length > 0 ? bullets.slice(0, 3) : [headlineAccent || subKeyword || "UTAMA"];
 
     return (
-      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, padding: "260px 60px" }}>
-        <CinematicBackdrop bgTop={palette.bgTop} bgBottom={palette.bgBottom} accent={palette.accent} showOctagram={false} />
-        <div style={{ zIndex: 2, width: "100%", textAlign: "center" }}>
-          <KineticHeadline topText={headline || "RUKUN ISLAM KE-2"} accentText={headlineAccent || "TIANG AGAMA"} size={68} accentColor={palette.accent} />
+      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
+        <CinematicBackdrop palette={palette} showGeometry={true} />
 
-          <div style={{ marginTop: 60, display: "flex", justifyContent: "center" }}>
-            <svg width="520" height="460" viewBox="0 0 520 460" fill="none">
-              <polygon points="260,250 430,330 260,410 90,330" fill="#115E49" />
-              <polygon points="90,330 260,410 260,434 90,354" fill="#083B2E" />
-              <polygon points="430,330 260,410 260,434 430,354" fill="#0B4A3A" />
-              <g opacity={pillarBuild}>
-                <rect x="236" y={185 + topDrop * 0.4} width="24" height="145" fill="#D97706" />
-                <rect x="260" y={185 + topDrop * 0.4} width="24" height="145" fill="#FACC15" />
-              </g>
-              <g transform={`translate(0, ${topDrop})`} opacity={pillarBuild}>
-                <polygon points="260,105 430,185 260,265 90,185" fill="#157359" />
-                <polygon points="90,185 260,265 260,288 90,208" fill="#0A4536" />
-                <polygon points="430,185 260,265 260,288 430,208" fill="#0E5744" />
-                <ellipse cx="260" cy="185" rx="54" ry="26" fill={palette.accent} />
-              </g>
-            </svg>
-          </div>
-
-          {bullets.length > 0 ? (
-            <div style={{ marginTop: 40, display: "flex", flexDirection: "column", gap: 16 }}>
-              {bullets.slice(0, 3).map((b, idx) => (
-                <div key={idx} style={{ backgroundColor: "rgba(11, 59, 46, 0.9)", border: `2.5px solid ${palette.accent}`, borderRadius: 18, padding: "20px 24px", fontSize: 30, fontWeight: 800 }}>
-                  {b}
-                </div>
-              ))}
+        <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
+          {kicker ? (
+            <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: 4, color: palette.accent, marginBottom: 14 }}>
+              {kicker}
             </div>
           ) : null}
+
+          <KineticHeadline
+            topText={headline}
+            accentText={headlineAccent}
+            size={62}
+            fgColor={palette.fg}
+            accentColor={palette.accent}
+          />
+
+          <div style={{ marginTop: 68, display: "flex", flexDirection: "column", gap: 28 }}>
+            {pillars.map((item, idx) => {
+              const pPhys = useMotionPhysics(frame, fps, 10 + idx * 10);
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 26,
+                    backgroundColor: palette.cardBg,
+                    border: `3px solid ${palette.cardBorder}`,
+                    borderRadius: 26,
+                    padding: "32px 32px",
+                    opacity: pPhys.easeProgress,
+                    transform: `scale(${interpolate(pPhys.springPop, [0, 1], [0.88, 1])})`
+                  }}
+                >
+                  {/* Shield / Crest Emblem */}
+                  <div
+                    style={{
+                      width: 68,
+                      height: 68,
+                      borderRadius: 18,
+                      backgroundColor: palette.accentSoft,
+                      border: `2.5px solid ${palette.accent}`,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 30,
+                      fontWeight: 900,
+                      color: palette.accent,
+                      flexShrink: 0
+                    }}
+                  >
+                    0{idx + 1}
+                  </div>
+                  <div style={{ fontSize: 34, fontWeight: 900, color: palette.fg, textAlign: "left", lineHeight: 1.25 }}>
+                    {item}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
+
+        <LiveCaptionFooter words={scene.words} fallbackSubtitle={scene.subtitle} palette={palette} />
       </AbsoluteFill>
     );
   }
 
-  // 7. QUOTE HIGHLIGHT
-  if (kind === "quote-highlight") {
-    const rawQuote = sanitizeGlyphs(
-      scene.quoteText || subKeyword || "Perbedaan antara seseorang dengan kekufuran adalah meninggalkan salat."
-    );
+  // 5. QUOTE SPOTLIGHT (100% Dynamic Quote + Safe Highlighter)
+  if (kind === "quote-spotlight") {
+    const rawQuote = sanitizeGlyphs(scene.quoteText || subKeyword || headlineAccent || "");
     const quoteWords = rawQuote.split(/\s+/).filter(Boolean);
     const phrase = sanitizeGlyphs(scene.highlightPhrase || "");
+
     const visibleWordCount = Math.max(
       1,
       Math.floor(
-        interpolate(progress, [0.06, 0.48], [1, quoteWords.length], {
+        interpolate(progress, [0.05, 0.55], [1, Math.max(1, quoteWords.length)], {
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp"
         })
       )
     );
     const visibleQuote = quoteWords.slice(0, visibleWordCount).join(" ");
-    const showOutroBanner = progress > 0.72;
-    const parts = phrase && visibleQuote.includes(phrase) ? visibleQuote.split(phrase) : [visibleQuote];
+    const hasPhrase = phrase.length >= 3 && visibleQuote.toLowerCase().includes(phrase.toLowerCase());
+
+    let beforeHighlight = visibleQuote;
+    let matchedHighlight = "";
+    let afterHighlight = "";
+
+    if (hasPhrase) {
+      const idx = visibleQuote.toLowerCase().indexOf(phrase.toLowerCase());
+      beforeHighlight = visibleQuote.slice(0, idx);
+      matchedHighlight = visibleQuote.slice(idx, idx + phrase.length);
+      afterHighlight = visibleQuote.slice(idx + phrase.length);
+    }
 
     return (
-      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, padding: "230px 64px" }}>
-        <CinematicBackdrop bgTop="#1C1914" bgBottom="#080807" accent={palette.accent} showOctagram={false} showSpotlight={true} />
+      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
+        <CinematicBackdrop palette={palette} showGeometry={false} showSpotlight={true} />
 
-        <div style={{ zIndex: 2, width: "100%", textAlign: "center" }}>
-          {arabic ? (
-            <div style={{ fontSize: 96, fontWeight: 900, color: palette.accent, direction: "rtl", marginBottom: 16, opacity: showOutroBanner ? 0.35 : 1 }}>
-              {arabic}
+        <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
+          <KineticHeadline
+            topText={headline}
+            accentText={headlineAccent}
+            size={56}
+            fgColor={palette.fg}
+            accentColor={palette.accent}
+          />
+
+          {/* Editorial Quote Card */}
+          <div
+            style={{
+              marginTop: 72,
+              backgroundColor: palette.cardBg,
+              border: `3px solid ${palette.accent}`,
+              borderRadius: 30,
+              padding: "48px 38px",
+              position: "relative",
+              transform: `scale(${interpolate(mainPhys.springPop, [0, 1], [0.92, 1])})`
+            }}
+          >
+            <div style={{ fontSize: 72, fontWeight: 900, color: palette.accent, lineHeight: 0.6, marginBottom: 20 }}>
+              “
+            </div>
+            <div style={{ fontSize: 38, fontWeight: 800, lineHeight: 1.5, color: palette.fg }}>
+              {hasPhrase ? (
+                <>
+                  {beforeHighlight}
+                  <span
+                    style={{
+                      backgroundColor: palette.accent,
+                      color: palette.bgBottom,
+                      padding: "4px 14px",
+                      borderRadius: 10,
+                      fontWeight: 900
+                    }}
+                  >
+                    {matchedHighlight}
+                  </span>
+                  {afterHighlight}
+                </>
+              ) : (
+                visibleQuote
+              )}
+            </div>
+          </div>
+
+          {sourceLabel ? (
+            <div
+              style={{
+                marginTop: 34,
+                fontSize: 26,
+                fontWeight: 800,
+                letterSpacing: 3,
+                color: palette.accent,
+                opacity: interpolate(progress, [0.3, 0.45], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+              }}
+            >
+              — {sourceLabel} —
+            </div>
+          ) : null}
+        </div>
+
+        <LiveCaptionFooter words={scene.words} fallbackSubtitle={scene.subtitle} palette={palette} />
+      </AbsoluteFill>
+    );
+  }
+
+  // 6. STAT COUNTER (Big Impact Metric / Expansion Counter)
+  if (kind === "stat-counter") {
+    const rawStat = statValue || "60+";
+    const numericMatch = rawStat.match(/\d+/);
+    const targetNum = numericMatch ? parseInt(numericMatch[0], 10) : 0;
+    const prefix = numericMatch ? rawStat.slice(0, numericMatch.index) : "";
+    const suffix = numericMatch ? rawStat.slice((numericMatch.index || 0) + numericMatch[0].length) : rawStat;
+
+    const currentNum = Math.round(
+      interpolate(progress, [0.08, 0.55], [0, targetNum], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+        easing: Easing.out(Easing.cubic)
+      })
+    );
+    const displayStat = numericMatch ? `${prefix}${currentNum}${suffix}` : rawStat;
+
+    return (
+      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
+        <CinematicBackdrop palette={palette} showGeometry={true} showSpotlight={true} />
+
+        <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
+          <KineticHeadline
+            topText={headline}
+            accentText={headlineAccent}
+            size={58}
+            fgColor={palette.fg}
+            accentColor={palette.accent}
+          />
+
+          {/* Giant Counter Medallion */}
+          <div
+            style={{
+              marginTop: 64,
+              backgroundColor: palette.cardBg,
+              border: `4px solid ${palette.accent}`,
+              borderRadius: 34,
+              padding: "52px 32px",
+              transform: `scale(${interpolate(mainPhys.springPop, [0, 1], [0.85, 1])})`
+            }}
+          >
+            <div style={{ fontSize: 132, fontWeight: 900, lineHeight: 1, color: palette.accent }}>
+              {displayStat}
+            </div>
+            {statLabel ? (
+              <div style={{ marginTop: 18, fontSize: 32, fontWeight: 900, letterSpacing: 4, color: palette.fg }}>
+                {statLabel}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Supporting Regions / Metrics */}
+          {bullets.length > 0 ? (
+            <div style={{ marginTop: 42, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 18 }}>
+              {bullets.slice(0, 4).map((b, idx) => {
+                const bPhys = useMotionPhysics(frame, fps, 16 + idx * 6);
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      backgroundColor: palette.accentSoft,
+                      border: `2px solid ${palette.accent}`,
+                      borderRadius: 16,
+                      padding: "16px 26px",
+                      fontSize: 28,
+                      fontWeight: 800,
+                      color: palette.fg,
+                      opacity: bPhys.easeProgress
+                    }}
+                  >
+                    {b}
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+
+        <LiveCaptionFooter words={scene.words} fallbackSubtitle={scene.subtitle} palette={palette} />
+      </AbsoluteFill>
+    );
+  }
+
+  // 7. COMPARISON MATRIX (100% Dynamic Table — Zero Hardcode)
+  if (kind === "comparison-matrix") {
+    const headers = scene.tableHeaders && scene.tableHeaders.length >= 2 ? scene.tableHeaders : ["ASPEK", "KETERANGAN"];
+    const rowsData = bullets.length > 0 ? bullets.slice(0, 3) : ["Sebelum | Sesudah"];
+
+    return (
+      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
+        <CinematicBackdrop palette={palette} showGeometry={false} />
+
+        <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 52px", textAlign: "center" }}>
+          <KineticHeadline
+            topText={headline}
+            accentText={headlineAccent}
+            size={58}
+            fgColor={palette.fg}
+            accentColor={palette.accent}
+          />
+
+          <div
+            style={{
+              marginTop: 68,
+              backgroundColor: palette.cardBg,
+              border: `3px solid ${palette.accent}`,
+              borderRadius: 26,
+              overflow: "hidden"
+            }}
+          >
+            {/* Header Row */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                backgroundColor: palette.accentSoft,
+                borderBottom: `2px solid ${palette.accent}`,
+                padding: "24px 20px",
+                fontSize: 26,
+                fontWeight: 900,
+                letterSpacing: 2,
+                color: palette.accent
+              }}
+            >
+              <div>{headers[0]}</div>
+              <div>{headers[1]}</div>
+            </div>
+
+            {/* Dynamic Rows */}
+            {rowsData.map((rowStr, idx) => {
+              const parts = rowStr.includes("|")
+                ? rowStr.split("|").map((s) => s.trim())
+                : rowStr.includes(":")
+                ? rowStr.split(":").map((s) => s.trim())
+                : [rowStr, "—"];
+              const rPhys = useMotionPhysics(frame, fps, 10 + idx * 10);
+
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    borderBottom: idx < rowsData.length - 1 ? `1.5px solid ${palette.accentSoft}` : "none",
+                    padding: "36px 22px",
+                    alignItems: "center",
+                    gap: 16,
+                    opacity: rPhys.easeProgress,
+                    transform: `translateY(${interpolate(rPhys.easeProgress, [0, 1], [16, 0])}px)`
+                  }}
+                >
+                  <div style={{ fontSize: 29, fontWeight: 700, color: palette.sub, textAlign: "left", lineHeight: 1.3 }}>
+                    {parts[0]}
+                  </div>
+                  <div style={{ fontSize: 30, fontWeight: 900, color: palette.fg, textAlign: "left", lineHeight: 1.3 }}>
+                    {parts[1] || ""}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <LiveCaptionFooter words={scene.words} fallbackSubtitle={scene.subtitle} palette={palette} />
+      </AbsoluteFill>
+    );
+  }
+
+  // 8. PROCESS FLOW (Sequential Vertical Diagram)
+  if (kind === "process-flow") {
+    const steps = bullets.length > 0 ? bullets.slice(0, 3) : [subKeyword || headlineAccent || "TAHAP UTAMA"];
+
+    return (
+      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
+        <CinematicBackdrop palette={palette} showGeometry={true} />
+
+        <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 58px", textAlign: "center" }}>
+          <KineticHeadline
+            topText={headline}
+            accentText={headlineAccent}
+            size={60}
+            fgColor={palette.fg}
+            accentColor={palette.accent}
+          />
+
+          <div style={{ marginTop: 72, display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
+            {steps.map((st, idx) => {
+              const sPhys = useMotionPhysics(frame, fps, idx * 12);
+              return (
+                <React.Fragment key={idx}>
+                  <div
+                    style={{
+                      width: "100%",
+                      backgroundColor: palette.cardBg,
+                      border: `3px solid ${palette.cardBorder}`,
+                      borderRadius: 24,
+                      padding: "34px 28px",
+                      fontSize: 32,
+                      fontWeight: 900,
+                      color: palette.fg,
+                      opacity: sPhys.easeProgress,
+                      transform: `scale(${interpolate(sPhys.springPop, [0, 1], [0.88, 1])})`
+                    }}
+                  >
+                    {st}
+                  </div>
+                  {idx < steps.length - 1 ? (
+                    <div style={{ fontSize: 40, fontWeight: 900, color: palette.accent, opacity: sPhys.followThrough }}>
+                      ↓
+                    </div>
+                  ) : null}
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </div>
+
+        <LiveCaptionFooter words={scene.words} fallbackSubtitle={scene.subtitle} palette={palette} />
+      </AbsoluteFill>
+    );
+  }
+
+  // 9. NUMBERED ROADMAP (Works / Books / Action Steps)
+  if (kind === "numbered-roadmap") {
+    const items = bullets.length > 0 ? bullets.slice(0, 3) : [subKeyword || "POIN UTAMA"];
+
+    return (
+      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
+        <CinematicBackdrop palette={palette} showGeometry={false} />
+
+        <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
+          {kicker ? (
+            <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: 4, color: palette.accent, marginBottom: 12 }}>
+              {kicker}
             </div>
           ) : null}
 
-          <KineticHeadline topText={headline || "MENINGGALKAN SALAT"} size={54} accentColor={palette.accent} />
+          <KineticHeadline
+            topText={headline}
+            accentText={headlineAccent}
+            size={60}
+            fgColor={palette.fg}
+            accentColor={palette.accent}
+          />
 
-          {!showOutroBanner ? (
-            <>
-              <div style={{ marginTop: 95, fontSize: 42, fontWeight: 800, lineHeight: 1.5, color: "#F8FAFC" }}>
-                "
-                {parts.length > 1 ? (
-                  <>
-                    {parts[0]}
-                    <span style={{ backgroundColor: "#991B1B", borderBottom: "4px solid #EF4444", color: "#FFFFFF", padding: "4px 16px", borderRadius: 10 }}>
-                      {phrase}
-                    </span>
-                    {parts[1]}
-                  </>
-                ) : (
-                  visibleQuote
-                )}
-                "
-              </div>
-              {scene.sourceLabel && progress > 0.55 ? (
-                <div style={{ marginTop: 34, fontSize: 24, fontWeight: 800, letterSpacing: 3, color: palette.accent }}>
-                  {scene.sourceLabel}
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <div style={{ marginTop: 120 }}>
-              <KineticHeadline topText="BUKAN PERKARA" accentText="RINGAN" size={76} accentColor={palette.accent} delay={Math.floor(dur * 0.72)} />
-            </div>
-          )}
-
-          <div style={{ marginTop: 100, display: "flex", justifyContent: "center" }}>
-            <svg width="200" height="280" viewBox="0 0 200 280" fill="none">
-              <rect x="24" y="18" width="152" height="244" rx="14" fill="#0B4635" stroke={palette.accent} strokeWidth="4" />
-              <path d="M56 235V120C56 75 144 75 144 120V235" stroke={palette.accent} strokeWidth="3" />
-            </svg>
-          </div>
-        </div>
-      </AbsoluteFill>
-    );
-  }
-
-  // 8. SPLIT CONSEQUENCE
-  if (kind === "split-consequence") {
-    const item1 = bullets[0] || "Mengingkari Kewajiban | MURTAD";
-    const item2 = bullets[1] || "Malas atau Lalai | Dosa Besar";
-    const [rawCond1, law1] = item1.includes("|") ? item1.split("|").map((s) => s.trim()) : [item1, "MURTAD"];
-    const [rawCond2, law2] = item2.includes("|") ? item2.split("|").map((s) => s.trim()) : [item2, "Dosa Besar"];
-    const cond1 = rawCond1.split(":")[0].trim();
-    const cond2 = rawCond2.split(":")[0].trim();
-    const showSummaryTable = progress > 0.54;
-    const card1Op = interpolate(progress, [0.06, 0.14], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-    const slashOp = interpolate(progress, [0.2, 0.28], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-    const card2Op = interpolate(progress, [0.32, 0.4], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-
-    return (
-      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, padding: "220px 56px" }}>
-        <CinematicBackdrop bgTop="#16181D" bgBottom="#090A0D" accent={palette.accent} showOctagram={false} />
-
-        <div style={{ zIndex: 2, width: "100%", textAlign: "center" }}>
-          <KineticHeadline topText={headline || "DUA KEADAAN,"} accentText={headlineAccent || "DUA KONSEKUENSI"} size={58} accentColor="#FFFFFF" />
-
-          {!showSummaryTable ? (
-            <div style={{ marginTop: 64, display: "flex", flexDirection: "column", gap: 36 }}>
-              <div style={{ backgroundColor: "rgba(45, 36, 22, 0.85)", border: `3px solid ${palette.accent}`, borderRadius: 28, padding: "44px 32px", opacity: card1Op }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-around" }}>
-                  <svg width="110" height="170" viewBox="0 0 110 170" fill="none">
-                    <circle cx="55" cy="28" r="18" fill="#F8FAFC" />
-                    <path d="M38 56H72L76 156H34L38 56Z" fill="#F8FAFC" />
-                  </svg>
-                  <div style={{ position: "relative", width: 170, height: 170, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <div style={{ width: 160, height: 160, borderRadius: "50%", backgroundColor: "rgba(250,204,21,0.12)", border: `4px solid ${palette.accent}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 44, fontWeight: 900, color: palette.accent }}>
-                      الصَّلَاةُ
-                    </div>
-                    <div style={{ position: "absolute", width: 164, height: 164, borderRadius: "50%", border: "8px solid #EF4444", opacity: slashOp }} />
-                    <div style={{ position: "absolute", width: 170, height: 8, backgroundColor: "#EF4444", transform: "rotate(-45deg)", opacity: slashOp }} />
-                  </div>
-                </div>
-                <div style={{ marginTop: 22, fontSize: 30, fontWeight: 900, letterSpacing: 2, color: "#FFFFFF" }}>{cond1.toUpperCase()}</div>
-              </div>
-
-              <div style={{ backgroundColor: "rgba(20, 32, 56, 0.85)", border: "3px solid #3B82F6", borderRadius: 28, padding: "44px 32px", opacity: card2Op }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-around" }}>
-                  <svg width="110" height="170" viewBox="0 0 110 170" fill="none">
-                    <circle cx="55" cy="28" r="18" fill="#93C5FD" />
-                    <path d="M38 56H72L76 156H34L38 56Z" fill="#93C5FD" />
-                  </svg>
-                  <svg width="170" height="170" viewBox="0 0 170 170" fill="none">
-                    <circle cx="85" cy="85" r="72" stroke={palette.accent} strokeWidth="6" fill="#0F172A" />
-                    <line x1="85" y1="85" x2="85" y2="38" stroke={palette.accent} strokeWidth="5" strokeLinecap="round" transform={`rotate(${(frame * 4) % 360} 85 85)`} />
-                  </svg>
-                </div>
-                <div style={{ marginTop: 22, fontSize: 30, fontWeight: 900, letterSpacing: 2, color: "#FFFFFF" }}>{cond2.toUpperCase()}</div>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div style={{ marginTop: 72, backgroundColor: "#0B2922", border: `3px solid ${palette.accent}`, borderRadius: 26, overflow: "hidden" }}>
-                <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", borderBottom: "2px solid #1E4D40", padding: "24px 20px", fontSize: 28, fontWeight: 900, color: palette.accent }}>
-                  <div>KEADAAN</div>
-                  <div>HUKUM</div>
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", borderBottom: "2px solid #1E4D40", padding: "44px 24px", alignItems: "center" }}>
-                  <div style={{ fontSize: 30, fontWeight: 700, textAlign: "left" }}>{cond1}</div>
-                  <div style={{ fontSize: 38, fontWeight: 900, color: "#F87171" }}>{law1}</div>
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", padding: "44px 24px", alignItems: "center" }}>
-                  <div style={{ fontSize: 30, fontWeight: 700, textAlign: "left" }}>{cond2}</div>
-                  <div style={{ fontSize: 32, fontWeight: 900, color: palette.accent }}>{law2}</div>
-                </div>
-              </div>
-              <div style={{ marginTop: 48, fontSize: 36, fontWeight: 900, color: palette.accent }}>
-                KEDUANYA PERKARA SERIUS — TIDAK BOLEH DIREMEHKAN
-              </div>
-            </>
-          )}
-        </div>
-      </AbsoluteFill>
-    );
-  }
-  // 9. TAUBAT & QADHA STEPS (KOMPAS ARAH KEMBALI + CHECKLIST BERCAHAYA)
-  if (kind === "taubat-steps") {
-    const items =
-      bullets.length >= 2
-        ? bullets.slice(0, 3)
-        : ["SADARI BERATNYA DOSA MENINGGALKAN SALAT", "SEGERA BERTAUBAT NASUHA", "QADHA SELURUH SALAT YANG TERLEWAT"];
-
-    return (
-      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, padding: "230px 60px" }}>
-        <CinematicBackdrop bgTop={palette.bgTop} bgBottom={palette.bgBottom} accent={palette.accent} />
-
-        <div style={{ zIndex: 2, width: "100%", textAlign: "center" }}>
-          <KineticHeadline topText={headline || "TAUBAT &"} accentText={headlineAccent || "QADHA SALAT"} size={66} accentColor={palette.accent} />
-
-          {/* Ikon Kompas Arah Kembali Berputar Lembut */}
-          <div style={{ marginTop: 48, display: "flex", justifyContent: "center" }}>
-            <svg width="210" height="210" viewBox="0 0 210 210" fill="none">
-              <circle cx="105" cy="105" r="88" stroke={palette.accent} strokeWidth="5" fill="#0B3B2E" />
-              <polygon points="105,32 122,105 105,178 88,105" fill={palette.accent} transform={`rotate(${Math.sin(frame / 18) * 14} 105 105)`} />
-              <circle cx="105" cy="105" r="14" fill="#05120E" />
-            </svg>
-          </div>
-
-          <div style={{ marginTop: 54, display: "flex", flexDirection: "column", gap: 24 }}>
+          <div style={{ marginTop: 68, display: "flex", flexDirection: "column", gap: 26 }}>
             {items.map((txt, idx) => {
-              const stepOp = interpolate(progress, [0.15 + idx * 0.2, 0.28 + idx * 0.2], [0, 1], {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp"
-              });
+              const itemPhys = useMotionPhysics(frame, fps, 10 + idx * 10);
               return (
                 <div
                   key={idx}
@@ -912,109 +1221,127 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
                     display: "flex",
                     alignItems: "center",
                     gap: 24,
-                    backgroundColor: "rgba(11, 59, 46, 0.92)",
-                    border: `3px solid ${palette.accent}`,
-                    borderRadius: 22,
-                    padding: "28px 28px",
-                    opacity: stepOp
+                    backgroundColor: palette.cardBg,
+                    border: `2.5px solid ${palette.cardBorder}`,
+                    borderRadius: 24,
+                    padding: "30px 28px",
+                    opacity: itemPhys.easeProgress,
+                    transform: `translateX(${interpolate(itemPhys.easeProgress, [0, 1], [-24, 0])}px)`
                   }}
                 >
-                  <div style={{ width: 52, height: 52, borderRadius: "50%", backgroundColor: palette.accent, color: "#05120E", fontSize: 30, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                  <div
+                    style={{
+                      width: 56,
+                      height: 56,
+                      borderRadius: "50%",
+                      backgroundColor: palette.accent,
+                      color: palette.bgBottom,
+                      fontSize: 30,
+                      fontWeight: 900,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0
+                    }}
+                  >
                     {idx + 1}
                   </div>
-                  <div style={{ fontSize: 30, fontWeight: 800, textAlign: "left", color: "#FFFFFF" }}>{txt}</div>
+                  <div style={{ fontSize: 31, fontWeight: 800, textAlign: "left", color: palette.fg, lineHeight: 1.3 }}>
+                    {txt}
+                  </div>
                 </div>
               );
             })}
           </div>
         </div>
+
+        <LiveCaptionFooter words={scene.words} fallbackSubtitle={scene.subtitle} palette={palette} />
       </AbsoluteFill>
     );
   }
 
-  // 10. MOSQUE DAWN WALK + 5 LIGHT ORBS + END-CARD KALIGRAFI KITAB
-  const walkX = interpolate(progress, [0.05, 0.52], [140, 490], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp"
-  });
-  const stepSwing = Math.sin(frame / 4) * (progress < 0.52 ? 16 : 0);
-  const showEndCard = progress > 0.86;
-  const endOrbCoords = [
-    { cx: 185, cy: 1210 },
-    { cx: 365, cy: 1185 },
-    { cx: 650, cy: 1185 },
-    { cx: 810, cy: 1185 },
-    { cx: 970, cy: 1185 }
-  ];
-
+  // 10. LEGACY OUTRO (Atmospheric Closing End-Card — 100% Content-Driven)
   return (
-    <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg }}>
-      <CinematicBackdrop bgTop={palette.bgTop} bgBottom={palette.bgBottom} accent={palette.accent} showOctagram={showEndCard} dawnProgress={showEndCard ? 0 : progress} />
+    <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
+      <CinematicBackdrop palette={palette} showGeometry={true} showSpotlight={true} horizonGlow={progress} />
 
-      {!showEndCard ? (
-        <>
-          <div style={{ position: "absolute", top: 380, width: "100%", padding: "0 48px" }}>
-            {progress < 0.35 ? (
-              <KineticHeadline topText="JAGALAH" accentText="SALAT" size={84} accentColor={palette.accent} />
-            ) : progress < 0.62 ? (
-              <KineticHeadline topText="LIMA WAKTU" size={84} accentColor={palette.accent} delay={Math.floor(dur * 0.35)} />
-            ) : (
-              <KineticHeadline topText="JANGAN" accentText="TINGGALKAN" size={84} accentColor={palette.accent} delay={Math.floor(dur * 0.62)} />
-            )}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "0 58px",
+          textAlign: "center"
+        }}
+      >
+        {arabic ? (
+          <div style={{ fontSize: 88, fontWeight: 900, color: palette.accent, direction: "rtl", marginBottom: 20 }}>
+            {arabic}
           </div>
+        ) : null}
 
-          <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
-            <rect x="0" y="1380" width="1080" height="540" fill="#1C1914" />
-            <rect x="275" y="880" width="38" height="500" fill="#0B3B2E" />
-            <polygon points="294,830 268,880 320,880" fill="#0B3B2E" />
-            <circle cx="294" cy="816" r="10" fill={palette.accent} />
-            <path d="M440 1120C440 960 720 890 720 890C720 890 1000 960 1000 1120H440Z" fill="#0B3B2E" />
-            <circle cx="720" cy="872" r="12" fill={palette.accent} />
-            <rect x="390" y="1120" width="660" height="260" fill="#0B3B2E" />
-            {[520, 680, 840].map((wx, idx) => (
-              <rect key={idx} x={wx} y="1195" width="44" height="84" rx="22" fill="#FDE68A" />
-            ))}
-            <polygon points="430,1450 650,1450 675,1520 405,1520" fill="#0B4635" stroke={palette.accent} strokeWidth="4" />
+        {sourceLabel || kicker ? (
+          <div
+            style={{
+              padding: "10px 28px",
+              borderRadius: 999,
+              border: `2px solid ${palette.accent}`,
+              backgroundColor: palette.accentSoft,
+              fontSize: 24,
+              fontWeight: 800,
+              letterSpacing: 3,
+              color: palette.accent,
+              marginBottom: 34
+            }}
+          >
+            {sourceLabel || kicker}
+          </div>
+        ) : null}
 
-            <g transform={`translate(${walkX}, 1150)`}>
-              <circle cx="32" cy="28" r="22" fill="#F8FAFC" />
-              <path d="M14 62C14 52 50 52 50 62L56 178H8L14 62Z" fill="#F8FAFC" />
-              {progress >= 0.52 ? (
-                <path d="M38 78L56 112L36 120" stroke="#FDE68A" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
-              ) : null}
-              <line x1="24" y1="178" x2={24 - stepSwing} y2="270" stroke="#F8FAFC" strokeWidth="14" strokeLinecap="round" />
-              <line x1="40" y1="178" x2={40 + stepSwing} y2="270" stroke="#F8FAFC" strokeWidth="14" strokeLinecap="round" />
-            </g>
+        <KineticHeadline
+          topText={headline || "WARISAN ABADI"}
+          accentText={headlineAccent}
+          size={68}
+          fgColor={palette.fg}
+          accentColor={palette.accent}
+        />
 
-            {progress > 0.66
-              ? endOrbCoords.map((orb, idx) => {
-                  const op = interpolate(progress, [0.66 + idx * 0.03, 0.72 + idx * 0.03], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-                  return (
-                    <g key={idx} opacity={op}>
-                      <circle cx={orb.cx} cy={orb.cy} r="28" fill={`${palette.accent}22`} stroke={palette.accent} strokeWidth="2.5" />
-                      <circle cx={orb.cx} cy={orb.cy} r="9" fill={palette.accent} />
-                    </g>
-                  );
-                })
-              : null}
-          </svg>
-        </>
-      ) : (
-        /* END-CARD KALIGRAFI KITAB PENUTUP */
-        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 64px", textAlign: "center" }}>
-          <div style={{ fontSize: 108, fontWeight: 900, color: palette.accent, direction: "rtl" }}>رُبْعُ الْعِبَادَاتِ</div>
-          <div style={{ fontSize: 44, fontWeight: 900, letterSpacing: 6, color: "#FFFFFF", marginTop: 12 }}>RUBU' IBADAT</div>
-          <div style={{ width: 520, height: 3, backgroundColor: palette.accent, margin: "44px 0" }} />
-          <div style={{ fontSize: 96, fontWeight: 900, color: palette.accent, direction: "rtl" }}>كِتَابُ الصَّلَاةِ</div>
-          <div style={{ fontSize: 40, fontWeight: 800, letterSpacing: 6, color: "#CBD5E1", marginTop: 12 }}>KITAB SHALAT</div>
-        </div>
-      )}
+        <div
+          style={{
+            width: interpolate(mainPhys.easeProgress, [0, 1], [0, 480]),
+            height: 4,
+            backgroundColor: palette.accent,
+            margin: "42px 0",
+            borderRadius: 2
+          }}
+        />
+
+        {subKeyword ? (
+          <div
+            style={{
+              fontSize: 32,
+              fontWeight: 800,
+              letterSpacing: 3,
+              color: palette.sub,
+              lineHeight: 1.4,
+              opacity: mainPhys.followThrough
+            }}
+          >
+            {subKeyword}
+          </div>
+        ) : null}
+      </div>
+
+      <LiveCaptionFooter words={scene.words} fallbackSubtitle={scene.subtitle} palette={palette} />
     </AbsoluteFill>
   );
 };
 
 // ============================================================================
-// EXCEL & CALENDAR ENGINE
+// EXCEL & CALENDAR ENGINE (PRESERVED & INTACT)
 // ============================================================================
 const MONTH_CONFIG: Record<
   string,
@@ -1227,12 +1554,17 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
 };
 
 export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => {
+  const frame = useCurrentFrame();
   const scenes = Array.isArray(props.scenes) ? props.scenes : [];
-  const theme = props.theme || "islamic-emerald";
+  const theme = props.theme || "editorial-emerald";
   const audioFile = (props.audioFile || "").trim();
+  const totalFrames = Math.max(1, Number(props.durationInFrames) || 1);
+  const globalProgress = Math.min(100, Math.max(0, (frame / totalFrames) * 100));
+
+  const activePalette = getThemePalette(theme);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#05120E" }}>
+    <AbsoluteFill style={{ backgroundColor: activePalette.bgBottom }}>
       {audioFile ? <Audio src={staticFile(audioFile)} /> : null}
 
       {scenes.map((scene, idx) => {
@@ -1244,11 +1576,34 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => 
             {scene.layoutType === "excel-grid" || theme === "excel-light" ? (
               <ExcelGridStage scene={scene} />
             ) : (
-              <ChoreographedSceneStage scene={scene} theme={theme} />
+              <SmartStudioStage scene={scene} theme={theme} />
             )}
           </Sequence>
         );
       })}
+
+      {/* Sleek Top Studio Progress Bar */}
+      {theme !== "excel-light" ? (
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 8,
+            backgroundColor: "rgba(255,255,255,0.12)",
+            zIndex: 50
+          }}
+        >
+          <div
+            style={{
+              height: "100%",
+              width: `${globalProgress}%`,
+              backgroundColor: activePalette.accent
+            }}
+          />
+        </div>
+      ) : null}
     </AbsoluteFill>
   );
 };
