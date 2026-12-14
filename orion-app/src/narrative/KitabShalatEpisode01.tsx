@@ -317,7 +317,7 @@ const AbilityPoses: React.FC = () => {
     <div style={{ position: "absolute", left: 4, right: 4, bottom: 0, display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12 }}>
       {poses.map((pose, index) => (
         <MotionStagger key={pose.kind} index={index} step={9} distance={28}>
-          <MotionFollowThrough delay={pose.delay + 8} distance={7}>
+          <KineticReveal delay={pose.delay} distance={18} scaleFrom={0.9}>
             <div style={{ padding: "10px 6px 12px", textAlign: "center", background: "linear-gradient(145deg,rgba(4,27,25,.96),rgba(9,55,47,.88))", border: "1px solid rgba(216,182,106,.52)", boxShadow: "0 12px 30px rgba(0,0,0,.24)" }}>
               <svg viewBox="0 0 140 100" width="100%" height="82">
                 <g fill="none" stroke={PALETTE.gold} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
@@ -329,7 +329,7 @@ const AbilityPoses: React.FC = () => {
               </svg>
               <div style={{ color: PALETTE.ivory, fontSize: 15, fontWeight: 900, letterSpacing: 1 }}>{pose.label}</div>
             </div>
-          </MotionFollowThrough>
+          </KineticReveal>
         </MotionStagger>
       ))}
     </div>
