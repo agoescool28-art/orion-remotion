@@ -57,6 +57,7 @@ export interface SceneItem {
     | "isometric-pillars"
     | "quote-highlight"
     | "split-consequence"
+    | "taubat-steps"
     | "mosque-dawn-walk";
   arabicCalligraphy?: string;
   arabicSub?: string;
@@ -95,9 +96,6 @@ export function sanitizeGlyphs(text = ""): string {
     .replace(/\uFDFB/g, "Jalla Jalaluhu");
 }
 
-// ============================================================================
-// 8-PRINCIPLE MOTION GRAPHIC PHYSICS ENGINE
-// ============================================================================
 export function useMotionPhysics(frame: number, fps: number, delay = 0) {
   const localFrame = Math.max(0, frame - delay);
 
@@ -113,19 +111,6 @@ export function useMotionPhysics(frame: number, fps: number, delay = 0) {
     config: { damping: 12, stiffness: 160, mass: 0.9 }
   });
 
-  const squashStretchY = interpolate(
-    localFrame,
-    [0, 7, 14, 22],
-    [1.22, 0.87, 1.06, 1],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-  const squashStretchX = interpolate(
-    localFrame,
-    [0, 7, 14, 22],
-    [0.85, 1.14, 0.96, 1],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-
   const followThrough = spring({
     frame: Math.max(0, localFrame - 7),
     fps,
@@ -133,37 +118,16 @@ export function useMotionPhysics(frame: number, fps: number, delay = 0) {
   });
 
   const floatY = Math.sin((frame + delay * 3) / 18) * 7;
-  const floatRotate = Math.sin((frame + delay * 2) / 26) * 1.4;
-  const spriteIndex = Math.floor(frame / 8) % 4;
-
-  const trailOpacity = interpolate(localFrame, [0, 4, 16], [0, 0.28, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp"
-  });
-  const trailOffset = interpolate(localFrame, [0, 16], [56, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-    easing: Easing.out(Easing.cubic)
-  });
 
   return {
     localFrame,
     easeProgress,
     springPop,
-    squashStretchX,
-    squashStretchY,
     followThrough,
-    floatY,
-    floatRotate,
-    spriteIndex,
-    trailOpacity,
-    trailOffset
+    floatY
   };
 }
 
-// ============================================================================
-// CINEMATIC BACKDROP WITH ISLAMIC OCTAGRAM GEOMETRY & DYNAMIC ATMOSPHERE
-// ============================================================================
 const CinematicBackdrop: React.FC<{
   bgTop: string;
   bgBottom: string;
@@ -199,14 +163,13 @@ const CinematicBackdrop: React.FC<{
       style={{
         background:
           dawnProgress > 0
-            ? `linear-gradient(180deg, #061310 0%, rgba(28, 69, 54, ${
+            ? `linear-gradient(180deg, #061310 0%, rgba(34, 78, 60, ${
                 0.35 + dawnProgress * 0.55
-              }) 62%, rgba(92, 74, 42, ${0.15 + dawnProgress * 0.45}) 100%)`
+              }) 62%, rgba(105, 84, 46, ${0.15 + dawnProgress * 0.45}) 100%)`
             : `radial-gradient(circle at 50% 35%, ${bgTop} 0%, ${bgBottom} 82%)`,
         overflow: "hidden"
       }}
     >
-      {/* Geometri Bintang Segi Delapan Halus (Rubu' el Hizb) */}
       {showOctagram ? (
         <svg
           width="900"
@@ -220,15 +183,7 @@ const CinematicBackdrop: React.FC<{
             transform: `rotate(${octagramRot}deg)`
           }}
         >
-          <rect
-            x="210"
-            y="210"
-            width="480"
-            height="480"
-            fill="none"
-            stroke={accent}
-            strokeWidth="2.5"
-          />
+          <rect x="210" y="210" width="480" height="480" fill="none" stroke={accent} strokeWidth="2.5" />
           <rect
             x="210"
             y="210"
@@ -243,7 +198,6 @@ const CinematicBackdrop: React.FC<{
         </svg>
       ) : null}
 
-      {/* Sorot Cahaya Vertikal Sinematik */}
       {showSpotlight ? (
         <div
           style={{
@@ -260,20 +214,12 @@ const CinematicBackdrop: React.FC<{
         />
       ) : null}
 
-      {/* Partikel Bintang & Debu Cahaya */}
       <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
         {particles.map((pt, i) => {
           const dy = ((frame * pt.s + pt.p * 18) % 280) - 140;
           const alpha = 0.22 + Math.sin((frame + pt.p) / 14) * 0.18;
           return (
-            <circle
-              key={i}
-              cx={pt.x}
-              cy={pt.y - dy}
-              r={pt.r}
-              fill="#FFFFFF"
-              opacity={Math.max(0.06, alpha)}
-            />
+            <circle key={i} cx={pt.x} cy={pt.y - dy} r={pt.r} fill="#FFFFFF" opacity={Math.max(0.06, alpha)} />
           );
         })}
       </svg>
@@ -281,9 +227,6 @@ const CinematicBackdrop: React.FC<{
   );
 };
 
-// ============================================================================
-// KINETIC TYPEWRITER / MASK REVEAL HEADLINE
-// ============================================================================
 const KineticHeadline: React.FC<{
   topText?: string;
   accentText?: string;
@@ -300,7 +243,7 @@ const KineticHeadline: React.FC<{
   const charCount = Math.max(
     1,
     Math.floor(
-      interpolate(phys.localFrame, [0, 18], [0, cleanTop.length], {
+      interpolate(phys.localFrame, [0, 16], [0, cleanTop.length], {
         extrapolateRight: "clamp"
       })
     )
@@ -316,7 +259,7 @@ const KineticHeadline: React.FC<{
             lineHeight: 1.12,
             color: "#F8FAFC",
             letterSpacing: 1,
-            transform: `translateY(${interpolate(phys.easeProgress, [0, 1], [24, 0])}px)`,
+            transform: `translateY(${interpolate(phys.easeProgress, [0, 1], [20, 0])}px)`,
             opacity: phys.easeProgress
           }}
         >
@@ -344,7 +287,7 @@ const KineticHeadline: React.FC<{
 };
 
 // ============================================================================
-// 8 MULTI-BEAT CHOREOGRAPHED CINEMATIC SCENES (ALA CLAUDE MOTION EXPLAINER)
+// 10 MULTI-BEAT CHOREOGRAPHED CINEMATIC SCENES (FINAL POLISH)
 // ============================================================================
 const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = ({
   scene,
@@ -357,12 +300,12 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
 
   const palette =
     theme === "industrial-carbon"
-      ? { bgTop: "#1E293B", bgBottom: "#090D16", fg: "#F8FAFC", accent: "#F59E0B", sub: "#CBD5E1", card: "#111827" }
+      ? { bgTop: "#1E293B", bgBottom: "#090D16", fg: "#F8FAFC", accent: "#F59E0B", sub: "#CBD5E1" }
       : theme === "editorial-paper"
-      ? { bgTop: "#292524", bgBottom: "#12100E", fg: "#FAFAF9", accent: "#F59E0B", sub: "#D6D3D1", card: "#1C1917" }
+      ? { bgTop: "#292524", bgBottom: "#12100E", fg: "#FAFAF9", accent: "#F59E0B", sub: "#D6D3D1" }
       : theme === "claude-blueprint"
-      ? { bgTop: "#132A4A", bgBottom: "#070E1A", fg: "#F8FAFC", accent: "#38BDF8", sub: "#CBD5E1", card: "#0F172A" }
-      : { bgTop: "#0F362C", bgBottom: "#05120E", fg: "#F8FAFC", accent: "#FACC15", sub: "#A7F3D0", card: "#09261E" };
+      ? { bgTop: "#132A4A", bgBottom: "#070E1A", fg: "#F8FAFC", accent: "#38BDF8", sub: "#CBD5E1" }
+      : { bgTop: "#0F362C", bgBottom: "#05120E", fg: "#F8FAFC", accent: "#FACC15", sub: "#A7F3D0" };
 
   const kind = scene.choreography || "hero-prayer-mat";
   const kicker = sanitizeGlyphs(scene.kicker || scene.stepBadge || "");
@@ -375,9 +318,7 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
 
   const mainPhys = useMotionPhysics(frame, fps, 0);
 
-  // --------------------------------------------------------------------------
-  // 1. HERO PRAYER MAT + 5 LIGHT ORBS + MOSQUE SILHOUETTE (MULTI-BEAT)
-  // --------------------------------------------------------------------------
+  // 1. HERO PRAYER MAT
   if (kind === "hero-prayer-mat") {
     const beat2 = progress > 0.35;
     const beat3 = progress > 0.65;
@@ -391,15 +332,8 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
 
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg }}>
-        <CinematicBackdrop
-          bgTop={palette.bgTop}
-          bgBottom={palette.bgBottom}
-          accent={palette.accent}
-          showOctagram={false}
-          showSpotlight={true}
-        />
+        <CinematicBackdrop bgTop={palette.bgTop} bgBottom={palette.bgBottom} accent={palette.accent} showOctagram={false} showSpotlight={true} />
 
-        {/* Beat 1 Kicker di Atas */}
         <div
           style={{
             position: "absolute",
@@ -417,7 +351,6 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
           </div>
         </div>
 
-        {/* Siluet Masjid di Dasar Layar pada Beat 2-3 */}
         <svg
           width="1080"
           height="420"
@@ -436,7 +369,6 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
           <rect x="270" y="260" width="540" height="160" fill="#0D3B2E" />
         </svg>
 
-        {/* Sajadah Hijau Zamrud & Bingkai Emas */}
         <div
           style={{
             position: "absolute",
@@ -448,47 +380,25 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
           }}
         >
           <svg width="360" height="540" viewBox="0 0 360 540" fill="none">
-            <rect
-              x="42"
-              y="36"
-              width="276"
-              height="468"
-              rx="20"
-              fill="#0B4635"
-              stroke={palette.accent}
-              strokeWidth="5"
-            />
-            {/* Rumbai Sajadah Atas & Bawah */}
+            <rect x="42" y="36" width="276" height="468" rx="20" fill="#0B4635" stroke={palette.accent} strokeWidth="5" />
             {Array.from({ length: 14 }).map((_, i) => (
               <React.Fragment key={i}>
                 <line x1={62 + i * 18} y1="16" x2={62 + i * 18} y2="36" stroke={palette.accent} strokeWidth="3" />
                 <line x1={62 + i * 18} y1="504" x2={62 + i * 18} y2="524" stroke={palette.accent} strokeWidth="3" />
               </React.Fragment>
             ))}
-            {/* Lengkungan Mihrab */}
-            <path
-              d="M95 455V235C95 140 265 140 265 235V455"
-              stroke={palette.accent}
-              strokeWidth="4"
-            />
-            <path
-              d="M118 455V245C118 175 242 175 242 245V455"
-              stroke={palette.sub}
-              strokeWidth="2.5"
-            />
+            <path d="M95 455V235C95 140 265 140 265 235V455" stroke={palette.accent} strokeWidth="4" />
+            <path d="M118 455V245C118 175 242 175 242 245V455" stroke={palette.sub} strokeWidth="2.5" />
           </svg>
         </div>
 
-        {/* 5 Lingkaran Cahaya Waktu Salat Muncul Bertahap */}
         {beat2 ? (
           <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
             {orbCoords.map((orb, idx) => {
-              const orbProgress = interpolate(
-                progress,
-                [0.35 + idx * 0.04, 0.42 + idx * 0.04],
-                [0, 1],
-                { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-              );
+              const orbProgress = interpolate(progress, [0.35 + idx * 0.04, 0.42 + idx * 0.04], [0, 1], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp"
+              });
               return (
                 <g key={idx} opacity={orbProgress} transform={`translate(0, ${Math.sin((frame + idx * 10) / 14) * 6})`}>
                   <circle cx={orb.cx} cy={orb.cy} r="32" fill={`${palette.accent}18`} stroke={palette.accent} strokeWidth="2.5" />
@@ -499,61 +409,34 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
           </svg>
         ) : null}
 
-        {/* Tipografi Kinetik Bawah yang Berganti per Beat */}
         <div style={{ position: "absolute", bottom: 260, width: "100%", padding: "0 50px" }}>
           {!beat2 ? (
             <KineticHeadline topText={headline || "SATU IBADAH"} size={82} accentColor={palette.accent} />
           ) : !beat3 ? (
             <KineticHeadline topText="" accentText="LIMA WAKTU" size={82} accentColor={palette.accent} delay={Math.floor(dur * 0.35)} />
           ) : (
-            <KineticHeadline
-              topText="JANGAN PERNAH"
-              accentText="DITINGGALKAN"
-              size={72}
-              accentColor={palette.accent}
-              delay={Math.floor(dur * 0.65)}
-            />
+            <KineticHeadline topText="JANGAN PERNAH" accentText="DITINGGALKAN" size={72} accentColor={palette.accent} delay={Math.floor(dur * 0.65)} />
           )}
         </div>
       </AbsoluteFill>
     );
   }
 
-  // --------------------------------------------------------------------------
-  // 2. POSE MORPHING SEQUENCE (BERDIRI -> RUKU -> SUJUD -> DUDUK TAHIYAT)
-  // --------------------------------------------------------------------------
+  // 2. POSE MORPHING SEQUENCE
   if (kind === "pose-sequence") {
-    const poseIdx = Math.floor(progress * 4) % 4; // 0: Berdiri, 1: Ruku, 2: Sujud, 3: Duduk
-
+    const poseIdx = Math.floor(progress * 4) % 4;
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg }}>
         <CinematicBackdrop bgTop={palette.bgTop} bgBottom={palette.bgBottom} accent={palette.accent} />
 
-        {/* Alur Atas: DOA -> UCAPAN -> PERBUATAN */}
-        <div
-          style={{
-            position: "absolute",
-            top: 230,
-            width: "100%",
-            textAlign: "center",
-            fontSize: 28,
-            fontWeight: 800,
-            letterSpacing: 4,
-            color: palette.accent,
-            opacity: mainPhys.easeProgress
-          }}
-        >
+        <div style={{ position: "absolute", top: 230, width: "100%", textAlign: "center", fontSize: 28, fontWeight: 800, letterSpacing: 4, color: palette.accent, opacity: mainPhys.easeProgress }}>
           {kicker || "DOA  →  UCAPAN  →  PERBUATAN"}
         </div>
 
-        {/* Siluet Figur Salat Dinamis 4 Pose */}
         <div style={{ position: "absolute", top: 580, width: "100%", display: "flex", justifyContent: "center" }}>
           <svg width="560" height="480" viewBox="0 0 560 480" fill="none">
-            {/* Garis Lantai Sajadah Emas */}
             <line x1="80" y1="390" x2="480" y2="390" stroke={palette.accent} strokeWidth="4" />
-
             {poseIdx === 0 ? (
-              /* Pose 0: Berdiri Sedekap */
               <g transform="translate(240, 80)">
                 <circle cx="40" cy="36" r="24" fill="#F8FAFC" />
                 <path d="M24 72C24 62 56 62 56 72L60 190H20L24 72Z" fill="#F8FAFC" />
@@ -561,7 +444,6 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
                 <rect x="24" y="190" width="32" height="114" rx="14" fill="#F8FAFC" />
               </g>
             ) : poseIdx === 1 ? (
-              /* Pose 1: Ruku */
               <g transform="translate(200, 140)">
                 <circle cx="132" cy="56" r="24" fill="#F8FAFC" />
                 <path d="M32 62C32 46 112 46 112 62L112 94H32V62Z" fill="#F8FAFC" />
@@ -569,7 +451,6 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
                 <rect x="24" y="88" width="32" height="156" rx="14" fill="#F8FAFC" />
               </g>
             ) : poseIdx === 2 ? (
-              /* Pose 2: Sujud */
               <g transform="translate(160, 250)">
                 <circle cx="215" cy="112" r="22" fill="#F8FAFC" />
                 <path d="M74 68C115 44 175 68 196 102L174 122C150 96 108 88 84 106Z" fill="#F8FAFC" />
@@ -577,7 +458,6 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
                 <line x1="158" y1="106" x2="184" y2="132" stroke="#FDE68A" strokeWidth="13" strokeLinecap="round" />
               </g>
             ) : (
-              /* Pose 3: Duduk Iftirasy */
               <g transform="translate(210, 150)">
                 <circle cx="48" cy="40" r="24" fill="#F8FAFC" />
                 <path d="M30 76C30 66 66 66 66 76L72 178H28L30 76Z" fill="#F8FAFC" />
@@ -588,14 +468,11 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
           </svg>
         </div>
 
-        {/* Kaligrafi Besar atau 2 Pill Komponen */}
         <div style={{ position: "absolute", bottom: 260, width: "100%", padding: "0 56px", textAlign: "center" }}>
           {arabic && progress < 0.45 ? (
             <>
               <div style={{ fontSize: 38, color: palette.sub, marginBottom: 8 }}>{arabicSub}</div>
-              <div style={{ fontSize: 120, fontWeight: 800, color: palette.accent, direction: "rtl" }}>
-                {arabic}
-              </div>
+              <div style={{ fontSize: 120, fontWeight: 800, color: palette.accent, direction: "rtl" }}>{arabic}</div>
             </>
           ) : (
             <div style={{ display: "flex", gap: 24, justifyContent: "center" }}>
@@ -608,9 +485,8 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
                     border: `3px solid ${palette.accent}`,
                     borderRadius: 22,
                     padding: "24px 20px",
-                    fontSize: 34,
+                    fontSize: 32,
                     fontWeight: 900,
-                    letterSpacing: 2,
                     color: "#FFFFFF"
                   }}
                 >
@@ -624,9 +500,7 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
     );
   }
 
-  // --------------------------------------------------------------------------
-  // 3. FLOWCHART DIAGRAM (TAKBIR -> RANGKAIAN -> SALAM)
-  // --------------------------------------------------------------------------
+  // 3. FLOWCHART DIAGRAM
   if (kind === "flow-diagram") {
     const steps =
       bullets.length >= 2
@@ -636,14 +510,8 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, padding: "240px 64px" }}>
         <CinematicBackdrop bgTop={palette.bgTop} bgBottom={palette.bgBottom} accent={palette.accent} />
-
         <div style={{ zIndex: 2, width: "100%", textAlign: "center" }}>
-          <KineticHeadline
-            topText={headline || "TAKBIR →"}
-            accentText={headlineAccent || "SALAM"}
-            size={66}
-            accentColor={palette.accent}
-          />
+          <KineticHeadline topText={headline || "TAKBIR →"} accentText={headlineAccent || "SALAM"} size={66} accentColor={palette.accent} />
 
           <div style={{ marginTop: 90, display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
             {steps.map((st, idx) => {
@@ -658,11 +526,9 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
                       border: `3px solid ${palette.accent}`,
                       borderRadius: 24,
                       padding: "36px 28px",
-                      fontSize: 36,
+                      fontSize: 34,
                       fontWeight: 900,
-                      letterSpacing: 1.5,
                       color: "#FFFFFF",
-                      boxShadow: "0 16px 34px rgba(0,0,0,0.28)",
                       opacity: sPhys.easeProgress,
                       transform: `scale(${interpolate(sPhys.springPop, [0, 1], [0.86, 1])})`
                     }}
@@ -670,17 +536,7 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
                     {st}
                   </div>
                   {idx < steps.length - 1 ? (
-                    <div
-                      style={{
-                        fontSize: 44,
-                        fontWeight: 900,
-                        color: palette.accent,
-                        opacity: sPhys.followThrough,
-                        transform: `translateY(${interpolate(sPhys.followThrough, [0, 1], [-12, 0])}px)`
-                      }}
-                    >
-                      ↓
-                    </div>
+                    <div style={{ fontSize: 44, fontWeight: 900, color: palette.accent, opacity: sPhys.followThrough }}>↓</div>
                   ) : null}
                 </React.Fragment>
               );
@@ -688,20 +544,7 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
           </div>
 
           {subKeyword ? (
-            <div
-              style={{
-                display: "inline-block",
-                marginTop: 54,
-                backgroundColor: "#785C2A",
-                border: `2px solid ${palette.accent}`,
-                borderRadius: 16,
-                padding: "14px 30px",
-                fontSize: 26,
-                fontWeight: 800,
-                letterSpacing: 2,
-                color: "#FEF08A"
-              }}
-            >
+            <div style={{ display: "inline-block", marginTop: 54, backgroundColor: "#785C2A", border: `2px solid ${palette.accent}`, borderRadius: 16, padding: "14px 30px", fontSize: 26, fontWeight: 800, color: "#FEF08A" }}>
               + {subKeyword}
             </div>
           ) : null}
@@ -710,9 +553,7 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
     );
   }
 
-  // --------------------------------------------------------------------------
-  // 4. ARC TRAJECTORY ASCENSION (KOMET CAHAYA MELESAT KE LANGIT ISRA MIKRAJ)
-  // --------------------------------------------------------------------------
+  // 4. ARC ASCENSION
   if (kind === "arc-ascension") {
     const arcProg = interpolate(progress, [0.1, 0.7], [0, 1], {
       extrapolateLeft: "clamp",
@@ -726,26 +567,15 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg }}>
         <CinematicBackdrop bgTop="#10293D" bgBottom="#061019" accent={palette.accent} />
 
-        {/* Judul Isra Mi'raj */}
         <div style={{ position: "absolute", top: 340, width: "100%", padding: "0 48px", textAlign: "center" }}>
           <KineticHeadline topText={headline || "ISRA' MI'RAJ"} size={82} accentColor={palette.accent} />
           {subKeyword ? (
-            <div
-              style={{
-                fontSize: 32,
-                fontWeight: 800,
-                letterSpacing: 3,
-                color: palette.accent,
-                marginTop: 18,
-                opacity: interpolate(progress, [0.25, 0.35], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
-              }}
-            >
+            <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: 3, color: palette.accent, marginTop: 18, opacity: interpolate(progress, [0.25, 0.35], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
               {subKeyword}
             </div>
           ) : null}
         </div>
 
-        {/* Kurva Lintasan Cahaya Melesat ke Langit */}
         <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
           <defs>
             <linearGradient id="arcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
@@ -753,70 +583,35 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
               <stop offset="100%" stopColor={palette.accent} stopOpacity="0.85" />
             </linearGradient>
           </defs>
-          <path
-            d="M 150 1280 Q 520 1120 910 600"
-            stroke="url(#arcGrad)"
-            strokeWidth="12"
-            strokeLinecap="round"
-            fill="none"
-            strokeDasharray="1100"
-            strokeDashoffset={1100 * (1 - arcProg)}
-          />
+          <path d="M 150 1280 Q 520 1120 910 600" stroke="url(#arcGrad)" strokeWidth="12" strokeLinecap="round" fill="none" strokeDasharray="1100" strokeDashoffset={1100 * (1 - arcProg)} />
           <circle cx={dotX} cy={dotY} r="28" fill={`${palette.accent}33`} />
           <circle cx={dotX} cy={dotY} r="13" fill="#FFFBEB" />
-
-          {/* Siluet Masjid di Bawah */}
           <rect x="240" y="1680" width="28" height="240" fill="#0C352B" />
           <rect x="812" y="1680" width="28" height="240" fill="#0C352B" />
           <path d="M340 1790C340 1690 540 1640 540 1640C540 1640 740 1690 740 1790H340Z" fill="#0C352B" />
           <rect x="300" y="1790" width="480" height="130" fill="#0C352B" />
         </svg>
 
-        {/* Beat Akhir: 5 Lingkaran Cahaya & Teks Penegas */}
         {progress > 0.55 ? (
           <div style={{ position: "absolute", bottom: 320, width: "100%", textAlign: "center" }}>
             <div style={{ display: "flex", justifyContent: "center", gap: 46, marginBottom: 42 }}>
               {[0, 1, 2, 3, 4].map((i) => {
-                const p = interpolate(progress, [0.55 + i * 0.04, 0.62 + i * 0.04], [0, 1], {
-                  extrapolateLeft: "clamp",
-                  extrapolateRight: "clamp"
-                });
+                const p = interpolate(progress, [0.55 + i * 0.04, 0.62 + i * 0.04], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
                 return (
-                  <div
-                    key={i}
-                    style={{
-                      width: 68,
-                      height: 68,
-                      borderRadius: "50%",
-                      border: `3px solid ${palette.accent}`,
-                      backgroundColor: `${palette.accent}22`,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      opacity: p,
-                      transform: `scale(${0.7 + p * 0.3})`
-                    }}
-                  >
+                  <div key={i} style={{ width: 68, height: 68, borderRadius: "50%", border: `3px solid ${palette.accent}`, backgroundColor: `${palette.accent}22`, display: "flex", alignItems: "center", justifyContent: "center", opacity: p, transform: `scale(${0.7 + p * 0.3})` }}>
                     <div style={{ width: 22, height: 22, borderRadius: "50%", backgroundColor: palette.accent }} />
                   </div>
                 );
               })}
             </div>
-            <KineticHeadline
-              topText={bullets[0] || "PERINTAH LANGSUNG"}
-              size={64}
-              accentColor={palette.accent}
-              delay={Math.floor(dur * 0.55)}
-            />
+            <KineticHeadline topText={bullets[0] || "PERINTAH LANGSUNG"} size={64} accentColor={palette.accent} delay={Math.floor(dur * 0.55)} />
           </div>
         ) : null}
       </AbsoluteFill>
     );
   }
 
-  // --------------------------------------------------------------------------
-  // 5. FIVE TIMES DIAL + QURAN VERSE HIGHLIGHT (JAM 5 WAKTU & DALIL)
-  // --------------------------------------------------------------------------
+  // 5. FIVE TIMES DIAL + WEATHER ICONS + QURAN VERSE
   if (kind === "five-times-dial") {
     const handDeg = (frame * 3.2) % 360;
     const showVerse = progress > 0.42;
@@ -826,77 +621,48 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg }}>
         <CinematicBackdrop bgTop={palette.bgTop} bgBottom={palette.bgBottom} accent={palette.accent} showOctagram={false} />
 
-        {/* Judul Atas */}
         {!showVerse ? (
           <div style={{ position: "absolute", top: 300, width: "100%", padding: "0 48px" }}>
-            <KineticHeadline
-              topText={headline || "SALAT MEMILIKI"}
-              accentText={headlineAccent || "WAKTU"}
-              size={72}
-              accentColor={palette.accent}
-            />
+            <KineticHeadline topText={headline || "SALAT MEMILIKI"} accentText={headlineAccent || "WAKTU"} size={72} accentColor={palette.accent} />
           </div>
         ) : null}
 
-        {/* Jam Lingkaran 5 Fase Waktu */}
-        <div
-          style={{
-            position: "absolute",
-            top: showVerse ? 330 : 620,
-            width: "100%",
-            display: "flex",
-            justifyContent: "center",
-            transform: `scale(${showVerse ? 0.72 : 1})`,
-            transition: "all 0.4s ease"
-          }}
-        >
-          <svg width="680" height="520" viewBox="0 0 680 520" fill="none">
-            <circle cx="340" cy="260" r="175" fill="#0B2E26" stroke={palette.accent} strokeWidth="7" />
-            <circle cx="340" cy="260" r="142" stroke="#38BDF8" strokeWidth="14" strokeDasharray="160 800" strokeDashoffset="40" />
-            <circle cx="340" cy="260" r="142" stroke={palette.accent} strokeWidth="14" strokeDasharray="220 800" strokeDashoffset="-160" />
-            <circle cx="340" cy="260" r="142" stroke="#EA580C" strokeWidth="14" strokeDasharray="150 800" strokeDashoffset="-420" />
-            <line
-              x1="340"
-              y1="260"
-              x2="340"
-              y2="135"
-              stroke={palette.accent}
-              strokeWidth="8"
-              strokeLinecap="round"
-              transform={`rotate(${handDeg} 340 260)`}
-            />
-            <circle cx="340" cy="260" r="12" fill={palette.accent} />
+        <div style={{ position: "absolute", top: showVerse ? 300 : 610, width: "100%", display: "flex", justifyContent: "center", transform: `scale(${showVerse ? 0.72 : 1})` }}>
+          <svg width="720" height="560" viewBox="0 0 720 560" fill="none">
+            <circle cx="360" cy="280" r="175" fill="#0B2E26" stroke={palette.accent} strokeWidth="7" />
+            <circle cx="360" cy="280" r="142" stroke="#38BDF8" strokeWidth="14" strokeDasharray="160 800" strokeDashoffset="40" />
+            <circle cx="360" cy="280" r="142" stroke={palette.accent} strokeWidth="14" strokeDasharray="220 800" strokeDashoffset="-160" />
+            <circle cx="360" cy="280" r="142" stroke="#EA580C" strokeWidth="14" strokeDasharray="150 800" strokeDashoffset="-420" />
+            <line x1="360" y1="280" x2="360" y2="155" stroke={palette.accent} strokeWidth="8" strokeLinecap="round" transform={`rotate(${handDeg} 360 280)`} />
+            <circle cx="360" cy="280" r="12" fill={palette.accent} />
 
-            {/* Label 5 Fase Waktu */}
-            <text x="170" y="95" fill="#CBD5E1" fontSize="22" fontWeight="800" textAnchor="middle">MALAM</text>
-            <text x="515" y="95" fill="#FDE68A" fontSize="22" fontWeight="800" textAnchor="middle">FAJAR</text>
-            <text x="575" y="340" fill="#FACC15" fontSize="22" fontWeight="800" textAnchor="middle">SIANG</text>
-            <text x="340" y="485" fill="#FB923C" fontSize="22" fontWeight="800" textAnchor="middle">SORE</text>
+            {/* Ikon & Label 5 Fase Waktu */}
+            <text x="180" y="95" fill="#CBD5E1" fontSize="22" fontWeight="800" textAnchor="middle">MALAM</text>
+            <path d="M184 114C175 114 168 121 168 130C168 139 175 146 184 146C188 146 192 144 195 141C189 141 184 136 184 130C184 124 189 119 195 119C192 116 188 114 184 114Z" fill="#CBD5E1" />
+
+            <text x="540" y="95" fill="#FDE68A" fontSize="22" fontWeight="800" textAnchor="middle">FAJAR</text>
+            <path d="M524 134H556M530 134C530 128 534 124 540 124C546 124 550 128 550 134" stroke="#FDE68A" strokeWidth="4" strokeLinecap="round" />
+
+            <text x="615" y="340" fill="#FACC15" fontSize="22" fontWeight="800" textAnchor="middle">SIANG</text>
+            <circle cx="615" cy="304" r="12" fill="#FACC15" />
+
+            <text x="360" y="535" fill="#FB923C" fontSize="22" fontWeight="800" textAnchor="middle">SORE</text>
+            <circle cx="360" cy="496" r="11" fill="#FB923C" />
+
             <text x="105" y="340" fill="#F87171" fontSize="22" fontWeight="800" textAnchor="middle">SENJA</text>
+            <path d="M88 308H122M94 308C94 302 99 298 105 298C111 298 116 302 116 308" stroke="#F87171" strokeWidth="4" strokeLinecap="round" />
           </svg>
         </div>
 
-        {/* Kartu Ayat / Dalil & Kata Kunci Arab */}
         {showVerse ? (
           <div style={{ position: "absolute", bottom: 250, width: "100%", padding: "0 54px", textAlign: "center" }}>
             {showKeywordCalligraphy ? (
-              <div style={{ fontSize: 112, fontWeight: 900, color: palette.accent, direction: "rtl", marginBottom: 24 }}>
-                {arabic}
-              </div>
+              <div style={{ fontSize: 112, fontWeight: 900, color: palette.accent, direction: "rtl", marginBottom: 24 }}>{arabic}</div>
             ) : null}
 
-            <div
-              style={{
-                backgroundColor: "rgba(9, 38, 30, 0.92)",
-                border: `3px solid ${palette.accent}`,
-                borderRadius: 24,
-                padding: "32px 28px"
-              }}
-            >
+            <div style={{ backgroundColor: "rgba(9, 38, 30, 0.92)", border: `3px solid ${palette.accent}`, borderRadius: 24, padding: "32px 28px" }}>
               {scene.sourceLabel ? (
-                <div style={{ fontSize: 24, fontWeight: 900, color: palette.accent, letterSpacing: 3, marginBottom: 14 }}>
-                  {scene.sourceLabel}
-                </div>
+                <div style={{ fontSize: 24, fontWeight: 900, color: palette.accent, letterSpacing: 3, marginBottom: 14 }}>{scene.sourceLabel}</div>
               ) : null}
               <div style={{ fontSize: 32, fontWeight: 700, lineHeight: 1.45, color: "#F8FAFC" }}>
                 "{sanitizeGlyphs(scene.quoteText || subKeyword)}"
@@ -908,43 +674,26 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
     );
   }
 
-  // --------------------------------------------------------------------------
-  // 6. ISOMETRIC PILLARS (BALOK 3D MERAKIT TIANG AGAMA)
-  // --------------------------------------------------------------------------
+  // 6. ISOMETRIC PILLARS
   if (kind === "isometric-pillars") {
-    const pillarBuild = interpolate(progress, [0.15, 0.55], [0, 1], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp"
-    });
+    const pillarBuild = interpolate(progress, [0.15, 0.55], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
     const topDrop = interpolate(pillarBuild, [0, 1], [-140, 0]);
 
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, padding: "260px 60px" }}>
         <CinematicBackdrop bgTop={palette.bgTop} bgBottom={palette.bgBottom} accent={palette.accent} showOctagram={false} />
-
         <div style={{ zIndex: 2, width: "100%", textAlign: "center" }}>
-          <KineticHeadline
-            topText={headline || "RUKUN ISLAM KE-2"}
-            accentText={headlineAccent || "TIANG AGAMA"}
-            size={68}
-            accentColor={palette.accent}
-          />
+          <KineticHeadline topText={headline || "RUKUN ISLAM KE-2"} accentText={headlineAccent || "TIANG AGAMA"} size={68} accentColor={palette.accent} />
 
-          {/* Ilustrasi 3D Isometrik Fondasi + Pilar Emas + Atap */}
           <div style={{ marginTop: 60, display: "flex", justifyContent: "center" }}>
             <svg width="520" height="460" viewBox="0 0 520 460" fill="none">
-              {/* Pelat Fondasi Bawah */}
               <polygon points="260,250 430,330 260,410 90,330" fill="#115E49" />
               <polygon points="90,330 260,410 260,434 90,354" fill="#083B2E" />
               <polygon points="430,330 260,410 260,434 430,354" fill="#0B4A3A" />
-
-              {/* Pilar Emas di Tengah */}
               <g opacity={pillarBuild}>
                 <rect x="236" y={185 + topDrop * 0.4} width="24" height="145" fill="#D97706" />
                 <rect x="260" y={185 + topDrop * 0.4} width="24" height="145" fill="#FACC15" />
               </g>
-
-              {/* Pelat Atas */}
               <g transform={`translate(0, ${topDrop})`} opacity={pillarBuild}>
                 <polygon points="260,105 430,185 260,265 90,185" fill="#157359" />
                 <polygon points="90,185 260,265 260,288 90,208" fill="#0A4536" />
@@ -954,22 +703,10 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
             </svg>
           </div>
 
-          {/* Kartu Urutan Fondasi */}
           {bullets.length > 0 ? (
             <div style={{ marginTop: 40, display: "flex", flexDirection: "column", gap: 16 }}>
               {bullets.slice(0, 3).map((b, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    backgroundColor: "rgba(11, 59, 46, 0.9)",
-                    border: `2.5px solid ${palette.accent}`,
-                    borderRadius: 18,
-                    padding: "20px 24px",
-                    fontSize: 30,
-                    fontWeight: 800,
-                    letterSpacing: 1
-                  }}
-                >
+                <div key={idx} style={{ backgroundColor: "rgba(11, 59, 46, 0.9)", border: `2.5px solid ${palette.accent}`, borderRadius: 18, padding: "20px 24px", fontSize: 30, fontWeight: 800 }}>
                   {b}
                 </div>
               ))}
@@ -980,60 +717,62 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
     );
   }
 
-  // --------------------------------------------------------------------------
-  // 7. QUOTE HIGHLIGHT + PRAYER MAT (HADIS / PERINGATAN DENGAN HIGHLIGHTER)
-  // --------------------------------------------------------------------------
+  // 7. QUOTE HIGHLIGHT (WORD-BY-WORD REVEAL + PENUTUP "BUKAN PERKARA RINGAN")
   if (kind === "quote-highlight") {
     const quote = sanitizeGlyphs(scene.quoteText || scene.subtitle || "");
     const phrase = sanitizeGlyphs(scene.highlightPhrase || "");
-    const parts = phrase && quote.includes(phrase) ? quote.split(phrase) : [quote];
+    const quoteWords = quote.split(/\s+/).filter(Boolean);
+    const visibleWordCount = Math.max(
+      1,
+      Math.floor(interpolate(progress, [0.1, 0.58], [1, quoteWords.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }))
+    );
+    const visibleQuote = quoteWords.slice(0, visibleWordCount).join(" ");
+    const showOutroBanner = progress > 0.72;
+    const parts = phrase && visibleQuote.includes(phrase) ? visibleQuote.split(phrase) : [visibleQuote];
 
     return (
-      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, padding: "240px 64px" }}>
+      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, padding: "230px 64px" }}>
         <CinematicBackdrop bgTop="#1C1914" bgBottom="#080807" accent={palette.accent} showOctagram={false} showSpotlight={true} />
 
         <div style={{ zIndex: 2, width: "100%", textAlign: "center" }}>
           {arabic ? (
-            <div style={{ fontSize: 96, fontWeight: 900, color: palette.accent, direction: "rtl", marginBottom: 16 }}>
+            <div style={{ fontSize: 96, fontWeight: 900, color: palette.accent, direction: "rtl", marginBottom: 16, opacity: showOutroBanner ? 0.35 : 1 }}>
               {arabic}
             </div>
           ) : null}
 
-          <KineticHeadline topText={headline || "PERINGATAN KERAS"} size={56} accentColor={palette.accent} />
+          <KineticHeadline topText={headline || "MENINGGALKAN SALAT"} size={54} accentColor={palette.accent} />
 
-          {/* Kutipan dengan Penyorot Merah/Emas */}
-          <div style={{ marginTop: 95, fontSize: 42, fontWeight: 800, lineHeight: 1.5, color: "#F8FAFC" }}>
-            "
-            {parts.length > 1 ? (
-              <>
-                {parts[0]}
-                <span
-                  style={{
-                    backgroundColor: "#991B1B",
-                    borderBottom: "4px solid #EF4444",
-                    color: "#FFFFFF",
-                    padding: "4px 16px",
-                    borderRadius: 10
-                  }}
-                >
-                  {phrase}
-                </span>
-                {parts[1]}
-              </>
-            ) : (
-              quote
-            )}
-            "
-          </div>
-
-          {scene.sourceLabel ? (
-            <div style={{ marginTop: 34, fontSize: 24, fontWeight: 800, letterSpacing: 3, color: palette.accent }}>
-              {scene.sourceLabel}
+          {!showOutroBanner ? (
+            <>
+              <div style={{ marginTop: 95, fontSize: 42, fontWeight: 800, lineHeight: 1.5, color: "#F8FAFC" }}>
+                "
+                {parts.length > 1 ? (
+                  <>
+                    {parts[0]}
+                    <span style={{ backgroundColor: "#991B1B", borderBottom: "4px solid #EF4444", color: "#FFFFFF", padding: "4px 16px", borderRadius: 10 }}>
+                      {phrase}
+                    </span>
+                    {parts[1]}
+                  </>
+                ) : (
+                  visibleQuote
+                )}
+                "
+              </div>
+              {scene.sourceLabel && progress > 0.55 ? (
+                <div style={{ marginTop: 34, fontSize: 24, fontWeight: 800, letterSpacing: 3, color: palette.accent }}>
+                  {scene.sourceLabel}
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <div style={{ marginTop: 120 }}>
+              <KineticHeadline topText="BUKAN PERKARA" accentText="RINGAN" size={76} accentColor={palette.accent} delay={Math.floor(dur * 0.72)} />
             </div>
-          ) : null}
+          )}
 
-          {/* Sajadah Kecil di Dasar Sorotan */}
-          <div style={{ marginTop: 110, display: "flex", justifyContent: "center" }}>
+          <div style={{ marginTop: 100, display: "flex", justifyContent: "center" }}>
             <svg width="200" height="280" viewBox="0 0 200 280" fill="none">
               <rect x="24" y="18" width="152" height="244" rx="14" fill="#0B4635" stroke={palette.accent} strokeWidth="4" />
               <path d="M56 235V120C56 75 144 75 144 120V235" stroke={palette.accent} strokeWidth="3" />
@@ -1044,9 +783,7 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
     );
   }
 
-  // --------------------------------------------------------------------------
-  // 8. SPLIT CONSEQUENCE / COMPARISON (DUA KEADAAN & TABEL HUKUM)
-  // --------------------------------------------------------------------------
+  // 8. SPLIT CONSEQUENCE (STAGED REVEAL + TABEL HUKUM)
   if (kind === "split-consequence") {
     const showSummaryTable = progress > 0.58;
     const item1 = bullets[0] || "Mengingkari Kewajiban | MURTAD";
@@ -1054,56 +791,37 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
     const [cond1, law1] = item1.includes("|") ? item1.split("|").map((s) => s.trim()) : [item1, "MURTAD"];
     const [cond2, law2] = item2.includes("|") ? item2.split("|").map((s) => s.trim()) : [item2, "Dosa Besar"];
 
+    const card1Op = interpolate(progress, [0.06, 0.14], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+    const slashOp = interpolate(progress, [0.2, 0.28], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+    const card2Op = interpolate(progress, [0.32, 0.4], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, padding: "220px 56px" }}>
         <CinematicBackdrop bgTop="#16181D" bgBottom="#090A0D" accent={palette.accent} showOctagram={false} />
 
         <div style={{ zIndex: 2, width: "100%", textAlign: "center" }}>
-          <KineticHeadline
-            topText={headline || "DUA KEADAAN,"}
-            accentText={headlineAccent || "DUA KONSEKUENSI"}
-            size={60}
-            accentColor="#FFFFFF"
-          />
+          <KineticHeadline topText={headline || "DUA KEADAAN,"} accentText={headlineAccent || "DUA KONSEKUENSI"} size={58} accentColor="#FFFFFF" />
 
           {!showSummaryTable ? (
             <div style={{ marginTop: 64, display: "flex", flexDirection: "column", gap: 36 }}>
-              {/* Kartu Atas: Mengingkari (Tanda Larangan Merah) */}
-              <div
-                style={{
-                  backgroundColor: "rgba(45, 36, 22, 0.85)",
-                  border: `3px solid ${palette.accent}`,
-                  borderRadius: 28,
-                  padding: "44px 32px",
-                  position: "relative"
-                }}
-              >
+              <div style={{ backgroundColor: "rgba(45, 36, 22, 0.85)", border: `3px solid ${palette.accent}`, borderRadius: 28, padding: "44px 32px", opacity: card1Op }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-around" }}>
                   <svg width="110" height="170" viewBox="0 0 110 170" fill="none">
                     <circle cx="55" cy="28" r="18" fill="#F8FAFC" />
                     <path d="M38 56H72L76 156H34L38 56Z" fill="#F8FAFC" />
                   </svg>
                   <div style={{ position: "relative", width: 170, height: 170, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <div style={{ width: 160, height: 160, borderRadius: "50%", border: "8px solid #EF4444", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 44, fontWeight: 900, color: palette.accent }}>
-                      الصَّلَاة
+                    <div style={{ width: 160, height: 160, borderRadius: "50%", backgroundColor: "rgba(250,204,21,0.12)", border: `4px solid ${palette.accent}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 44, fontWeight: 900, color: palette.accent }}>
+                      الصَّلَاةُ
                     </div>
-                    <div style={{ position: "absolute", width: 170, height: 8, backgroundColor: "#EF4444", transform: "rotate(-45deg)" }} />
+                    <div style={{ position: "absolute", width: 164, height: 164, borderRadius: "50%", border: "8px solid #EF4444", opacity: slashOp }} />
+                    <div style={{ position: "absolute", width: 170, height: 8, backgroundColor: "#EF4444", transform: "rotate(-45deg)", opacity: slashOp }} />
                   </div>
                 </div>
-                <div style={{ marginTop: 22, fontSize: 30, fontWeight: 900, letterSpacing: 2, color: "#FFFFFF" }}>
-                  {cond1.toUpperCase()}
-                </div>
+                <div style={{ marginTop: 22, fontSize: 30, fontWeight: 900, letterSpacing: 2, color: "#FFFFFF" }}>{cond1.toUpperCase()}</div>
               </div>
 
-              {/* Kartu Bawah: Malas (Jam Berjalan) */}
-              <div
-                style={{
-                  backgroundColor: "rgba(20, 32, 56, 0.85)",
-                  border: "3px solid #3B82F6",
-                  borderRadius: 28,
-                  padding: "44px 32px"
-                }}
-              >
+              <div style={{ backgroundColor: "rgba(20, 32, 56, 0.85)", border: "3px solid #3B82F6", borderRadius: 28, padding: "44px 32px", opacity: card2Op }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-around" }}>
                   <svg width="110" height="170" viewBox="0 0 110 170" fill="none">
                     <circle cx="55" cy="28" r="18" fill="#93C5FD" />
@@ -1114,106 +832,174 @@ const ChoreographedSceneStage: React.FC<{ scene: SceneItem; theme: string }> = (
                     <line x1="85" y1="85" x2="85" y2="38" stroke={palette.accent} strokeWidth="5" strokeLinecap="round" transform={`rotate(${(frame * 4) % 360} 85 85)`} />
                   </svg>
                 </div>
-                <div style={{ marginTop: 22, fontSize: 30, fontWeight: 900, letterSpacing: 2, color: "#FFFFFF" }}>
-                  {cond2.toUpperCase()}
-                </div>
+                <div style={{ marginTop: 22, fontSize: 30, fontWeight: 900, letterSpacing: 2, color: "#FFFFFF" }}>{cond2.toUpperCase()}</div>
               </div>
             </div>
           ) : (
-            /* Tabel Ringkasan Hukum */
-            <div
-              style={{
-                marginTop: 72,
-                backgroundColor: "#0B2922",
-                border: `3px solid ${palette.accent}`,
-                borderRadius: 26,
-                overflow: "hidden"
-              }}
-            >
-              <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", borderBottom: "2px solid #1E4D40", padding: "24px 20px", fontSize: 28, fontWeight: 900, color: palette.accent }}>
-                <div>KEADAAN</div>
-                <div>HUKUM</div>
+            <>
+              <div style={{ marginTop: 72, backgroundColor: "#0B2922", border: `3px solid ${palette.accent}`, borderRadius: 26, overflow: "hidden" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", borderBottom: "2px solid #1E4D40", padding: "24px 20px", fontSize: 28, fontWeight: 900, color: palette.accent }}>
+                  <div>KEADAAN</div>
+                  <div>HUKUM</div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", borderBottom: "2px solid #1E4D40", padding: "44px 24px", alignItems: "center" }}>
+                  <div style={{ fontSize: 30, fontWeight: 700, textAlign: "left" }}>{cond1}</div>
+                  <div style={{ fontSize: 38, fontWeight: 900, color: "#F87171" }}>{law1}</div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", padding: "44px 24px", alignItems: "center" }}>
+                  <div style={{ fontSize: 30, fontWeight: 700, textAlign: "left" }}>{cond2}</div>
+                  <div style={{ fontSize: 32, fontWeight: 900, color: palette.accent }}>{law2}</div>
+                </div>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", borderBottom: "2px solid #1E4D40", padding: "44px 24px", alignItems: "center" }}>
-                <div style={{ fontSize: 30, fontWeight: 700, textAlign: "left" }}>{cond1}</div>
-                <div style={{ fontSize: 38, fontWeight: 900, color: "#F87171" }}>{law1}</div>
+              <div style={{ marginTop: 48, fontSize: 36, fontWeight: 900, color: palette.accent }}>
+                KEDUANYA PERKARA SERIUS — TIDAK BOLEH DIREMEHKAN
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", padding: "44px 24px", alignItems: "center" }}>
-                <div style={{ fontSize: 30, fontWeight: 700, textAlign: "left" }}>{cond2}</div>
-                <div style={{ fontSize: 32, fontWeight: 900, color: palette.accent }}>{law2}</div>
-              </div>
-            </div>
+            </>
           )}
         </div>
       </AbsoluteFill>
     );
   }
 
-  // --------------------------------------------------------------------------
-  // 9. MOSQUE DAWN WALK (PENUTUP SINEMATIK: FIGUR BERJALAN MENUJU MASJID FAJAR)
-  // --------------------------------------------------------------------------
-  const walkX = interpolate(progress, [0.05, 0.65], [140, 490], {
+  // 9. TAUBAT & QADHA STEPS (KOMPAS ARAH KEMBALI + CHECKLIST BERCAHAYA)
+  if (kind === "taubat-steps") {
+    const items =
+      bullets.length >= 2
+        ? bullets.slice(0, 3)
+        : ["SADARI BERATNYA DOSA MENINGGALKAN SALAT", "SEGERA BERTAUBAT NASUHA", "QADHA SELURUH SALAT YANG TERLEWAT"];
+
+    return (
+      <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, padding: "230px 60px" }}>
+        <CinematicBackdrop bgTop={palette.bgTop} bgBottom={palette.bgBottom} accent={palette.accent} />
+
+        <div style={{ zIndex: 2, width: "100%", textAlign: "center" }}>
+          <KineticHeadline topText={headline || "TAUBAT &"} accentText={headlineAccent || "QADHA SALAT"} size={66} accentColor={palette.accent} />
+
+          {/* Ikon Kompas Arah Kembali Berputar Lembut */}
+          <div style={{ marginTop: 48, display: "flex", justifyContent: "center" }}>
+            <svg width="210" height="210" viewBox="0 0 210 210" fill="none">
+              <circle cx="105" cy="105" r="88" stroke={palette.accent} strokeWidth="5" fill="#0B3B2E" />
+              <polygon points="105,32 122,105 105,178 88,105" fill={palette.accent} transform={`rotate(${Math.sin(frame / 18) * 14} 105 105)`} />
+              <circle cx="105" cy="105" r="14" fill="#05120E" />
+            </svg>
+          </div>
+
+          <div style={{ marginTop: 54, display: "flex", flexDirection: "column", gap: 24 }}>
+            {items.map((txt, idx) => {
+              const stepOp = interpolate(progress, [0.15 + idx * 0.2, 0.28 + idx * 0.2], [0, 1], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp"
+              });
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 24,
+                    backgroundColor: "rgba(11, 59, 46, 0.92)",
+                    border: `3px solid ${palette.accent}`,
+                    borderRadius: 22,
+                    padding: "28px 28px",
+                    opacity: stepOp
+                  }}
+                >
+                  <div style={{ width: 52, height: 52, borderRadius: "50%", backgroundColor: palette.accent, color: "#05120E", fontSize: 30, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    {idx + 1}
+                  </div>
+                  <div style={{ fontSize: 30, fontWeight: 800, textAlign: "left", color: "#FFFFFF" }}>{txt}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </AbsoluteFill>
+    );
+  }
+
+  // 10. MOSQUE DAWN WALK + 5 LIGHT ORBS + END-CARD KALIGRAFI KITAB
+  const walkX = interpolate(progress, [0.05, 0.52], [140, 490], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp"
   });
-  const stepSwing = Math.sin(frame / 4) * (progress < 0.65 ? 16 : 0);
+  const stepSwing = Math.sin(frame / 4) * (progress < 0.52 ? 16 : 0);
+  const showEndCard = progress > 0.86;
+  const endOrbCoords = [
+    { cx: 185, cy: 1210 },
+    { cx: 365, cy: 1185 },
+    { cx: 650, cy: 1185 },
+    { cx: 810, cy: 1185 },
+    { cx: 970, cy: 1185 }
+  ];
 
   return (
     <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg }}>
-      <CinematicBackdrop
-        bgTop={palette.bgTop}
-        bgBottom={palette.bgBottom}
-        accent={palette.accent}
-        showOctagram={false}
-        dawnProgress={progress}
-      />
+      <CinematicBackdrop bgTop={palette.bgTop} bgBottom={palette.bgBottom} accent={palette.accent} showOctagram={showEndCard} dawnProgress={showEndCard ? 0 : progress} />
 
-      {/* Judul Penutup */}
-      <div style={{ position: "absolute", top: 380, width: "100%", padding: "0 48px" }}>
-        <KineticHeadline
-          topText={headline || "JAGALAH"}
-          accentText={headlineAccent || "SALAT"}
-          size={84}
-          accentColor={palette.accent}
-        />
-      </div>
+      {!showEndCard ? (
+        <>
+          <div style={{ position: "absolute", top: 380, width: "100%", padding: "0 48px" }}>
+            {progress < 0.35 ? (
+              <KineticHeadline topText="JAGALAH" accentText="SALAT" size={84} accentColor={palette.accent} />
+            ) : progress < 0.62 ? (
+              <KineticHeadline topText="LIMA WAKTU" size={84} accentColor={palette.accent} delay={Math.floor(dur * 0.35)} />
+            ) : (
+              <KineticHeadline topText="JANGAN" accentText="TINGGALKAN" size={84} accentColor={palette.accent} delay={Math.floor(dur * 0.62)} />
+            )}
+          </div>
 
-      {/* Siluet Masjid & Figur Berjalan Menuju Sajadah */}
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
-        {/* Tanah Gelap */}
-        <rect x="0" y="1380" width="1080" height="540" fill="#1C1914" />
+          <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
+            <rect x="0" y="1380" width="1080" height="540" fill="#1C1914" />
+            <rect x="275" y="880" width="38" height="500" fill="#0B3B2E" />
+            <polygon points="294,830 268,880 320,880" fill="#0B3B2E" />
+            <circle cx="294" cy="816" r="10" fill={palette.accent} />
+            <path d="M440 1120C440 960 720 890 720 890C720 890 1000 960 1000 1120H440Z" fill="#0B3B2E" />
+            <circle cx="720" cy="872" r="12" fill={palette.accent} />
+            <rect x="390" y="1120" width="660" height="260" fill="#0B3B2E" />
+            {[520, 680, 840].map((wx, idx) => (
+              <rect key={idx} x={wx} y="1195" width="44" height="84" rx="22" fill="#FDE68A" />
+            ))}
+            <polygon points="430,1450 650,1450 675,1520 405,1520" fill="#0B4635" stroke={palette.accent} strokeWidth="4" />
 
-        {/* Menara & Kubah Masjid */}
-        <rect x="275" y="880" width="38" height="500" fill="#0B3B2E" />
-        <polygon points="294,830 268,880 320,880" fill="#0B3B2E" />
-        <circle cx="294" cy="816" r="10" fill={palette.accent} />
+            <g transform={`translate(${walkX}, 1150)`}>
+              <circle cx="32" cy="28" r="22" fill="#F8FAFC" />
+              <path d="M14 62C14 52 50 52 50 62L56 178H8L14 62Z" fill="#F8FAFC" />
+              {progress >= 0.52 ? (
+                <path d="M38 78L56 112L36 120" stroke="#FDE68A" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
+              ) : null}
+              <line x1="24" y1="178" x2={24 - stepSwing} y2="270" stroke="#F8FAFC" strokeWidth="14" strokeLinecap="round" />
+              <line x1="40" y1="178" x2={40 + stepSwing} y2="270" stroke="#F8FAFC" strokeWidth="14" strokeLinecap="round" />
+            </g>
 
-        <path d="M440 1120C440 960 720 890 720 890C720 890 1000 960 1000 1120H440Z" fill="#0B3B2E" />
-        <circle cx="720" cy="872" r="12" fill={palette.accent} />
-        <rect x="390" y="1120" width="660" height="260" fill="#0B3B2E" />
-
-        {/* Jendela Masjid Bercahaya Emas */}
-        {[520, 680, 840].map((wx, idx) => (
-          <rect key={idx} x={wx} y="1195" width="44" height="84" rx="22" fill="#FDE68A" />
-        ))}
-
-        {/* Sajadah di Depan Masjid */}
-        <polygon points="430,1450 650,1450 675,1520 405,1520" fill="#0B4635" stroke={palette.accent} strokeWidth="4" />
-
-        {/* Figur Manusia Berjalan lalu Berdiri Tegak */}
-        <g transform={`translate(${walkX}, 1150)`}>
-          <circle cx="32" cy="28" r="22" fill="#F8FAFC" />
-          <path d="M14 62C14 52 50 52 50 62L56 178H8L14 62Z" fill="#F8FAFC" />
-          <line x1="24" y1="178" x2={24 - stepSwing} y2="270" stroke="#F8FAFC" strokeWidth="14" strokeLinecap="round" />
-          <line x1="40" y1="178" x2={40 + stepSwing} y2="270" stroke="#F8FAFC" strokeWidth="14" strokeLinecap="round" />
-        </g>
-      </svg>
+            {progress > 0.66
+              ? endOrbCoords.map((orb, idx) => {
+                  const op = interpolate(progress, [0.66 + idx * 0.03, 0.72 + idx * 0.03], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+                  return (
+                    <g key={idx} opacity={op}>
+                      <circle cx={orb.cx} cy={orb.cy} r="28" fill={`${palette.accent}22`} stroke={palette.accent} strokeWidth="2.5" />
+                      <circle cx={orb.cx} cy={orb.cy} r="9" fill={palette.accent} />
+                    </g>
+                  );
+                })
+              : null}
+          </svg>
+        </>
+      ) : (
+        /* END-CARD KALIGRAFI KITAB PENUTUP */
+        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 64px", textAlign: "center" }}>
+          <div style={{ fontSize: 108, fontWeight: 900, color: palette.accent, direction: "rtl" }}>رُبْعُ الْعِبَادَاتِ</div>
+          <div style={{ fontSize: 44, fontWeight: 900, letterSpacing: 6, color: "#FFFFFF", marginTop: 12 }}>RUBU' IBADAT</div>
+          <div style={{ width: 520, height: 3, backgroundColor: palette.accent, margin: "44px 0" }} />
+          <div style={{ fontSize: 96, fontWeight: 900, color: palette.accent, direction: "rtl" }}>كِتَابُ الصَّلَاةِ</div>
+          <div style={{ fontSize: 40, fontWeight: 800, letterSpacing: 6, color: "#CBD5E1", marginTop: 12 }}>KITAB SHALAT</div>
+        </div>
+      )}
     </AbsoluteFill>
   );
 };
 
 // ============================================================================
-// EXCEL & CALENDAR ENGINE (TETAP AKTIF OTOMATIS UNTUK TOPIK SPREADSHEET)
+// EXCEL & CALENDAR ENGINE
 // ============================================================================
 const MONTH_CONFIG: Record<
   string,
@@ -1302,7 +1088,6 @@ const ExcelSubtitleOverlay: React.FC<{
 
 const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
   const state: ExcelState = scene.excelState || { mode: "spreadsheet", activeCell: "B2", headers: ["Item", "Nilai"], rows: [["Data", "100"]] };
   const isCalendarMode = state.mode === "calendar" || Boolean(state.stage && (!state.headers || state.headers.length === 0));
   const rawFormula = state.formulaBar || "";
@@ -1426,9 +1211,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
   );
 };
 
-// ============================================================================
-// MAIN COMPOSITION
-// ============================================================================
 export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => {
   const scenes = Array.isArray(props.scenes) ? props.scenes : [];
   const theme = props.theme || "islamic-emerald";
