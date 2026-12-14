@@ -1,5 +1,5 @@
 import React from "react";
-import { MotionVisual, MotionStagger, MotionFollowThrough } from "../motion/MotionPrinciples";
+import { MotionVisual } from "../motion/MotionPrinciples";
 import {
   AbsoluteFill,
   Audio,
@@ -307,125 +307,147 @@ const QuranVerseCard: React.FC = () => {
   );
 };
 
-const AbilityPoses: React.FC = () => {
-  const poses = [
-    { label: "BERDIRI", delay: 0, kind: "standing" },
-    { label: "DUDUK", delay: 18, kind: "sitting" },
-    { label: "BERBARING", delay: 36, kind: "lying" },
-  ];
-  return (
-    <div style={{ position: "absolute", left: 4, right: 4, bottom: 0, display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12 }}>
-      {poses.map((pose, index) => (
-        <MotionStagger key={pose.kind} index={index} step={9} distance={28}>
-          <KineticReveal delay={pose.delay} distance={18} scaleFrom={0.9}>
-            <div style={{ padding: "10px 6px 12px", textAlign: "center", background: "linear-gradient(145deg,rgba(4,27,25,.96),rgba(9,55,47,.88))", border: "1px solid rgba(216,182,106,.52)", boxShadow: "0 12px 30px rgba(0,0,0,.24)" }}>
-              <svg viewBox="0 0 140 100" width="100%" height="82">
-                <g fill="none" stroke={PALETTE.gold} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx={pose.kind === "lying" ? 28 : 70} cy={pose.kind === "lying" ? 49 : 15} r="10" fill={PALETTE.gold} stroke="none"/>
-                  {pose.kind === "standing" ? <><path d="M70 28V64M70 39L43 55M70 39L97 55M70 64L48 91M70 64L92 91"/></> : null}
-                  {pose.kind === "sitting" ? <><path d="M70 28L70 57L43 70L92 70M70 57L98 88M43 70L30 88"/></> : null}
-                  {pose.kind === "lying" ? <><path d="M43 49L83 49L112 49M62 49L50 76M84 49L106 76M62 49L45 35"/></> : null}
-                </g>
-              </svg>
-              <div style={{ color: PALETTE.ivory, fontSize: 15, fontWeight: 900, letterSpacing: 1 }}>{pose.label}</div>
-            </div>
-          </KineticReveal>
-        </MotionStagger>
-      ))}
-    </div>
-  );
-};
-
 const PillarScene: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const baseIn = spring({ frame: Math.max(0, frame - 28), fps, config: { damping: 18, stiffness: 105, mass: 0.9 } });
-  const shaftIn = spring({ frame: Math.max(0, frame - 62), fps, config: { damping: 13, stiffness: 125, mass: 0.72 } });
-  const capitalIn = spring({ frame: Math.max(0, frame - 94), fps, config: { damping: 15, stiffness: 145, mass: 0.62 } });
-  const lightSweep = interpolate(frame, [112, 154], [-1.2, 1.2], { ...clamp, easing: Easing.inOut(Easing.cubic) });
-  const cameraPush = interpolate(frame, [0, 190, 330], [0.9, 1.045, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
-  const orbit = frame * 0.38;
-  const beamOpacity = interpolate(frame, [150, 180, 260], [0, 0.8, 0.35], clamp);
-  const dust = Array.from({ length: 18 }, (_, i) => ({
-    x: 8 + ((i * 37) % 84),
-    y: 14 + ((i * 29) % 66),
-    size: i % 4 === 0 ? 7 : 4,
-    delay: 105 + i * 5,
+  const reveal = (at: number, duration = 26) =>
+    interpolate(frame, [at, at + duration], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const base = spring({ frame: Math.max(0, frame - 8), fps, config: { damping: 18, stiffness: 90, mass: 1.1 } });
+  const shaft = spring({ frame: Math.max(0, frame - 46), fps, config: { damping: 15, stiffness: 105, mass: 0.85 } });
+  const capital = spring({ frame: Math.max(0, frame - 82), fps, config: { damping: 12, stiffness: 130, mass: 0.7 } });
+  const camera = interpolate(frame, [0, 150, 340, 600], [0.88, 1.04, 1.015, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
+  const orbit = frame * 0.52;
+  const sweep = interpolate(frame, [100, 170], [-220, 260], { ...clamp, easing: Easing.inOut(Easing.cubic) });
+  const pulse = 0.72 + Math.sin(frame / 17) * 0.12;
+  const dust = Array.from({ length: 28 }, (_, i) => ({
+    x: 6 + ((i * 43) % 88),
+    y: 8 + ((i * 31) % 78),
+    r: i % 5 === 0 ? 4 : 2,
+    delay: 90 + i * 3,
   }));
+  const milestones = [
+    { at: 66, label: "RUKUN ISLAM KE-2", sub: "KEDUDUKAN SALAT" },
+    { at: 276, label: "AMALAN PERTAMA DIHISAB", sub: "KEDUDUKAN DALAM HISAB" },
+    { at: 510, label: "SESUAI KEMAMPUAN", sub: "KEWAJIBAN TETAP DIJAGA" },
+  ];
+  const active = milestones.reduce((current, item) => frame >= item.at ? item : current, milestones[0]);
+  const activeIn = reveal(active.at, 18);
 
   return (
-    <div style={{ position: "relative", width: 720, height: 760, perspective: 1200, isolation: "isolate" }}>
-      <div style={{ position: "absolute", inset: "5% 8% 18%", borderRadius: "50%", background: "radial-gradient(ellipse,rgba(216,182,106,.18),rgba(216,182,106,0) 68%)", filter: "blur(18px)", opacity: beamOpacity }} />
-      <div style={{ position: "absolute", inset: 0, transform: `scale(${cameraPush}) translateY(${(1 - baseIn) * 24}px)`, transformOrigin: "50% 58%" }}>
-        <MotionVisual trail={false} squash={false} floatAmplitude={2} floatPeriod={150}>
-          <svg viewBox="0 0 720 760" width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden>
-            <defs>
-              <linearGradient id="pillarArch" x1="0" x2="1" y1="0" y2="1">
-                <stop offset="0%" stopColor="#D8B66A" stopOpacity=".08"/>
-                <stop offset="50%" stopColor="#D8B66A" stopOpacity=".34"/>
-                <stop offset="100%" stopColor="#D8B66A" stopOpacity=".04"/>
-              </linearGradient>
-              <linearGradient id="pillarFloor" x1="0" x2="1">
-                <stop offset="0%" stopColor="#D8B66A" stopOpacity="0"/>
-                <stop offset="50%" stopColor="#D8B66A" stopOpacity=".42"/>
-                <stop offset="100%" stopColor="#D8B66A" stopOpacity="0"/>
-              </linearGradient>
-            </defs>
-            <g fill="none" stroke="url(#pillarArch)" strokeWidth="3" opacity={0.65}>
-              <path d="M90 520V270Q360 -10 630 270V520"/>
-              <path d="M145 520V300Q360 78 575 300V520"/>
-              <path d="M205 520V330Q360 175 515 330V520"/>
-              <path d="M50 548H670" stroke="url(#pillarFloor)" strokeWidth="5"/>
-              <path d="M120 548L270 690M600 548L450 690M235 548L320 690M485 548L400 690" opacity=".45"/>
-            </g>
-          </svg>
-        </MotionVisual>
+    <div style={{ position: "relative", width: 760, height: 820, overflow: "hidden", isolation: "isolate" }}>
+      <div style={{ position: "absolute", inset: "4% 5% 12%", borderRadius: "50%", background: "radial-gradient(ellipse,rgba(216,182,106,.22) 0%,rgba(216,182,106,.06) 34%,transparent 70%)", filter: "blur(24px)", opacity: reveal(28, 70) }} />
+      <div style={{ position: "absolute", inset: 0, transform: `scale(${camera}) translateY(${(1-base)*24}px)`, transformOrigin: "50% 54%" }}>
+        <svg viewBox="0 0 760 820" width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>
+          <defs>
+            <linearGradient id="pillarWall" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0%" stopColor="#0B594B" stopOpacity=".05"/>
+              <stop offset="50%" stopColor="#0B594B" stopOpacity=".58"/>
+              <stop offset="100%" stopColor="#041B19" stopOpacity=".08"/>
+            </linearGradient>
+            <linearGradient id="pillarGold" x1="0" x2="1">
+              <stop offset="0%" stopColor="#80683E"/>
+              <stop offset="24%" stopColor="#D8B66A"/>
+              <stop offset="50%" stopColor="#FFF0BD"/>
+              <stop offset="76%" stopColor="#C39B50"/>
+              <stop offset="100%" stopColor="#6D5734"/>
+            </linearGradient>
+            <linearGradient id="pillarSide" x1="0" x2="1">
+              <stop offset="0%" stopColor="#755D36"/>
+              <stop offset="100%" stopColor="#D5B66F"/>
+            </linearGradient>
+            <linearGradient id="pillarFloor" x1="0" x2="1">
+              <stop offset="0%" stopColor="#D8B66A" stopOpacity="0"/>
+              <stop offset="50%" stopColor="#D8B66A" stopOpacity=".55"/>
+              <stop offset="100%" stopColor="#D8B66A" stopOpacity="0"/>
+            </linearGradient>
+            <filter id="pillarGlow"><feGaussianBlur stdDeviation="13"/></filter>
+          </defs>
 
-        {dust.map((particle, i) => (
-          <Glow key={i} x={particle.x} y={particle.y} size={particle.size} delay={particle.delay} color="#F2D99A"/>
-        ))}
+          {/* Architectural depth: nested arches and receding columns */}
+          <g opacity={reveal(8, 50)} fill="none" stroke="#D8B66A">
+            <path d="M74 610V330Q380 -34 686 330V610" strokeWidth="3" strokeOpacity=".18"/>
+            <path d="M125 610V354Q380 55 635 354V610" strokeWidth="3" strokeOpacity=".28"/>
+            <path d="M182 610V382Q380 135 578 382V610" strokeWidth="4" strokeOpacity=".34"/>
+            <path d="M235 610V414Q380 225 525 414V610" strokeWidth="2" strokeOpacity=".2"/>
+            <path d="M105 610H655" strokeWidth="2" strokeOpacity=".3"/>
+          </g>
+          <path d="M70 690L380 580L690 690L380 790Z" fill="#0A332D" stroke="#D8B66A" strokeOpacity=".35" strokeWidth="2" opacity={reveal(20,40)}/>
+          <path d="M70 690L380 790V810L70 710Z" fill="#06241F" opacity={reveal(20,40)}/>
+          <path d="M690 690L380 790V810L690 710Z" fill="#0B4439" opacity={reveal(20,40)}/>
+          <g stroke="url(#pillarFloor)" strokeWidth="2" opacity={reveal(45,45)}>
+            <path d="M380 790L120 820M380 790L250 820M380 790L510 820M380 790L640 820"/>
+            <path d="M145 718L615 718M205 740L555 740M270 764L490 764"/>
+          </g>
 
-        <div style={{ position: "absolute", left: 90, right: 90, bottom: 192, height: 20, background: "linear-gradient(90deg,transparent,rgba(216,182,106,.55),transparent)", filter: "blur(12px)", opacity: beamOpacity }} />
+          {/* A large, quiet numeral establishes the second-pillar idea */}
+          <text x="380" y="365" textAnchor="middle" fontSize="330" fontWeight="900" fill="#D8B66A" opacity={0.055 + reveal(20,70)*0.035}>02</text>
 
-        <div style={{ position: "absolute", inset: 0, opacity: baseIn, transform: `translateY(${(1 - baseIn) * 34}px)` }}>
-          <div style={{ position: "absolute", left: 138, right: 138, bottom: 192, height: 74, background: "linear-gradient(180deg,#276052 0%,#0B4B40 55%,#062C27 100%)", border: "2px solid rgba(232,204,139,.9)", boxShadow: "0 24px 55px rgba(0,0,0,.45), inset 0 2px 12px rgba(255,255,255,.12)", transform: "perspective(500px) rotateX(18deg)" }} />
+          {/* Light column behind the hero object */}
+          <path d="M380 90L278 610H482Z" fill="#D8B66A" opacity={reveal(55,70)*0.09} filter="url(#pillarGlow)"/>
+          <path d="M380 95L320 610H440Z" fill="#FFF0BD" opacity={reveal(90,70)*0.06}/>
+
+          {/* Plinth: wide, dimensional and grounded */}
+          <g opacity={base}>
+            <path d="M205 615L380 565L555 615L380 668Z" fill="#D1B16C" stroke="#F4E2AE" strokeWidth="3"/>
+            <path d="M205 615L380 668V715L205 660Z" fill="#765D36" stroke="#D8B66A" strokeWidth="2"/>
+            <path d="M555 615L380 668V715L555 660Z" fill="#A18149" stroke="#E5C77D" strokeWidth="2"/>
+            <path d="M220 660L380 708L540 660" fill="none" stroke="#F6DFA4" strokeOpacity=".6" strokeWidth="3"/>
+          </g>
+
+          {/* Hero pillar: three visible faces, bevels, engraved bands */}
+          <g opacity={shaft} transform={`translate(0 ${(1-shaft)*105})`}>
+            <path d="M292 285L380 258L468 285V595L380 622L292 595Z" fill="#8E7140" stroke="#F1D795" strokeWidth="3"/>
+            <path d="M292 285L380 310V622L292 595Z" fill="#7B6038"/>
+            <path d="M380 310L468 285V595L380 622Z" fill="url(#pillarGold)"/>
+            <path d="M292 285L380 258L468 285L380 310Z" fill="#F1D795" stroke="#FFF0BD" strokeWidth="2"/>
+            <path d="M310 306L380 327L450 306" fill="none" stroke="#FFF0BD" strokeOpacity=".75" strokeWidth="3"/>
+            <path d="M310 575L380 598L450 575" fill="none" stroke="#FFF0BD" strokeOpacity=".6" strokeWidth="3"/>
+            <path d="M322 330V566M438 330V566" stroke="#FFF0BD" strokeOpacity=".35" strokeWidth="2"/>
+            <path d="M380 312V616" stroke="#FFF8DE" strokeOpacity=".5" strokeWidth="2"/>
+            <path d="M292 350H468M292 535H468" stroke="#6E5734" strokeOpacity=".65" strokeWidth="3"/>
+            <path d={`M${sweep} 300L${sweep+42} 300L${sweep-18} 610L${sweep-60} 610Z`} fill="#FFF8DF" opacity=".42"/>
+          </g>
+
+          {/* Crown and cap assemble after the shaft */}
+          <g opacity={capital} transform={`translate(0 ${(1-capital)*-46})`}>
+            <path d="M260 278L380 242L500 278L380 314Z" fill="#F0D58E" stroke="#FFF0BD" strokeWidth="3"/>
+            <path d="M260 278L380 314V340L260 304Z" fill="#8B7041"/>
+            <path d="M500 278L380 314V340L500 304Z" fill="#B18F52"/>
+            <path d="M245 265L380 226L515 265L380 304Z" fill="url(#pillarGold)" stroke="#FFF0BD" strokeWidth="3"/>
+            <path d="M245 265L380 304V316L245 278Z" fill="#8B7041"/>
+            <path d="M515 265L380 304V316L515 278Z" fill="#A78348"/>
+          </g>
+
+          {/* Five orbiting light nodes, a visual echo of five prayer times */}
+          <ellipse cx="380" cy="635" rx="220" ry="62" fill="none" stroke="#D8B66A" strokeOpacity=".45" strokeWidth="2" strokeDasharray="8 12" opacity={reveal(135,50)}/>
+          {[0,1,2,3,4].map((i) => {
+            const angle = orbit + i * Math.PI * 2 / 5 - Math.PI / 2;
+            const x = 380 + Math.cos(angle) * 220;
+            const y = 635 + Math.sin(angle) * 62;
+            return <g key={i} opacity={reveal(145+i*10,28)}>
+              <circle cx={x} cy={y} r="15" fill="#D8B66A" opacity=".22" filter="url(#pillarGlow)"/>
+              <circle cx={x} cy={y} r="7" fill="#FFF0BD" stroke="#D8B66A" strokeWidth="3"/>
+            </g>;
+          })}
+        </svg>
+
+        {/* Moving light rays and floating dust make the architecture feel inhabited */}
+        <div style={{ position: "absolute", left: "12%", right: "12%", top: "12%", height: 3, background: "linear-gradient(90deg,transparent,rgba(255,240,189,.8),transparent)", filter: "blur(5px)", opacity: reveal(120,45), transform: `translateX(${Math.sin(frame/38)*48}px)` }}/>
+        {dust.map((p,i)=><div key={i} style={{ position:"absolute", left:`${p.x}%`, top:`${p.y}%`, width:p.r*2, height:p.r*2, borderRadius:"50%", background:"#F8E6B5", boxShadow:"0 0 14px rgba(248,230,181,.8)", opacity:reveal(p.delay,22)*(0.5+Math.sin(frame/13+i)*0.25), transform:`translateY(${Math.sin(frame/17+i)*9}px)` }}/>)}
+
+        {/* Scene-specific kinetic type: the message changes with the narration beat */}
+        <div style={{ position:"absolute", top:64, left:20, right:20, textAlign:"center", opacity:activeIn, transform:`translateY(${(1-activeIn)*22}px)` }}>
+          <div style={{ color:PALETTE.gold, fontSize:19, fontWeight:950, letterSpacing:4 }}>{active.sub}</div>
+          <div style={{ marginTop:9, color:PALETTE.ivory, fontSize:active.label.length>20?27:34, fontWeight:950, letterSpacing:1.1, textShadow:"0 4px 24px rgba(0,0,0,.5)" }}>{active.label}</div>
+          <div style={{ width:Math.round(reveal(active.at+12,35)*220), height:3, margin:"14px auto 0", background:PALETTE.gold, boxShadow:"0 0 18px rgba(216,182,106,.7)" }}/>
         </div>
-
-        <div style={{ position: "absolute", inset: 0, opacity: shaftIn, transform: `translateY(${(1 - shaftIn) * 92}px)` }}>
-          <div style={{ position: "absolute", left: 272, bottom: 258, width: 176, height: 292, transform: "skewY(-1deg)", background: "linear-gradient(90deg,#6E5937 0%,#B99A5A 14%,#F0D58E 42%,#D5B66F 66%,#80683E 100%)", border: "2px solid #F0D99E", boxShadow: "0 0 48px rgba(216,182,106,.22), inset 10px 0 18px rgba(255,255,255,.18), inset -12px 0 22px rgba(0,0,0,.22)" }}>
-            <div style={{ position: "absolute", inset: "0 18% 0 18%", borderLeft: "1px solid rgba(255,255,255,.28)", borderRight: "1px solid rgba(0,0,0,.18)" }} />
-            <div style={{ position: "absolute", top: 0, bottom: 0, left: `${lightSweep * 50 + 50}%`, width: 30, transform: "skewX(-18deg)", background: "linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent)", filter: "blur(5px)" }} />
-          </div>
-        </div>
-
-        <MotionFollowThrough delay={100} distance={10}>
-          <div style={{ position: "absolute", left: 238, bottom: 532, width: 244, height: 46, background: "linear-gradient(180deg,#F3D995,#C9A85F 72%,#8B7041)", border: "2px solid #F5E1AC", boxShadow: "0 12px 32px rgba(0,0,0,.35)", opacity: capitalIn, transform: `translateY(${(1 - capitalIn) * -48}px) skewY(-3deg)` }} />
-        </MotionFollowThrough>
-
-        <MotionFollowThrough delay={118} distance={14}>
-          <div style={{ position: "absolute", left: 188, right: 188, bottom: 558, height: 8, background: PALETTE.gold, boxShadow: "0 0 26px rgba(216,182,106,.9)", opacity: capitalIn }} />
-        </MotionFollowThrough>
-
-        <div style={{ position: "absolute", left: 80, right: 80, bottom: 150, height: 1, background: "linear-gradient(90deg,transparent,rgba(216,182,106,.55),transparent)", transform: `scaleX(${interpolate(frame, [140, 190], [0, 1], clamp)})` }} />
-
-        {[0, 1, 2].map((i) => {
-          const angle = orbit + (i * Math.PI * 2) / 3;
-          const x = 360 + Math.cos(angle) * (180 + i * 8);
-          const y = 390 + Math.sin(angle) * (42 + i * 5);
-          return <div key={i} style={{ position: "absolute", left: x, top: y, width: 12, height: 12, borderRadius: "50%", background: PALETTE.gold, boxShadow: "0 0 20px rgba(216,182,106,.9)", opacity: interpolate(frame, [160 + i * 12, 185 + i * 12], [0, 0.9], clamp), transform: "translate(-50%,-50%)" }} />;
-        })}
-
-        <KineticReveal delay={160} distance={18} scaleFrom={0.96}>
-          <div style={{ position: "absolute", top: 92, left: 0, right: 0, textAlign: "center", color: PALETTE.gold, fontSize: 21, fontWeight: 950, letterSpacing: 4 }}>FONDASI YANG MENOPANG</div>
-        </KineticReveal>
-
-        <KineticReveal delay={260} distance={24} scaleFrom={0.94}>
-          <div style={{ position: "absolute", top: 150, left: 0, right: 0, textAlign: "center", color: PALETTE.ivory, fontSize: 17, fontWeight: 850, letterSpacing: 2 }}>RUKUN ISLAM KE-2</div>
-        </KineticReveal>
       </div>
 
-      <AbilityPoses />
-      <div style={{ position: "absolute", left: 80, right: 80, bottom: 164, height: 1, background: "linear-gradient(90deg,transparent,rgba(216,182,106,.3),transparent)" }} />
+      {/* Foreground scale cue and floor shadow */}
+      <div style={{ position:"absolute", left:"23%", right:"23%", bottom:104, height:22, borderRadius:"50%", background:"rgba(0,0,0,.42)", filter:"blur(16px)", opacity:reveal(45,55) }}/>
+      <div style={{ position:"absolute", left:28, right:28, bottom:24, display:"flex", justifyContent:"space-between", alignItems:"center", color:"rgba(244,238,223,.58)", fontSize:14, fontWeight:900, letterSpacing:3 }}>
+        <span>IBADAH</span><span style={{ color:PALETTE.gold }}>02 / 05</span><span>FONDASI</span>
+      </div>
     </div>
   );
 };
