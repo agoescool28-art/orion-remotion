@@ -15,6 +15,7 @@ import { project, type SceneData } from "./project";
 import { prabowoWords } from "./audio/prabowo.words";
 import type { AudioWordCue } from "./audio/types";
 import { MotionVisual, MotionStagger, MotionFollowThrough, SpriteSequence } from "./motion/MotionPrinciples";
+import { SfxTrack } from "./audio/SfxTrack";
 
 const C = {
   paper: "#F5F0E5",
@@ -346,6 +347,7 @@ export const FullNarrative: React.FC = () => {
     <AbsoluteFill>
       {scenes}
       <Audio src={staticFile(project.voiceoverSrc)} volume={1} />
+      <SfxTrack cues={project.sfxCues} />
     </AbsoluteFill>
   );
 };
