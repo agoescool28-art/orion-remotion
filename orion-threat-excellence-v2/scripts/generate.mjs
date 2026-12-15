@@ -9,11 +9,19 @@ const PUBLIC_DIR = path.join(ROOT_DIR, "public");
 const SRC_DIR = path.join(ROOT_DIR, "src");
 const OUTPUT_JSON = path.join(SRC_DIR, "materi.json");
 
-const GEMINI_MODELS = [
-  "gemini-2.5-flash",
-  "gemini-3.0-flash",
-  "gemini-3.5-flash-lite"
-];
+// Prioritas model aktif + dukungan override via env GEMINI_MODEL
+const GEMINI_MODELS = Array.from(
+  new Set(
+    [
+      (process.env.GEMINI_MODEL || "").trim(),
+      "gemini-3.5-flash-lite",
+      "gemini-3-flash-preview",
+      "gemini-2.5-pro"
+    ].filter(Boolean)
+  )
+);
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function ensureDir(dir) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -45,7 +53,7 @@ function ensureStudioSfx() {
     console.warn("[SFX WARN] Gagal membuat whoosh.wav:", e.message);
   }
 
-  // 2. Efek Pop / Chime marimba lembut untuk kemunculan kartu (0.16 detik)
+  // 2. Efek Pop / Chime lembut untuk kemunculan kartu (0.16 detik)
   try {
     execFileSync(
       "ffmpeg",
@@ -219,7 +227,7 @@ function alignWordsWithReferenceScript(whisperWords, referenceScript, totalDurat
   return aligned;
 }
 
-function buildTimestampedTimeline(words, durationSec) {
+function buildTimestampedTimeline(words) {
   if (!words || !words.length) return "";
   const lines = [];
   const step = 10;
@@ -350,12 +358,97 @@ function resolveDefaultTheme(category) {
   }
 }
 
+// ============================================================================
+// PENYELAMAT LOKAL OTOMATIS (ZERO-FAILURE JIKA SERVER GEMINI 503 PENUH)
+// ============================================================================
+function buildLocalFallbackScenes(transcriptText, words, durationSec, category) {
+  console.warn("[FALLBACK LOKAL] Menyusun adegan otomatis dari timestamp Whisper (Zero-Failure Mode)...");
+  const targetScenes = durationSec > 120 ? 9 : 7;
+  const chunkSec = durationSec / targetScenes;
+  const fallbackChoreos = [
+    "hero-emblem",
+    "timeline-milestone",
+    "route-network",
+    "trio-pillars",
+    "quote-spotlight",
+    "stat-counter",
+    "numbered-roadmap",
+    "process-flow",
+    "legacy-outro"
+  ];
+
+  const scenes = [];
+  for (let i = 0; i < targetScenes; i++) {
+    const startSec = +(i * chunkSec).toFixed(2);
+    const endSec = i === targetScenes - 1 ? +durationSec.toFixed(2) : +((i + 1) * chunkSec).toFixed(2);
+    const segWords = words.filter((w) => w.start >= startSec && w.start < endSec);
+    const segText = segWords.map((w) => w.word).join(" ").trim() || transcriptText.slice(0, 120);
+
+    const sentences = segText
+      .split(/[.!?]+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 6);
+
+    const headlineWords = segText
+      .replace(/[^\w\s'-]/g, "")
+      .split(/\s+/)
+      .filter((w) => w.length > 3)
+      .slice(0, 4);
+
+    const yearMatch = segText.match(/\b(18\d{2}|19\d{2}|20\d{2})\b/);
+    const numMatch = segText.match(/\b(\d+\+?)\b/);
+
+    const bullets = sentences.slice(0, 3).map((s) => {
+      const wds = s.split(/\s+/);
+      return wds.length > 9 ? `${wds.slice(0, 9).join(" ")}...` : s;
+    });
+
+    const isFirst = i === 0;
+    const isLast = i === targetScenes - 1;
+    const choreography = isFirst
+      ? "hero-emblem"
+      : isLast
+      ? "legacy-outro"
+      : fallbackChoreos[i % (fallbackChoreos.length - 1) || 1];
+
+    scenes.push({
+      id: i + 1,
+      startSec,
+      endSec,
+      startAnchor: segWords.slice(0, 3).map((w) => w.word).join(" "),
+      layoutType: "kinetic-scene",
+      choreography,
+      kicker: `BAGIAN ${i + 1}`,
+      headline: (headlineWords.slice(0, 2).join(" ") || `POIN ${i + 1}`).toUpperCase(),
+      headlineAccent: (headlineWords.slice(2, 4).join(" ") || "").toUpperCase(),
+      subKeyword: bullets[0] || "",
+      statValue: yearMatch ? yearMatch[1] : numMatch ? numMatch[1] : `${i + 1}`,
+      statLabel: "CATATAN UTAMA",
+      quoteText: sentences[0] || segText.slice(0, 110),
+      highlightPhrase: headlineWords.slice(0, 2).join(" "),
+      sourceLabel: "NARASI UTAMA",
+      tableHeaders: ["TOPIK", "URAIAN"],
+      bullets: bullets.length > 0 ? bullets : [segText.slice(0, 70)],
+      subtitle: segText
+    });
+  }
+
+  return {
+    title: "Video Edukasi Motion Graphic",
+    theme: resolveDefaultTheme(category),
+    scenes
+  };
+}
+
 async function generateScenesWithGemini(transcriptText, words, durationSec, category) {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("GEMINI_API_KEY belum diatur.");
+  if (!apiKey) {
+    console.warn("[GEMINI WARN] GEMINI_API_KEY kosong, beralih ke fallback lokal.");
+    return buildLocalFallbackScenes(transcriptText, words, durationSec, category);
+  }
 
   const ai = new GoogleGenAI({ apiKey });
-  const timelineGuide = buildTimestampedTimeline(words, durationSec);
+  const timelineGuide = buildTimestampedTimeline(words);
 
   const sceneCountInstruction =
     category === "excel-calendar" || category === "excel-spreadsheet"
@@ -442,32 +535,44 @@ ATURAN TEKNIS WAJIB:
 }
 `;
 
-  let lastErr = null;
   for (const model of GEMINI_MODELS) {
-    try {
-      console.log(`[GEMINI] Merancang Smart Choreography (${category}) dengan ${model}...`);
-      const response = await ai.models.generateContent({
-        model,
-        contents: prompt,
-        config: {
-          responseMimeType: "application/json",
-          temperature: 0.2
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        console.log(`[GEMINI] Merancang Smart Choreography (${category}) dengan ${model} (percobaan ${attempt}/3)...`);
+        const response = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            responseMimeType: "application/json",
+            temperature: 0.2
+          }
+        });
+        const parsed = JSON.parse(response.text || "");
+        if (parsed && Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
+          console.log(`[GEMINI OK] Berhasil menyusun ${parsed.scenes.length} adegan menggunakan ${model}.`);
+          return parsed;
         }
-      });
-      const parsed = JSON.parse(response.text || "");
-      if (parsed && Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
-        return parsed;
+      } catch (err) {
+        const msg = String(err?.message || "");
+        console.warn(`[GEMINI WARN] ${model} (percobaan ${attempt}/3) gagal:`, msg);
+        if (msg.includes("404") || msg.includes("NOT_FOUND")) {
+          break;
+        }
+        if (attempt < 3) {
+          const waitMs = attempt * 6000;
+          console.log(`[RETRY] Server sibuk, menunggu ${waitMs / 1000} detik sebelum mencoba ulang...`);
+          await sleep(waitMs);
+        }
       }
-    } catch (err) {
-      lastErr = err;
-      console.warn(`[GEMINI WARN] Model ${model} gagal:`, err.message);
     }
   }
-  throw lastErr || new Error("Gagal menghasilkan JSON koreografi.");
+
+  // Jika semua model Gemini sedang overload (503), gunakan penyusun adegan lokal agar render tetap jalan
+  return buildLocalFallbackScenes(transcriptText, words, durationSec, category);
 }
 
 async function main() {
-  console.log("=== ORION SMART MOTION GRAPHIC ENGINE V10 (ANCHOR SYNC + BOOSTED SFX) START ===");
+  console.log("=== ORION SMART MOTION GRAPHIC ENGINE V11 (ANTI-503 + ANCHOR SYNC + SFX) START ===");
   ensureDir(SRC_DIR);
   ensureStudioSfx();
 
