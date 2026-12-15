@@ -33,6 +33,8 @@ export const project = {
   voiceoverSrc: "prabowo_vo.mp3.mp3",
   musicSrc: "",
   sfxSrc: "",
+  /** Frame-accurate SFX events; add only verified public-domain/original project assets. */
+  sfxCues: [],
 
   scenes: [
     {
