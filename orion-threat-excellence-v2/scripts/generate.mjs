@@ -20,6 +20,21 @@ const GEMINI_MODELS = Array.from(
   )
 );
 
+const VALID_MOTIFS = [
+  "none",
+  "scholar",
+  "mosque",
+  "struggle",
+  "kitab",
+  "farewell",
+  "chart-growth",
+  "gear-system",
+  "balance-scale",
+  "brain-nodes",
+  "document-shield",
+  "abstract-waves"
+];
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function ensureDir(dir) {
@@ -32,8 +47,9 @@ function ensureStudioSfx() {
 
   const whooshPath = path.join(sfxDir, "whoosh.wav");
   const popPath = path.join(sfxDir, "pop.wav");
+  const ambientPath = path.join(sfxDir, "ambient_bed.wav");
 
-  // 1. Efek Whoosh halus & hangat (0.34 detik, tidak menutupi VO)
+  // 1. Efek Whoosh halus & hangat (0.34 detik)
   try {
     execFileSync(
       "ffmpeg",
@@ -47,7 +63,7 @@ function ensureStudioSfx() {
       ],
       { stdio: "ignore" }
     );
-    console.log("[SFX OK] public/sfx/whoosh.wav siap (48kHz balanced).");
+    console.log("[SFX OK] public/sfx/whoosh.wav siap.");
   } catch (e) {
     console.warn("[SFX WARN] Gagal membuat whoosh.wav:", e.message);
   }
@@ -66,9 +82,28 @@ function ensureStudioSfx() {
       ],
       { stdio: "ignore" }
     );
-    console.log("[SFX OK] public/sfx/pop.wav siap (48kHz balanced).");
+    console.log("[SFX OK] public/sfx/pop.wav siap.");
   } catch (e) {
     console.warn("[SFX WARN] Gagal membuat pop.wav:", e.message);
+  }
+
+  // 3. Ambient Background Bed lembut (12 detik loopable, frekuensi hangat 110Hz + 165Hz + 220Hz)
+  try {
+    execFileSync(
+      "ffmpeg",
+      [
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        "aevalsrc=0.28*sin(2*PI*110*t)+0.22*sin(2*PI*164.81*t)+0.16*sin(2*PI*220*t)+0.10*sin(2*PI*329.63*t):s=48000:d=12,lowpass=f=420,afade=t=in:ss=0:d=1.2,afade=t=out:st=10.8:d=1.2,volume=0.35",
+        ambientPath
+      ],
+      { stdio: "ignore" }
+    );
+    console.log("[SFX OK] public/sfx/ambient_bed.wav siap.");
+  } catch (e) {
+    console.warn("[SFX WARN] Gagal membuat ambient_bed.wav:", e.message);
   }
 }
 
@@ -80,6 +115,25 @@ function cleanText(str = "") {
     .replace(/\s+([,.;:!?])/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+// Merapikan kapitalisasi judul karya/poin (misal: "Risalah salat Tarawih" -> "Risalah Salat Tarawih")
+function toSmartTitleCase(str = "") {
+  const cleaned = cleanText(str);
+  if (!cleaned) return "";
+  // Jika sudah ALL CAPS seluruhnya, biarkan tetap tegas
+  if (cleaned === cleaned.toUpperCase() && /[A-Z]/.test(cleaned)) return cleaned;
+
+  const minorWords = new Set(["dan", "atau", "di", "ke", "dari", "yang", "untuk", "pada", "dalam", "dengan", "atas"]);
+  return cleaned
+    .split(/\s+/)
+    .map((word, idx) => {
+      if (/^[A-Z0-9]{2,}$/.test(word)) return word; // Pertahankan singkatan seperti KH, NU, TNI, OEE
+      const lower = word.toLowerCase();
+      if (idx > 0 && minorWords.has(lower)) return lower;
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(" ");
 }
 
 function tryParseDirectJson(raw = "") {
@@ -262,7 +316,6 @@ function findAnchorSec(words, anchorPhrase, fallbackSec) {
       }
     }
     if (matched >= Math.ceil(tokens.length * 0.7)) {
-      // Visual mendahului 0.20 detik sebelum ucapan VO dimulai (sesuai prinsip anticipation/rhythm)
       return Math.max(0, words[i].start - 0.2);
     }
   }
@@ -331,7 +384,7 @@ function detectTopicCategory(text = "") {
   if (isCalendar) return "excel-calendar";
   if (isExcel) return "excel-spreadsheet";
 
-  const isBiography = /(lahir\s+di|wafat|berpulang|silsilah|rihlah|sejarah|perjuangan|agresi\s+militer|tokoh|biografi|klender|madrasah|pesantren|pahlawan)/i.test(text);
+  const isBiography = /(lahir\s+di|wafat|berpulang|silsilah|rihlah|sejarah|perjuangan|agresi\s+militer|tokoh|biografi|klender|madrasah|pesantren|pahlawan|ulama|kiai)/i.test(text);
   if (isBiography) return "biography-history";
 
   const isAutomotive = /(mesin|transmisi|kopling|clutch|oee|yamazumi|kanban|kaizen|tps|manufaktur|pabrik|produksi|oli|rem|silinder)/i.test(text);
@@ -339,6 +392,9 @@ function detectTopicCategory(text = "") {
 
   const isLegalCorporate = /(undang-undang|uu\s+no|pesangon|pensiun|regulasi|hukum\s+kerja|perusahaan|karier|organisasi|gaji|pajak)/i.test(text);
   if (isLegalCorporate) return "legal-corporate";
+
+  const isPsychologyHealth = /(psikologi|otak|mental|stres|kebiasaan|bias|sindrom|kesehatan|saraf|medis|fokus)/i.test(text);
+  if (isPsychologyHealth) return "psychology-health";
 
   return "smart-explainer";
 }
@@ -354,13 +410,55 @@ function resolveDefaultTheme(category) {
       return "industrial-carbon";
     case "legal-corporate":
       return "claude-blueprint";
+    case "psychology-health":
+      return "claude-blueprint";
     default:
       return "islamic-emerald";
   }
 }
 
+// Pemilih motif vektor cerdas lintas topik (anti-salah tema)
+function inferSmartVisualMotif(segText = "", category = "smart-explainer", choreography = "") {
+  const t = segText.toLowerCase();
+
+  if (category === "biography-history") {
+    if (/(wafat|berpulang|rahmatullah|dimakamkan|akhir\s+hayat|1982)/i.test(t)) return "farewell";
+    if (/(kitab|risalah|karya\s+tulis|karangan|pedoman|buku|menulis)/i.test(t)) return "kitab";
+    if (/(perjuangan|belanda|agresi|tiga\s+serangkai|kemerdekaan|laskar|penjajah)/i.test(t)) return "struggle";
+    if (/(madrasah|masjid|cabang|al-wathoniyah|pesantren|pendidikan|makkah|rihlah)/i.test(t)) return "mosque";
+    if (/(kiai|kh\.|ulama|guru|silsilah|keturunan|penerus|tokoh|lahir)/i.test(t)) return "scholar";
+    return "mosque";
+  }
+
+  if (category === "automotive-industrial") {
+    if (/(oee|target|efisiensi|meningkat|capaian|persen|%)/i.test(t) || choreography === "stat-counter") {
+      return "chart-growth";
+    }
+    return "gear-system";
+  }
+
+  if (category === "legal-corporate") {
+    if (/(undang-undang|uu|pasal|hak|kewajiban|adil|hukum|regulasi)/i.test(t)) return "balance-scale";
+    if (/(pesangon|uang|dana|gaji|pajak|kompensasi|rupiah)/i.test(t) || choreography === "stat-counter") {
+      return "chart-growth";
+    }
+    return "document-shield";
+  }
+
+  if (category === "psychology-health") {
+    return "brain-nodes";
+  }
+
+  // Smart explainer umum: sesuaikan kata kunci
+  if (/(grafik|tumbuh|persen|data|statistik|keuangan|bisnis|target)/i.test(t)) return "chart-growth";
+  if (/(sistem|proses|mesin|langkah|mekanisme|alur)/i.test(t)) return "gear-system";
+  if (/(hukum|aturan|keadilan|kebijakan|hak)/i.test(t)) return "balance-scale";
+  if (/(otak|pikiran|psikologi|mental|ide|belajar)/i.test(t)) return "brain-nodes";
+  return "abstract-waves";
+}
+
 function buildLocalFallbackScenes(transcriptText, words, durationSec, category) {
-  console.warn("[FALLBACK LOKAL] Menyusun adegan otomatis dari timestamp Whisper (Zero-Failure Mode)...");
+  console.warn("[FALLBACK LOKAL] Menyusun adegan otomatis dari timestamp Whisper...");
   const targetScenes = durationSec > 140 ? 12 : durationSec > 70 ? 9 : 6;
   const chunkSec = durationSec / targetScenes;
   const fallbackChoreos = [
@@ -398,7 +496,8 @@ function buildLocalFallbackScenes(transcriptText, words, durationSec, category) 
 
     const bullets = sentences.slice(0, 3).map((s) => {
       const wds = s.split(/\s+/);
-      return wds.length > 7 ? `${wds.slice(0, 7).join(" ")}` : s;
+      const trimmed = wds.length > 7 ? `${wds.slice(0, 7).join(" ")}` : s;
+      return toSmartTitleCase(trimmed);
     });
 
     const isFirst = i === 0;
@@ -413,6 +512,8 @@ function buildLocalFallbackScenes(transcriptText, words, durationSec, category) 
       choreography = "stat-counter";
     }
 
+    const visualMotif = inferSmartVisualMotif(segText, category, choreography);
+
     scenes.push({
       id: i + 1,
       startSec,
@@ -420,17 +521,19 @@ function buildLocalFallbackScenes(transcriptText, words, durationSec, category) 
       startAnchor: segWords.slice(0, 3).map((w) => w.word).join(" "),
       layoutType: "kinetic-scene",
       choreography,
+      visualMotif,
+      routeBadgePrefix: /(kota|rihlah|perjalanan|makkah|cirebon|jakarta|rute|cabang)/i.test(segText) ? "ETAPE" : "POIN",
       kicker: `BAGIAN ${i + 1}`,
       headline: (headlineWords.slice(0, 2).join(" ") || `POIN ${i + 1}`).toUpperCase(),
       headlineAccent: (headlineWords.slice(2, 4).join(" ") || "").toUpperCase(),
       subKeyword: bullets[0] || "",
       statValue: bigStatMatch ? bigStatMatch[1] : yearMatch ? yearMatch[1] : `${i + 1}`,
-      statLabel: bigStatMatch ? "CAPAIAN UTAMA" : "CATATAN SEJARAH",
+      statLabel: bigStatMatch ? "CAPAIAN UTAMA" : "CATATAN UTAMA",
       quoteText: sentences[0] || segText.slice(0, 110),
       highlightPhrase: headlineWords.slice(0, 2).join(" "),
       sourceLabel: "NARASI UTAMA",
       tableHeaders: ["TOPIK", "URAIAN"],
-      bullets: bullets.length > 0 ? bullets : [segText.slice(0, 60)],
+      bullets: bullets.length > 0 ? bullets : [toSmartTitleCase(segText.slice(0, 60))],
       subtitle: segText
     });
   }
@@ -478,19 +581,32 @@ MODE: TUTORIAL EXCEL DINAMIS
     categoryPrompt = `
 MODE: SMART STUDIO MOTION GRAPHIC (VERTICAL 9:16 REELS/TIKTOK/SHORTS STANDARD)
 - Gunakan theme: "${defaultTheme}".
-- PRINSIP TIPOGRAFI LAYAR: "headline" dan "headlineAccent" WAJIB ringkas (3–6 kata total, maksimal 2 baris), padat, dan langsung ke inti topik!
-- WAJIB isi "startAnchor" dengan 2-4 kata PERTAMA yang persis diucapkan narator saat topik adegan itu mulai dibahas (lihat TIMELINE DETIK PER DETIK!).
-- WAJIB pilih "choreography" yang PALING RELEVAN dengan isi kalimat narasi (DILARANG mengulang koreografi yang sama berturut-turut, dan PISAHKAN statistik cabang dengan daftar karya tulis menjadi 2 adegan berbeda!):
-  1. "hero-emblem" -> Hook pembuka (1-3 detik pertama): emblem tematik + kicker + headline utama (nama tokoh/topik) + headlineAccent (frasa ikonik pembuka) + subKeyword.
-  2. "timeline-milestone" -> Peristiwa bersejarah / kelahiran / kronologi tahun: "statValue" = tahun utama (misal "1913"), "bullets" = 2-3 fakta singkat (maks 7 kata per bullet).
-  3. "route-network" -> Perjalanan antar kota / rihlah / ekspansi lokasi: "bullets" = 3-4 titik lokasi berurutan.
-  4. "trio-pillars" -> 3 tokoh serangkai / 3 pilar utama / 3 konsep inti: "bullets" = tepat 3 item singkat.
-  5. "quote-spotlight" -> Kutipan ikonik / pesan tokoh / dalil / prinsip: "quoteText" = kutipan lengkap bersih, "highlightPhrase" = 2-4 kata kunci yang PERSIS ADA di dalam quoteText, "sourceLabel" = penuturnya.
-  6. "stat-counter" -> WAJIB dipakai setiap kali narasi menyebut angka capaian/kuantitas (misal "60+", "85%", "100"): "statValue" = angka menonjol (misal "60+"), "statLabel" = satuannya (misal "CABANG MADRASAH"), "bullets" = 2 wilayah/detail pendukung (JANGAN campur dengan topik karya tulis).
-  7. "comparison-matrix" -> Perbandingan 2 era / sebelum vs sesudah: "tableHeaders" (2 kolom) dan "bullets" = format "Sisi Kiri | Sisi Kanan" (2-3 baris).
-  8. "process-flow" -> Alur sebab-akibat / tahapan kerja / sanad keilmuan: "bullets" = 3 tahapan berurutan.
-  9. "numbered-roadmap" -> Daftar karya tulis / langkah aksi / warisan program: "bullets" = 3 poin ringkas TANPA awalan nomor (JANGAN tulis "1. ").
-  10. "legacy-outro" -> Adegan penutup video: rangkuman warisan abadi dengan "headline", "headlineAccent", "subKeyword", dan "sourceLabel".
+- PRINSIP TIPOGRAFI LAYAR: "headline" dan "headlineAccent" WAJIB ringkas (3–6 kata total, maksimal 2 baris). Gunakan Title Case yang rapi untuk judul karya/kitab di dalam bullets (misal: "Risalah Salat Tarawih").
+- WAJIB isi "startAnchor" dengan 2-4 kata PERTAMA yang persis diucapkan narator saat topik adegan itu mulai dibahas.
+- WAJIB pilih "visualMotif" (ilustrasi siluet/vektor minimalis yang selaras dengan topik adegan tersebut, HINDARI siluet ulama/masjid jika topik bukan religi/sejarah!):
+  * "scholar" -> Siluet tokoh ulama/ilmuwan/guru (khusus saat menyebut nama tokoh/kiai/ulama/penerus).
+  * "mosque" -> Siluet kubah masjid/madrasah/rihlah kota suci.
+  * "struggle" -> Siluet tiga figur pejuang/perlawanan sejarah.
+  * "kitab" -> Siluet kitab terbuka & pena qalam (saat bahas buku/karya tulis/literatur).
+  * "farewell" -> Siluet kubah masjid senja & bulan sabit (saat wafat/penutup).
+  * "chart-growth" -> Grafik batang & panah pertumbuhan (untuk bisnis, ekonomi, statistik, efisiensi).
+  * "gear-system" -> Roda gigi & alur mekanisme (untuk manufaktur, otomotif, sistem kerja, SOP).
+  * "balance-scale" -> Timbangan keadilan/regulasi (untuk hukum, UU, kebijakan, hak pekerja).
+  * "brain-nodes" -> Jaringan saraf/otak (untuk psikologi, sains, perilaku, kesehatan).
+  * "document-shield" -> Dokumen & perisai perlindungan (untuk legalitas, kontrak, perlindungan dana).
+  * "abstract-waves" -> Gelombang geometris elegan (untuk konsep umum/transisi).
+  * "none" -> Tanpa siluet tambahan.
+- WAJIB pilih "choreography" yang PALING RELEVAN (DILARANG mengulang koreografi yang sama berturut-turut, dan PISAHKAN statistik angka dengan daftar karya tulis menjadi 2 adegan berbeda!):
+  1. "hero-emblem" -> Hook pembuka (1-3 detik pertama).
+  2. "timeline-milestone" -> Peristiwa bersejarah / tahun: "statValue" = tahun utama (misal "1913"), "bullets" = 2-3 fakta singkat.
+  3. "route-network" -> Perjalanan antar lokasi ATAU daftar berurutan: isi "routeBadgePrefix": "ETAPE" jika rute perjalanan kota, atau "POIN" jika urutan non-perjalanan!
+  4. "trio-pillars" -> 3 tokoh serangkai / 3 pilar utama: "bullets" = tepat 3 item singkat.
+  5. "quote-spotlight" -> Kutipan ikonik / pesan tokoh / dalil: "quoteText" = kutipan lengkap bersih, "highlightPhrase" = 2-4 kata kunci yang PERSIS ADA di dalam quoteText, "sourceLabel" = penuturnya.
+  6. "stat-counter" -> WAJIB dipakai setiap kali narasi menyebut angka capaian/kuantitas (misal "60+", "85%", "100"): "statValue" = angka target akhir langsung (misal "60+"), "statLabel" = satuannya (misal "CABANG MADRASAH"), "bullets" = 2 detail pendukung.
+  7. "comparison-matrix" -> Perbandingan 2 hal: "tableHeaders" (2 kolom) dan "bullets" = format "Sisi Kiri | Sisi Kanan".
+  8. "process-flow" -> Alur tahapan kerja / sanad keilmuan: "bullets" = 3 tahapan berurutan.
+  9. "numbered-roadmap" -> Daftar karya tulis / langkah aksi: "bullets" = 3 poin ringkas TANPA awalan nomor (JANGAN tulis "1. ") dan gunakan Title Case yang rapi.
+  10. "legacy-outro" -> Adegan penutup video.
 `;
   }
 
@@ -508,10 +624,9 @@ ${categoryPrompt}
 ATURAN TEKNIS WAJIB:
 1. Buat ${sceneCountInstruction} dari detik 0.00 sampai ${durationSec.toFixed(2)}.
 2. Pastikan "startSec" dan "startAnchor" setiap adegan TEPAT sesuai detik ketika kalimat tersebut mulai diucapkan pada TIMELINE di atas!
-3. Terapkan prinsip "Satu ide per beat": setiap bullet maksimal 7 kata, headline maksimal 3–5 kata.
-4. Seluruh teks di layar HARUS 100% bersumber dari konteks narasi pada rentang detik adegan tersebut.
-5. Jangan pernah memakai simbol ligatur Unicode ﷺ (tulis "SAW") dan pastikan tidak ada spasi sebelum tanda baca koma/titik.
-6. Kembalikan HANYA JSON valid:
+3. Pastikan "visualMotif" 100% sesuai topik kalimat narasi pada segmen tersebut.
+4. Jangan pernah memakai simbol ligatur Unicode ﷺ (tulis "SAW") dan pastikan tidak ada spasi sebelum tanda baca koma/titik.
+5. Kembalikan HANYA JSON valid:
 {
   "title": "Judul Utama Video",
   "theme": "${resolveDefaultTheme(category)}",
@@ -523,6 +638,8 @@ ATURAN TEKNIS WAJIB:
       "startAnchor": "Di balik hiruk",
       "layoutType": "kinetic-scene",
       "choreography": "hero-emblem",
+      "visualMotif": "scholar",
+      "routeBadgePrefix": "ETAPE",
       "kicker": "JEJAK ULAMA BETAWI",
       "headline": "KH. HASBIYALLAH",
       "headlineAccent": "DAN AL-WATHONIYAH",
@@ -576,7 +693,7 @@ ATURAN TEKNIS WAJIB:
 }
 
 async function main() {
-  console.log("=== ORION SMART MOTION GRAPHIC ENGINE V13 (STUDIO 9:16 STANDARD + STAT LOCK) START ===");
+  console.log("=== ORION SMART MOTION GRAPHIC ENGINE V14 (ADAPTIVE MULTI-TOPIC VISUAL MOTIFS) START ===");
   ensureDir(SRC_DIR);
   ensureStudioSfx();
 
@@ -637,6 +754,7 @@ async function main() {
     const sceneWords = words.filter(
       (w) => w.start >= startFrame / FPS - 0.1 && w.start < endFrame / FPS + 0.1
     );
+    const sceneContextText = `${s.headline || ""} ${s.subtitle || ""} ${(s.bullets || []).join(" ")}`;
 
     const isExcelCategory = category === "excel-calendar" || category === "excel-spreadsheet";
 
@@ -663,8 +781,33 @@ async function main() {
 
     prevChoreography = assignedChoreography;
 
+    // Validasi motif vektor agar 100% relevan dengan topik
+    let chosenMotif = (s.visualMotif || "").trim();
+    if (!VALID_MOTIFS.includes(chosenMotif)) {
+      chosenMotif = inferSmartVisualMotif(sceneContextText, category, assignedChoreography);
+    }
+    // Lindungi topik non-biografi agar tidak tidak sengaja memakai siluet ulama/masjid
+    if (
+      category !== "biography-history" &&
+      category !== "direct-json" &&
+      ["scholar", "mosque", "struggle", "kitab", "farewell"].includes(chosenMotif)
+    ) {
+      chosenMotif = inferSmartVisualMotif(sceneContextText, category, assignedChoreography);
+    }
+
+    // Deteksi apakah route-network benar-benar perjalanan lokasi atau sekadar poin daftar
+    const isTrueJourney = /(cipinang|cirebon|makkah|jakarta|bekasi|kota|perjalanan|rihlah|rute|ekspansi|wilayah)/i.test(
+      sceneContextText
+    );
+    const routeBadgePrefix =
+      s.routeBadgePrefix === "POIN" || !isTrueJourney ? "POIN" : "ETAPE";
+
+    const cleanBullets = Array.isArray(s.bullets)
+      ? s.bullets.map((b) => toSmartTitleCase(b)).filter(Boolean)
+      : [];
+
     console.log(
-      `  Scene ${i + 1} [${startSec.toFixed(1)}s - ${endSec.toFixed(1)}s] -> ${assignedChoreography} (${cleanText(s.headline || s.title || "")})`
+      `  Scene ${i + 1} [${startSec.toFixed(1)}s - ${endSec.toFixed(1)}s] -> ${assignedChoreography} | motif:${chosenMotif} (${cleanText(s.headline || s.title || "")})`
     );
 
     normalizedScenes.push({
@@ -674,6 +817,8 @@ async function main() {
       durationInFrames: Math.max(30, endFrame - startFrame),
       layoutType: isExcelCategory ? "excel-grid" : "kinetic-scene",
       choreography: assignedChoreography,
+      visualMotif: chosenMotif,
+      routeBadgePrefix,
       arabicCalligraphy: cleanText(s.arabicCalligraphy || ""),
       arabicSub: cleanText(s.arabicSub || ""),
       kicker: cleanText(s.kicker || s.stepBadge || ""),
@@ -693,7 +838,7 @@ async function main() {
       title: cleanText(s.title || s.headline || ""),
       subtitle: cleanText(s.subtitle || ""),
       highlightWords: Array.isArray(s.highlightWords) ? s.highlightWords.map((w) => cleanText(w)) : [],
-      bullets: Array.isArray(s.bullets) ? s.bullets.map((b) => cleanText(b)) : [],
+      bullets: cleanBullets,
       codeSnippet: s.codeSnippet || "",
       words: sceneWords,
       excelState: s.excelState || {
@@ -728,7 +873,7 @@ async function main() {
 
   fs.writeFileSync(OUTPUT_JSON, JSON.stringify(finalJson, null, 2), "utf8");
   console.log(
-    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes studio-grade + stat-counter locked)`
+    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes studio-grade + adaptive visual motifs)`
   );
 }
 
