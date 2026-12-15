@@ -3,6 +3,7 @@ import {
   AbsoluteFill,
   Audio,
   Easing,
+  Loop,
   Sequence,
   interpolate,
   spring,
@@ -42,6 +43,20 @@ export interface ExcelState {
   proTipBanner?: string;
 }
 
+export type VisualMotifType =
+  | "none"
+  | "scholar"
+  | "mosque"
+  | "struggle"
+  | "kitab"
+  | "farewell"
+  | "chart-growth"
+  | "gear-system"
+  | "balance-scale"
+  | "brain-nodes"
+  | "document-shield"
+  | "abstract-waves";
+
 export interface SceneItem {
   id: number;
   startFrame: number;
@@ -59,6 +74,8 @@ export interface SceneItem {
     | "process-flow"
     | "numbered-roadmap"
     | "legacy-outro";
+  visualMotif?: VisualMotifType;
+  routeBadgePrefix?: "ETAPE" | "POIN";
   arabicCalligraphy?: string;
   arabicSub?: string;
   kicker?: string;
@@ -106,14 +123,12 @@ export function sanitizeGlyphs(text = ""): string {
 export function useMotionPhysics(frame: number, fps: number, delay = 0) {
   const localFrame = Math.max(0, frame - delay);
 
-  // Smooth cubic ease-out untuk pergerakan presisi tanpa linear
   const easeProgress = interpolate(localFrame, [0, 18], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.bezier(0.22, 1, 0.36, 1)
   });
 
-  // Anticipation dip (frame 0..4) sebelum melompat ke skala penuh dengan overshoot ringan
   const anticipationScale =
     localFrame < 5
       ? interpolate(localFrame, [0, 4], [0.84, 0.79], {
@@ -223,6 +238,244 @@ function getThemePalette(theme: string): PaletteConfig {
   }
 }
 
+// ============================================================================
+// UNIVERSAL ADAPTIVE SILHOUETTE & VECTOR MOTIF STAGE (MULTI-TOPIC + SAFE ZONE)
+// ============================================================================
+const UniversalMotifStage: React.FC<{
+  motif?: VisualMotifType;
+  palette: PaletteConfig;
+  isDenseLayout?: boolean;
+}> = ({ motif = "none", palette, isDenseLayout = false }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+
+  if (!motif || motif === "none") return null;
+
+  const phys = useMotionPhysics(frame, fps, 2);
+  // Jika tata letak di atas padat (3 kartu), otomatis turunkan opasitas jadi watermark halus (0.18)
+  // Jika area tengah-bawah lega (stat-counter, quote, dll), tampilkan tegas (0.82)
+  const targetOpacity = isDenseLayout ? 0.18 : 0.82;
+  const opacity = interpolate(phys.easeProgress, [0, 1], [0, targetOpacity]);
+  const scale = interpolate(phys.anticipationScale, [0, 1], [0.9, isDenseLayout ? 1.05 : 1]);
+  const strokeProgress = interpolate(frame, [0, 65], [0, 1], { extrapolateRight: "clamp" });
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        bottom: isDenseLayout ? 440 : 495, // Safe zone tepat di atas kotak subtitle (bottom: 360)
+        left: 0,
+        right: 0,
+        height: 310,
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        pointerEvents: "none",
+        zIndex: isDenseLayout ? 4 : 12,
+        opacity,
+        transform: `translateY(${phys.floatY}px) scale(${scale})`
+      }}
+    >
+      {/* Radial Halo Glow lembut */}
+      <div
+        style={{
+          position: "absolute",
+          width: 300,
+          height: 300,
+          borderRadius: "50%",
+          background: `radial-gradient(circle, ${palette.accent}2E 0%, transparent 72%)`,
+          filter: "blur(18px)"
+        }}
+      />
+
+      {/* 1. SCHOLAR: Siluet Tokoh Ulama / Ilmuwan */}
+      {motif === "scholar" && (
+        <svg width="280" height="280" viewBox="0 0 200 200" fill="none">
+          <path
+            d="M42 178 V96 C42 56 100 26 100 26 C100 26 158 56 158 96 V178"
+            stroke={palette.accent}
+            strokeWidth="2"
+            strokeOpacity="0.55"
+            strokeDasharray="5 5"
+          />
+          <path
+            d="M100 54 C86 54 77 64 77 78 C77 88 83 96 90 100 C68 107 52 126 48 168 H152 C148 126 132 107 110 100 C117 96 123 88 123 78 C123 64 114 54 100 54 Z"
+            fill={palette.accent}
+            fillOpacity="0.9"
+          />
+          <path
+            d="M75 72 C75 56 125 56 125 72 C125 76 75 76 75 72 Z"
+            fill={palette.fg}
+          />
+        </svg>
+      )}
+
+      {/* 2. MOSQUE: Kubah Masjid / Madrasah / Rihlah */}
+      {motif === "mosque" && (
+        <svg width="310" height="270" viewBox="0 0 240 180" fill="none">
+          <path
+            d="M120 26 C90 48 78 68 78 88 H162 C162 68 150 48 120 26 Z"
+            fill={palette.accent}
+          />
+          <path
+            d="M54 92 H186 V156 H136 V122 C136 113 129 106 120 106 C111 106 104 113 104 122 V156 H54 V92 Z"
+            fill={palette.accent}
+            fillOpacity="0.86"
+          />
+          <rect x="34" y="62" width="12" height="94" fill={palette.fg} fillOpacity="0.78" />
+          <rect x="194" y="62" width="12" height="94" fill={palette.fg} fillOpacity="0.78" />
+        </svg>
+      )}
+
+      {/* 3. STRUGGLE: Tiga Serangkai / Perjuangan */}
+      {motif === "struggle" && (
+        <svg width="320" height="270" viewBox="0 0 260 180" fill="none">
+          <path
+            d="M65 68 C56 68 50 75 50 84 C50 91 54 96 59 99 C44 104 34 118 31 152 H99 C96 118 86 104 71 99 C76 96 80 91 80 84 C80 75 74 68 65 68 Z"
+            fill={palette.accent}
+            fillOpacity="0.7"
+          />
+          <path
+            d="M195 68 C186 68 180 75 180 84 C180 91 184 96 189 99 C174 104 164 118 161 152 H229 C226 118 216 104 201 99 C206 96 210 91 210 84 C210 75 204 68 195 68 Z"
+            fill={palette.accent}
+            fillOpacity="0.7"
+          />
+          <path
+            d="M130 50 C119 50 111 59 111 70 C111 79 116 86 122 89 C103 95 90 112 86 155 H174 C170 112 157 95 138 89 C144 86 149 79 149 70 C149 59 141 50 130 50 Z"
+            fill={palette.fg}
+          />
+        </svg>
+      )}
+
+      {/* 4. KITAB: Kitab Terbuka & Qalam */}
+      {motif === "kitab" && (
+        <svg width="300" height="260" viewBox="0 0 220 180" fill="none">
+          <path
+            d="M110 68 C90 56 58 56 36 66 V136 C58 126 90 126 110 138 C130 126 162 126 184 136 V66 C162 56 130 56 110 68 Z"
+            fill={palette.accent}
+            fillOpacity="0.88"
+          />
+          <line x1="110" y1="68" x2="110" y2="138" stroke={palette.bgBottom} strokeWidth="3.5" />
+          <path
+            d="M158 26 C142 40 132 60 126 84 L134 86 C146 70 162 52 174 32 Z"
+            fill={palette.fg}
+          />
+        </svg>
+      )}
+
+      {/* 5. FAREWELL: Masjid Senja & Bulan Sabit */}
+      {motif === "farewell" && (
+        <svg width="300" height="260" viewBox="0 0 220 180" fill="none">
+          <path
+            d="M156 32 C144 34 136 45 138 57 C140 68 150 76 162 75 C153 71 148 62 149 52 C150 43 155 36 156 32 Z"
+            fill={palette.fg}
+          />
+          <path
+            d="M95 56 C72 74 62 92 62 108 H128 C128 92 118 74 95 56 Z M48 112 H142 V154 H48 V112 Z"
+            fill={palette.accent}
+            fillOpacity="0.85"
+          />
+        </svg>
+      )}
+
+      {/* 6. CHART-GROWTH: Grafik Pertumbuhan (Bisnis / Statistik / Ekonomi) */}
+      {motif === "chart-growth" && (
+        <svg width="300" height="260" viewBox="0 0 220 180" fill="none">
+          <rect x="44" y="106" width="24" height="44" rx="4" fill={palette.accent} fillOpacity="0.55" />
+          <rect x="82" y="84" width="24" height="66" rx="4" fill={palette.accent} fillOpacity="0.75" />
+          <rect x="120" y="60" width="24" height="90" rx="4" fill={palette.accent} />
+          <path
+            d="M40 96 L88 68 L128 74 L176 32"
+            stroke={palette.fg}
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeDasharray="220"
+            strokeDashoffset={220 * (1 - strokeProgress)}
+          />
+          <polygon points="182,26 164,30 177,44" fill={palette.fg} opacity={strokeProgress > 0.8 ? 1 : 0} />
+        </svg>
+      )}
+
+      {/* 7. GEAR-SYSTEM: Roda Gigi & Sistem (Manufaktur / Otomotif / Proses) */}
+      {motif === "gear-system" && (
+        <svg
+          width="270"
+          height="270"
+          viewBox="0 0 200 200"
+          fill="none"
+          style={{ transform: `rotate(${(frame * 0.6) % 360}deg)` }}
+        >
+          <circle cx="100" cy="100" r="46" stroke={palette.accent} strokeWidth="14" strokeDasharray="18 10" />
+          <circle cx="100" cy="100" r="24" stroke={palette.fg} strokeWidth="5" />
+        </svg>
+      )}
+
+      {/* 8. BALANCE-SCALE: Timbangan Keadilan / Regulasi / Hukum */}
+      {motif === "balance-scale" && (
+        <svg width="300" height="260" viewBox="0 0 220 180" fill="none">
+          <rect x="106" y="34" width="8" height="112" rx="4" fill={palette.accent} />
+          <rect x="74" y="142" width="72" height="10" rx="5" fill={palette.accent} />
+          <line x1="52" y1="54" x2="168" y2="54" stroke={palette.fg} strokeWidth="5" strokeLinecap="round" />
+          <path d="M36 94 H68 L52 54 Z" stroke={palette.accent} strokeWidth="3" fill={palette.accentSoft} />
+          <path d="M152 94 H184 L168 54 Z" stroke={palette.accent} strokeWidth="3" fill={palette.accentSoft} />
+        </svg>
+      )}
+
+      {/* 9. BRAIN-NODES: Jaringan Otak / Psikologi / Sains */}
+      {motif === "brain-nodes" && (
+        <svg width="300" height="260" viewBox="0 0 220 180" fill="none">
+          <line x1="65" y1="90" x2="110" y2="52" stroke={palette.accent} strokeWidth="3" />
+          <line x1="65" y1="90" x2="110" y2="128" stroke={palette.accent} strokeWidth="3" />
+          <line x1="110" y1="52" x2="158" y2="90" stroke={palette.accent} strokeWidth="3" />
+          <line x1="110" y1="128" x2="158" y2="90" stroke={palette.accent} strokeWidth="3" />
+          <line x1="110" y1="52" x2="110" y2="128" stroke={palette.fg} strokeWidth="2.5" strokeDasharray="4 4" />
+          <circle cx="65" cy="90" r="12" fill={palette.accent} />
+          <circle cx="110" cy="52" r="14" fill={palette.fg} />
+          <circle cx="110" cy="128" r="14" fill={palette.fg} />
+          <circle cx="158" cy="90" r="12" fill={palette.accent} />
+        </svg>
+      )}
+
+      {/* 10. DOCUMENT-SHIELD: Perisai Dokumen & Legalitas */}
+      {motif === "document-shield" && (
+        <svg width="280" height="260" viewBox="0 0 200 180" fill="none">
+          <path
+            d="M100 24 L154 46 V92 C154 128 130 152 100 162 C70 152 46 128 46 92 V46 L100 24 Z"
+            fill={palette.accent}
+            fillOpacity="0.82"
+          />
+          <path
+            d="M78 92 L94 108 L126 74"
+            stroke={palette.bgBottom}
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
+
+      {/* 11. ABSTRACT-WAVES: Gelombang Geometris Universal */}
+      {motif === "abstract-waves" && (
+        <svg width="340" height="240" viewBox="0 0 260 160" fill="none">
+          <path
+            d="M20 95 Q 75 45, 130 95 T 240 95"
+            stroke={palette.accent}
+            strokeWidth="4"
+            fill="none"
+          />
+          <path
+            d="M20 115 Q 75 65, 130 115 T 240 115"
+            stroke={palette.fg}
+            strokeWidth="2.5"
+            strokeOpacity="0.6"
+            fill="none"
+          />
+        </svg>
+      )}
+    </div>
+  );
+};
+
 const CinematicBackdrop: React.FC<{
   palette: PaletteConfig;
   showGeometry?: boolean;
@@ -330,7 +583,6 @@ const CinematicBackdrop: React.FC<{
   );
 };
 
-// Tipografi Layar: >= 56px, kontras tinggi, penekanan warna aksen, maksimal 2 baris
 const KineticHeadline: React.FC<{
   topText?: string;
   accentText?: string;
@@ -518,7 +770,6 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
 
   const mainPhys = useMotionPhysics(frame, fps, 0);
 
-  // Transisi konsisten: smooth fade-in 8 frame + fade-out 8 frame (tanpa frame kosong)
   const sceneOpacity = interpolate(
     frame,
     [0, 8, Math.max(10, dur - 8), dur],
@@ -526,7 +777,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
-  // 1. HERO EMBLEM (Hook 1-3 detik pertama, Safe Zone Top >= 260px)
+  // 1. HERO EMBLEM
   if (kind === "hero-emblem") {
     const tags = subKeyword
       ? subKeyword.split(/•|\||,/).map((t) => t.trim()).filter(Boolean)
@@ -662,7 +913,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 2. TIMELINE MILESTONE (Era / Birth / Historical Dates)
+  // 2. TIMELINE MILESTONE
   if (kind === "timeline-milestone") {
     const yearBadge = statValue || kicker || "SEJARAH";
     const cards = bullets.length > 0 ? bullets.slice(0, 3) : subKeyword ? [subKeyword] : [];
@@ -670,9 +921,10 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} />
+        <UniversalMotifStage motif={scene.visualMotif} palette={palette} isDenseLayout={cards.length >= 2} />
         <CardSfx type="whoosh" delayFrames={1} volume={0.45} />
 
-        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center", zIndex: 15 }}>
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
@@ -683,18 +935,18 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
 
           <div
             style={{
-              marginTop: 38,
+              marginTop: 34,
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
-              padding: "18px 48px",
+              padding: "16px 46px",
               borderRadius: 26,
               backgroundColor: palette.cardBg,
               border: `4px solid ${palette.accent}`,
               transform: `scale(${mainPhys.anticipationScale})`
             }}
           >
-            <span style={{ fontSize: 72, fontWeight: 900, letterSpacing: 4, color: palette.accent }}>
+            <span style={{ fontSize: 70, fontWeight: 900, letterSpacing: 4, color: palette.accent }}>
               {yearBadge}
             </span>
           </div>
@@ -702,13 +954,13 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
           <div
             style={{
               width: 4,
-              height: interpolate(mainPhys.easeProgress, [0, 1], [0, 44]),
+              height: interpolate(mainPhys.easeProgress, [0, 1], [0, 38]),
               backgroundColor: palette.accent,
               margin: "0 auto"
             }}
           />
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             {cards.map((item, idx) => {
               const cardDelay = Math.floor(dur * (0.08 + idx * 0.2));
               const cardPhys = useMotionPhysics(frame, fps, cardDelay);
@@ -720,8 +972,8 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                       backgroundColor: palette.cardBg,
                       border: `2.5px solid ${palette.cardBorder}`,
                       borderRadius: 20,
-                      padding: "22px 28px",
-                      fontSize: 31,
+                      padding: "20px 26px",
+                      fontSize: 30,
                       fontWeight: 800,
                       color: palette.fg,
                       opacity: cardPhys.easeProgress,
@@ -746,16 +998,18 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 3. ROUTE NETWORK (Animated Journey Path + Location Pins)
+  // 3. ROUTE NETWORK (Badge otomatis ETAPE vs POIN sesuai konteks)
   if (kind === "route-network") {
     const stops = bullets.length > 0 ? bullets.slice(0, 4) : subKeyword ? [subKeyword] : [];
+    const badgeLabel = scene.routeBadgePrefix || "POIN";
 
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} />
+        <UniversalMotifStage motif={scene.visualMotif} palette={palette} isDenseLayout={stops.length >= 2} />
         <CardSfx type="whoosh" delayFrames={1} volume={0.45} />
 
-        <div style={{ position: "absolute", top: 265, left: 64, right: 64 }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, zIndex: 15 }}>
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
@@ -764,7 +1018,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
             accentColor={palette.accent}
           />
 
-          <div style={{ marginTop: 48, position: "relative", paddingLeft: 60 }}>
+          <div style={{ marginTop: 42, position: "relative", paddingLeft: 60 }}>
             <div
               style={{
                 position: "absolute",
@@ -780,7 +1034,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
               }}
             />
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
               {stops.map((stop, idx) => {
                 const nodeDelay = Math.floor(dur * (0.06 + idx * 0.18));
                 const nodePhys = useMotionPhysics(frame, fps, nodeDelay);
@@ -822,11 +1076,11 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                           backgroundColor: palette.cardBg,
                           border: `2.5px solid ${palette.cardBorder}`,
                           borderRadius: 20,
-                          padding: "20px 26px"
+                          padding: "18px 24px"
                         }}
                       >
                         <div style={{ fontSize: 19, fontWeight: 800, color: palette.accent, letterSpacing: 2, marginBottom: 4 }}>
-                          ETAPE {idx + 1}
+                          {badgeLabel} {idx + 1}
                         </div>
                         <div style={{ fontSize: 30, fontWeight: 800, color: palette.fg, lineHeight: 1.28 }}>
                           {stop}
@@ -850,16 +1104,17 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 4. TRIO PILLARS (3 Key Figures / 3 Pillars)
+  // 4. TRIO PILLARS
   if (kind === "trio-pillars") {
     const pillars = bullets.length > 0 ? bullets.slice(0, 3) : [headlineAccent || subKeyword || "UTAMA"];
 
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={true} />
+        <UniversalMotifStage motif={scene.visualMotif} palette={palette} isDenseLayout={pillars.length >= 2} />
         <CardSfx type="whoosh" delayFrames={1} volume={0.45} />
 
-        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center", zIndex: 15 }}>
           {kicker ? (
             <div style={{ fontSize: 23, fontWeight: 800, letterSpacing: 3.5, color: palette.accent, marginBottom: 10 }}>
               {kicker}
@@ -874,7 +1129,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
             accentColor={palette.accent}
           />
 
-          <div style={{ marginTop: 44, display: "flex", flexDirection: "column", gap: 22 }}>
+          <div style={{ marginTop: 40, display: "flex", flexDirection: "column", gap: 20 }}>
             {pillars.map((item, idx) => {
               const pDelay = Math.floor(dur * (0.08 + idx * 0.2));
               const pPhys = useMotionPhysics(frame, fps, pDelay);
@@ -889,7 +1144,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                       backgroundColor: palette.cardBg,
                       border: `3px solid ${palette.cardBorder}`,
                       borderRadius: 22,
-                      padding: "24px 28px",
+                      padding: "22px 26px",
                       opacity: pPhys.easeProgress,
                       transform: `scale(${pPhys.anticipationScale})`
                     }}
@@ -912,7 +1167,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                     >
                       0{idx + 1}
                     </div>
-                    <div style={{ fontSize: 32, fontWeight: 900, color: palette.fg, textAlign: "left", lineHeight: 1.25 }}>
+                    <div style={{ fontSize: 31, fontWeight: 900, color: palette.fg, textAlign: "left", lineHeight: 1.25 }}>
                       {item}
                     </div>
                   </div>
@@ -932,7 +1187,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 5. QUOTE SPOTLIGHT (100% Dynamic Quote + Safe Highlighter)
+  // 5. QUOTE SPOTLIGHT
   if (kind === "quote-spotlight") {
     const rawQuote = sanitizeGlyphs(scene.quoteText || subKeyword || headlineAccent || "");
     const quoteWords = rawQuote.split(/\s+/).filter(Boolean);
@@ -964,9 +1219,10 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} showSpotlight={true} />
+        <UniversalMotifStage motif={scene.visualMotif} palette={palette} isDenseLayout={false} />
         <CardSfx type="whoosh" delayFrames={1} volume={0.48} />
 
-        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center", zIndex: 15 }}>
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
@@ -977,19 +1233,19 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
 
           <div
             style={{
-              marginTop: 52,
+              marginTop: 42,
               backgroundColor: palette.cardBg,
               border: `3px solid ${palette.accent}`,
               borderRadius: 28,
-              padding: "40px 34px",
+              padding: "36px 32px",
               position: "relative",
               transform: `scale(${mainPhys.anticipationScale})`
             }}
           >
-            <div style={{ fontSize: 66, fontWeight: 900, color: palette.accent, lineHeight: 0.6, marginBottom: 18 }}>
+            <div style={{ fontSize: 64, fontWeight: 900, color: palette.accent, lineHeight: 0.6, marginBottom: 16 }}>
               “
             </div>
-            <div style={{ fontSize: 36, fontWeight: 800, lineHeight: 1.48, color: palette.fg }}>
+            <div style={{ fontSize: 35, fontWeight: 800, lineHeight: 1.45, color: palette.fg }}>
               {hasPhrase ? (
                 <>
                   {beforeHighlight}
@@ -1015,7 +1271,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
           {sourceLabel ? (
             <div
               style={{
-                marginTop: 28,
+                marginTop: 22,
                 fontSize: 25,
                 fontWeight: 800,
                 letterSpacing: 3,
@@ -1038,7 +1294,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 6. STAT COUNTER (Tampilan Angka Besar Count-Up seperti 60+ Cabang Al-Wathoniyah)
+  // 6. STAT COUNTER (Hitung mulus 0 -> target tanpa jeda/lompatan)
   if (kind === "stat-counter") {
     const rawStat = statValue || "60+";
     const numericMatch = rawStat.match(/\d+/);
@@ -1046,8 +1302,10 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     const prefix = numericMatch ? rawStat.slice(0, numericMatch.index) : "";
     const suffix = numericMatch ? rawStat.slice((numericMatch.index || 0) + numericMatch[0].length) : rawStat;
 
+    // Hitung mulus dari frame 4 sampai frame 42 (1.4 detik) tanpa pernah berhenti di tengah
+    const countFrames = Math.min(48, Math.max(24, Math.floor(dur * 0.35)));
     const currentNum = Math.round(
-      interpolate(progress, [0.06, 0.5], [0, targetNum], {
+      interpolate(frame, [4, countFrames], [0, targetNum], {
         extrapolateLeft: "clamp",
         extrapolateRight: "clamp",
         easing: Easing.out(Easing.cubic)
@@ -1058,9 +1316,10 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={true} showSpotlight={true} />
+        <UniversalMotifStage motif={scene.visualMotif} palette={palette} isDenseLayout={false} />
         <CardSfx type="whoosh" delayFrames={1} volume={0.48} />
 
-        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center", zIndex: 15 }}>
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
@@ -1071,28 +1330,28 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
 
           <div
             style={{
-              marginTop: 48,
+              marginTop: 38,
               backgroundColor: palette.cardBg,
               border: `4px solid ${palette.accent}`,
               borderRadius: 32,
-              padding: "46px 30px",
+              padding: "38px 28px",
               transform: `scale(${mainPhys.anticipationScale})`
             }}
           >
-            <div style={{ fontSize: 132, fontWeight: 900, lineHeight: 1, color: palette.accent }}>
+            <div style={{ fontSize: 128, fontWeight: 900, lineHeight: 1, color: palette.accent }}>
               {displayStat}
             </div>
             {statLabel ? (
-              <div style={{ marginTop: 18, fontSize: 32, fontWeight: 900, letterSpacing: 3, color: palette.fg }}>
+              <div style={{ marginTop: 16, fontSize: 31, fontWeight: 900, letterSpacing: 3, color: palette.fg }}>
                 {statLabel}
               </div>
             ) : null}
           </div>
 
           {bullets.length > 0 ? (
-            <div style={{ marginTop: 34, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 16 }}>
+            <div style={{ marginTop: 26, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 14 }}>
               {bullets.slice(0, 3).map((b, idx) => {
-                const bDelay = Math.floor(dur * (0.16 + idx * 0.14));
+                const bDelay = Math.floor(dur * (0.14 + idx * 0.12));
                 const bPhys = useMotionPhysics(frame, fps, bDelay);
                 return (
                   <React.Fragment key={idx}>
@@ -1102,8 +1361,8 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                         backgroundColor: palette.accentSoft,
                         border: `2px solid ${palette.accent}`,
                         borderRadius: 16,
-                        padding: "14px 24px",
-                        fontSize: 28,
+                        padding: "12px 22px",
+                        fontSize: 27,
                         fontWeight: 800,
                         color: palette.fg,
                         opacity: bPhys.easeProgress
@@ -1128,7 +1387,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 7. COMPARISON MATRIX (100% Dynamic Table)
+  // 7. COMPARISON MATRIX
   if (kind === "comparison-matrix") {
     const headers = scene.tableHeaders && scene.tableHeaders.length >= 2 ? scene.tableHeaders : ["ASPEK", "KETERANGAN"];
     const rowsData = bullets.length > 0 ? bullets.slice(0, 3) : ["Sebelum | Sesudah"];
@@ -1136,9 +1395,10 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} />
+        <UniversalMotifStage motif={scene.visualMotif} palette={palette} isDenseLayout={rowsData.length >= 2} />
         <CardSfx type="whoosh" delayFrames={1} volume={0.45} />
 
-        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center", zIndex: 15 }}>
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
@@ -1149,7 +1409,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
 
           <div
             style={{
-              marginTop: 50,
+              marginTop: 44,
               backgroundColor: palette.cardBg,
               border: `3px solid ${palette.accent}`,
               borderRadius: 24,
@@ -1190,7 +1450,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                       display: "grid",
                       gridTemplateColumns: "1fr 1fr",
                       borderBottom: idx < rowsData.length - 1 ? `1.5px solid ${palette.accentSoft}` : "none",
-                      padding: "28px 20px",
+                      padding: "26px 20px",
                       alignItems: "center",
                       gap: 14,
                       opacity: rPhys.easeProgress,
@@ -1220,16 +1480,17 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 8. PROCESS FLOW (Sequential Vertical Diagram)
+  // 8. PROCESS FLOW
   if (kind === "process-flow") {
     const steps = bullets.length > 0 ? bullets.slice(0, 3) : [subKeyword || headlineAccent || "TAHAP UTAMA"];
 
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={true} />
+        <UniversalMotifStage motif={scene.visualMotif} palette={palette} isDenseLayout={steps.length >= 3} />
         <CardSfx type="whoosh" delayFrames={1} volume={0.45} />
 
-        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center", zIndex: 15 }}>
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
@@ -1238,7 +1499,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
             accentColor={palette.accent}
           />
 
-          <div style={{ marginTop: 52, display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
+          <div style={{ marginTop: 44, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
             {steps.map((st, idx) => {
               const sDelay = Math.floor(dur * (0.06 + idx * 0.2));
               const sPhys = useMotionPhysics(frame, fps, sDelay);
@@ -1251,8 +1512,8 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                       backgroundColor: palette.cardBg,
                       border: `3px solid ${palette.cardBorder}`,
                       borderRadius: 22,
-                      padding: "28px 26px",
-                      fontSize: 31,
+                      padding: "24px 26px",
+                      fontSize: 30,
                       fontWeight: 900,
                       color: palette.fg,
                       opacity: sPhys.easeProgress,
@@ -1262,7 +1523,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                     {st}
                   </div>
                   {idx < steps.length - 1 ? (
-                    <div style={{ fontSize: 36, fontWeight: 900, color: palette.accent, opacity: sPhys.followThrough }}>
+                    <div style={{ fontSize: 34, fontWeight: 900, color: palette.accent, opacity: sPhys.followThrough }}>
                       ↓
                     </div>
                   ) : null}
@@ -1282,16 +1543,17 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 9. NUMBERED ROADMAP (Works / Books / Action Steps)
+  // 9. NUMBERED ROADMAP
   if (kind === "numbered-roadmap") {
     const items = bullets.length > 0 ? bullets.slice(0, 3) : [subKeyword || "POIN UTAMA"];
 
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} />
+        <UniversalMotifStage motif={scene.visualMotif} palette={palette} isDenseLayout={items.length >= 2} />
         <CardSfx type="whoosh" delayFrames={1} volume={0.45} />
 
-        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center", zIndex: 15 }}>
           {kicker ? (
             <div style={{ fontSize: 23, fontWeight: 800, letterSpacing: 3.5, color: palette.accent, marginBottom: 10 }}>
               {kicker}
@@ -1306,7 +1568,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
             accentColor={palette.accent}
           />
 
-          <div style={{ marginTop: 48, display: "flex", flexDirection: "column", gap: 22 }}>
+          <div style={{ marginTop: 42, display: "flex", flexDirection: "column", gap: 20 }}>
             {items.map((txt, idx) => {
               const itemDelay = Math.floor(dur * (0.08 + idx * 0.2));
               const itemPhys = useMotionPhysics(frame, fps, itemDelay);
@@ -1322,7 +1584,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                       backgroundColor: palette.cardBg,
                       border: `2.5px solid ${palette.cardBorder}`,
                       borderRadius: 22,
-                      padding: "24px 26px",
+                      padding: "22px 26px",
                       opacity: itemPhys.easeProgress,
                       transform: `translateX(${interpolate(itemPhys.easeProgress, [0, 1], [-22, 0])}px)`
                     }}
@@ -1364,24 +1626,26 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 10. LEGACY OUTRO (Closing End-Card dalam Safe Zone)
+  // 10. LEGACY OUTRO
   return (
     <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
       <CinematicBackdrop palette={palette} showGeometry={true} showSpotlight={true} horizonGlow={progress} />
+      <UniversalMotifStage motif={scene.visualMotif} palette={palette} isDenseLayout={false} />
       <CardSfx type="whoosh" delayFrames={1} volume={0.48} />
 
       <div
         style={{
           position: "absolute",
           top: 265,
-          bottom: 460,
+          bottom: 580,
           left: 64,
           right: 64,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          textAlign: "center"
+          textAlign: "center",
+          zIndex: 15
         }}
       >
         {arabic ? (
@@ -1401,7 +1665,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
               fontWeight: 800,
               letterSpacing: 3,
               color: palette.accent,
-              marginBottom: 28
+              marginBottom: 24
             }}
           >
             {sourceLabel || kicker}
@@ -1421,7 +1685,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
             width: interpolate(mainPhys.easeProgress, [0, 1], [0, 440]),
             height: 4,
             backgroundColor: palette.accent,
-            margin: "34px 0",
+            margin: "28px 0",
             borderRadius: 2
           }}
         />
@@ -1675,9 +1939,24 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => 
 
   const activePalette = getThemePalette(theme);
 
+  // Ambient BGM volume lembut (0.11) dengan fade-out di 45 frame terakhir agar vokal selalu jernih
+  const ambientVolume = interpolate(
+    frame,
+    [0, 30, Math.max(31, totalFrames - 45), totalFrames],
+    [0, 0.11, 0.11, 0],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
+
   return (
     <AbsoluteFill style={{ backgroundColor: activePalette.bgBottom }}>
-      {audioFile ? <Audio src={staticFile(audioFile)} /> : null}
+      {audioFile ? <Audio src={staticFile(audioFile)} volume={1} /> : null}
+
+      {/* Ambient BGM otomatis untuk non-Excel agar transisi antarbabak lebih sinematik */}
+      {theme !== "excel-light" ? (
+        <Loop durationInFrames={360}>
+          <Audio src={staticFile("sfx/ambient_bed.wav")} volume={ambientVolume} />
+        </Loop>
+      ) : null}
 
       {scenes.map((scene, idx) => {
         const from = Math.max(0, Math.round(scene.startFrame || 0));
