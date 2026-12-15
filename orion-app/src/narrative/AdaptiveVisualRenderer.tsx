@@ -184,7 +184,7 @@ const RendererCard: React.FC<{ item: DemoInput; index: number }> = ({ item, inde
     <div style={{ position: "absolute", top: 440, left: 48, right: 48, height: 770, transform: `scale(${.94+enter*.06})` }}>
       <Visual/>
     </div>
-    <div style={{ position: "absolute", left: 72, right: 72, bottom: 310, minHeight: 150, padding: "28px 30px", background: "rgba(16,39,56,.94)", borderLeft: `8px solid ${activeCue?C.gold:C.green}", opacity: .98 }}>
+    <div style={{ position: "absolute", left: 72, right: 72, bottom: 310, minHeight: 150, padding: "28px 30px", background: "rgba(16,39,56,.94)", borderLeft: `8px solid ${activeCue ? C.gold : C.green}`, opacity: .98 }}>
       <div style={{ color: C.muted, fontSize: 18, letterSpacing: 2, fontWeight: 800 }}>NARASI / KINETIC CUE</div>
       <div style={{ marginTop: 12, fontSize: 37, lineHeight: 1.15, fontWeight: 900, color: activeCue?C.gold:C.white }}>{activeCue?.text ?? item.narration}</div>
     </div>
