@@ -33,6 +33,7 @@ function ensureStudioSfx() {
   const whooshPath = path.join(sfxDir, "whoosh.wav");
   const popPath = path.join(sfxDir, "pop.wav");
 
+  // 1. Efek Whoosh halus & hangat (0.34 detik, tidak menutupi VO)
   try {
     execFileSync(
       "ffmpeg",
@@ -41,15 +42,17 @@ function ensureStudioSfx() {
         "-f",
         "lavfi",
         "-i",
-        "anoisesrc=d=0.38:c=pink:r=44100:a=0.85,bandpass=f=750:width_type=h:w=600,afade=t=in:ss=0:d=0.10,afade=t=out:st=0.14:d=0.24,volume=3.2",
+        "anoisesrc=d=0.34:c=pink:r=48000:a=0.7,bandpass=f=680:width_type=h:w=520,afade=t=in:ss=0:d=0.09,afade=t=out:st=0.12:d=0.22,volume=2.2",
         whooshPath
       ],
       { stdio: "ignore" }
     );
+    console.log("[SFX OK] public/sfx/whoosh.wav siap (48kHz balanced).");
   } catch (e) {
     console.warn("[SFX WARN] Gagal membuat whoosh.wav:", e.message);
   }
 
+  // 2. Efek Pop / Chime lembut untuk kemunculan kartu (0.14 detik)
   try {
     execFileSync(
       "ffmpeg",
@@ -58,11 +61,12 @@ function ensureStudioSfx() {
         "-f",
         "lavfi",
         "-i",
-        "sine=frequency=760:duration=0.16:sample_rate=44100,afade=t=in:ss=0:d=0.01,afade=t=out:st=0.04:d=0.12,volume=1.8",
+        "sine=frequency=740:duration=0.14:sample_rate=48000,afade=t=in:ss=0:d=0.01,afade=t=out:st=0.03:d=0.11,volume=1.35",
         popPath
       ],
       { stdio: "ignore" }
     );
+    console.log("[SFX OK] public/sfx/pop.wav siap (48kHz balanced).");
   } catch (e) {
     console.warn("[SFX WARN] Gagal membuat pop.wav:", e.message);
   }
@@ -258,7 +262,8 @@ function findAnchorSec(words, anchorPhrase, fallbackSec) {
       }
     }
     if (matched >= Math.ceil(tokens.length * 0.7)) {
-      return Math.max(0, words[i].start - 0.15);
+      // Visual mendahului 0.20 detik sebelum ucapan VO dimulai (sesuai prinsip anticipation/rhythm)
+      return Math.max(0, words[i].start - 0.2);
     }
   }
   return fallbackSec;
@@ -356,7 +361,7 @@ function resolveDefaultTheme(category) {
 
 function buildLocalFallbackScenes(transcriptText, words, durationSec, category) {
   console.warn("[FALLBACK LOKAL] Menyusun adegan otomatis dari timestamp Whisper (Zero-Failure Mode)...");
-  const targetScenes = durationSec > 120 ? 10 : 8;
+  const targetScenes = durationSec > 140 ? 12 : durationSec > 70 ? 9 : 6;
   const chunkSec = durationSec / targetScenes;
   const fallbackChoreos = [
     "hero-emblem",
@@ -368,16 +373,6 @@ function buildLocalFallbackScenes(transcriptText, words, durationSec, category) 
     "numbered-roadmap",
     "process-flow",
     "legacy-outro"
-  ];
-  const fallbackMoods = [
-    "emerald-classic",
-    "heritage-parchment",
-    "emerald-classic",
-    "revolution-crimson",
-    "manuscript-wood",
-    "emerald-classic",
-    "manuscript-wood",
-    "sunset-gold"
   ];
 
   const scenes = [];
@@ -399,20 +394,24 @@ function buildLocalFallbackScenes(transcriptText, words, durationSec, category) 
       .slice(0, 4);
 
     const yearMatch = segText.match(/\b(18\d{2}|19\d{2}|20\d{2})\b/);
-    const numMatch = segText.match(/\b(\d+\+?)\b/);
+    const bigStatMatch = segText.match(/\b(\d+\+|\d+%|\d{2,3})\b/);
 
     const bullets = sentences.slice(0, 3).map((s) => {
       const wds = s.split(/\s+/);
-      return wds.length > 9 ? `${wds.slice(0, 9).join(" ")}...` : s;
+      return wds.length > 7 ? `${wds.slice(0, 7).join(" ")}` : s;
     });
 
     const isFirst = i === 0;
     const isLast = i === targetScenes - 1;
-    const choreography = isFirst
+    let choreography = isFirst
       ? "hero-emblem"
       : isLast
       ? "legacy-outro"
       : fallbackChoreos[i % (fallbackChoreos.length - 1) || 1];
+
+    if (!isFirst && !isLast && bigStatMatch && !yearMatch) {
+      choreography = "stat-counter";
+    }
 
     scenes.push({
       id: i + 1,
@@ -421,18 +420,17 @@ function buildLocalFallbackScenes(transcriptText, words, durationSec, category) 
       startAnchor: segWords.slice(0, 3).map((w) => w.word).join(" "),
       layoutType: "kinetic-scene",
       choreography,
-      mood: isLast ? "sunset-gold" : fallbackMoods[i % fallbackMoods.length],
       kicker: `BAGIAN ${i + 1}`,
       headline: (headlineWords.slice(0, 2).join(" ") || `POIN ${i + 1}`).toUpperCase(),
       headlineAccent: (headlineWords.slice(2, 4).join(" ") || "").toUpperCase(),
       subKeyword: bullets[0] || "",
-      statValue: yearMatch ? yearMatch[1] : numMatch ? numMatch[1] : `${i + 1}`,
-      statLabel: "CATATAN UTAMA",
+      statValue: bigStatMatch ? bigStatMatch[1] : yearMatch ? yearMatch[1] : `${i + 1}`,
+      statLabel: bigStatMatch ? "CAPAIAN UTAMA" : "CATATAN SEJARAH",
       quoteText: sentences[0] || segText.slice(0, 110),
       highlightPhrase: headlineWords.slice(0, 2).join(" "),
       sourceLabel: "NARASI UTAMA",
       tableHeaders: ["TOPIK", "URAIAN"],
-      bullets: bullets.length > 0 ? bullets : [segText.slice(0, 70)],
+      bullets: bullets.length > 0 ? bullets : [segText.slice(0, 60)],
       subtitle: segText
     });
   }
@@ -457,8 +455,10 @@ async function generateScenesWithGemini(transcriptText, words, durationSec, cate
     category === "excel-calendar" || category === "excel-spreadsheet"
       ? "8 sampai 12 adegan bertahap mengikuti setiap langkah pengetikan rumus"
       : durationSec > 140
-      ? "11 sampai 13 adegan berkesinambungan (pecah adegan padat menjadi 2 adegan fokus)"
-      : "8 sampai 10 adegan berkesinambungan";
+      ? "12 sampai 15 adegan berkesinambungan (satu ide per beat, pecah jika ada 2 topik berbeda dalam satu paragraf)"
+      : durationSec > 70
+      ? "9 sampai 11 adegan berkesinambungan"
+      : "6 sampai 8 adegan rapat (perubahan visual tiap 4-7 detik)";
 
   let categoryPrompt = "";
   if (category === "excel-calendar") {
@@ -476,25 +476,20 @@ MODE: TUTORIAL EXCEL DINAMIS
   } else {
     const defaultTheme = resolveDefaultTheme(category);
     categoryPrompt = `
-MODE: SMART ADAPTIVE MOTION GRAPHIC STUDIO (100% CONTENT-DRIVEN + DYNAMIC MOOD + VECTOR PROPS)
-- Gunakan theme dasar: "${defaultTheme}".
+MODE: SMART STUDIO MOTION GRAPHIC (VERTICAL 9:16 REELS/TIKTOK/SHORTS STANDARD)
+- Gunakan theme: "${defaultTheme}".
+- PRINSIP TIPOGRAFI LAYAR: "headline" dan "headlineAccent" WAJIB ringkas (3–6 kata total, maksimal 2 baris), padat, dan langsung ke inti topik!
 - WAJIB isi "startAnchor" dengan 2-4 kata PERTAMA yang persis diucapkan narator saat topik adegan itu mulai dibahas (lihat TIMELINE DETIK PER DETIK!).
-- WAJIB pilih "mood" (suasana warna latar) yang berubah dinamis mengikuti emosi kalimat narasi pada babak tersebut:
-  * "emerald-classic" -> Pembukaan megah, pusat pendidikan, atau topik umum yang berwibawa.
-  * "heritage-parchment" -> Kisah masa kecil, asal-usul keluarga, tradisi, atau latar sejarah hangat (krem & coklat kayu).
-  * "revolution-crimson" -> Perjuangan, krisis, konflik, perlawanan penjajah, atau tantangan berat (merah marun dramatis & emas).
-  * "manuscript-wood" -> Karya tulis, kitab, ilmu pengetahuan, atau analisis mendalam (coklat naskah klasik & krem).
-  * "sunset-gold" -> Penutup, wafat/warisan abadi, kesimpulan inspiratif (senja keemasan hangat).
-- WAJIB pilih "choreography" yang PALING RELEVAN dengan isi kalimat narasi (DILARANG mengulang koreografi yang sama berturut-turut, dan JANGAN gabungkan statistik cabang dengan daftar karya tulis dalam satu adegan—pisahkan menjadi 2 adegan berbeda!):
-  1. "hero-emblem" -> Pembuka dramatis: emblem tematik + kicker + headline utama (2-3 kata dari topik) + headlineAccent (frasa ikonik dari kalimat pembuka) + subKeyword.
-  2. "timeline-milestone" -> Peristiwa bersejarah / kelahiran / kronologi tahun: "statValue" = tahun/angka utama, "bullets" = 2-3 fakta singkat.
+- WAJIB pilih "choreography" yang PALING RELEVAN dengan isi kalimat narasi (DILARANG mengulang koreografi yang sama berturut-turut, dan PISAHKAN statistik cabang dengan daftar karya tulis menjadi 2 adegan berbeda!):
+  1. "hero-emblem" -> Hook pembuka (1-3 detik pertama): emblem tematik + kicker + headline utama (nama tokoh/topik) + headlineAccent (frasa ikonik pembuka) + subKeyword.
+  2. "timeline-milestone" -> Peristiwa bersejarah / kelahiran / kronologi tahun: "statValue" = tahun utama (misal "1913"), "bullets" = 2-3 fakta singkat (maks 7 kata per bullet).
   3. "route-network" -> Perjalanan antar kota / rihlah / ekspansi lokasi: "bullets" = 3-4 titik lokasi berurutan.
-  4. "trio-pillars" -> 3 tokoh serangkai / 3 pilar utama / 3 konsep inti: "bullets" = tepat 3 item singkat (render siluet 3 pilar).
-  5. "quote-spotlight" -> Kutipan ikonik / pesan tokoh / dalil / prinsip: "quoteText" = kutipan lengkap bersih tanpa spasi sebelum koma, "highlightPhrase" = 2-4 kata kunci yang PERSIS ADA di dalam quoteText, "sourceLabel" = penuturnya.
-  6. "stat-counter" -> Angka capaian / dampak besar / statistik: "statValue" = angka menonjol (misal "60+"), "statLabel" = satuannya, "bullets" = 2-3 wilayah/detail pendukung.
+  4. "trio-pillars" -> 3 tokoh serangkai / 3 pilar utama / 3 konsep inti: "bullets" = tepat 3 item singkat.
+  5. "quote-spotlight" -> Kutipan ikonik / pesan tokoh / dalil / prinsip: "quoteText" = kutipan lengkap bersih, "highlightPhrase" = 2-4 kata kunci yang PERSIS ADA di dalam quoteText, "sourceLabel" = penuturnya.
+  6. "stat-counter" -> WAJIB dipakai setiap kali narasi menyebut angka capaian/kuantitas (misal "60+", "85%", "100"): "statValue" = angka menonjol (misal "60+"), "statLabel" = satuannya (misal "CABANG MADRASAH"), "bullets" = 2 wilayah/detail pendukung (JANGAN campur dengan topik karya tulis).
   7. "comparison-matrix" -> Perbandingan 2 era / sebelum vs sesudah: "tableHeaders" (2 kolom) dan "bullets" = format "Sisi Kiri | Sisi Kanan" (2-3 baris).
   8. "process-flow" -> Alur sebab-akibat / tahapan kerja / sanad keilmuan: "bullets" = 3 tahapan berurutan.
-  9. "numbered-roadmap" -> Daftar karya tulis / langkah aksi / warisan program: "bullets" = 3 poin ringkas TANPA awalan nomor.
+  9. "numbered-roadmap" -> Daftar karya tulis / langkah aksi / warisan program: "bullets" = 3 poin ringkas TANPA awalan nomor (JANGAN tulis "1. ").
   10. "legacy-outro" -> Adegan penutup video: rangkuman warisan abadi dengan "headline", "headlineAccent", "subKeyword", dan "sourceLabel".
 `;
   }
@@ -513,9 +508,10 @@ ${categoryPrompt}
 ATURAN TEKNIS WAJIB:
 1. Buat ${sceneCountInstruction} dari detik 0.00 sampai ${durationSec.toFixed(2)}.
 2. Pastikan "startSec" dan "startAnchor" setiap adegan TEPAT sesuai detik ketika kalimat tersebut mulai diucapkan pada TIMELINE di atas!
-3. Seluruh teks di layar (headline, bullets, quoteText, tableHeaders) HARUS 100% bersumber dari konteks narasi pada rentang detik adegan tersebut.
-4. Jangan pernah memakai simbol ligatur Unicode ﷺ (tulis "SAW") dan pastikan tidak ada spasi sebelum tanda baca koma/titik.
-5. Kembalikan HANYA JSON valid:
+3. Terapkan prinsip "Satu ide per beat": setiap bullet maksimal 7 kata, headline maksimal 3–5 kata.
+4. Seluruh teks di layar HARUS 100% bersumber dari konteks narasi pada rentang detik adegan tersebut.
+5. Jangan pernah memakai simbol ligatur Unicode ﷺ (tulis "SAW") dan pastikan tidak ada spasi sebelum tanda baca koma/titik.
+6. Kembalikan HANYA JSON valid:
 {
   "title": "Judul Utama Video",
   "theme": "${resolveDefaultTheme(category)}",
@@ -527,8 +523,7 @@ ATURAN TEKNIS WAJIB:
       "startAnchor": "Di balik hiruk",
       "layoutType": "kinetic-scene",
       "choreography": "hero-emblem",
-      "mood": "emerald-classic",
-      "kicker": "JEJAK SEJARAH ULAMA BETAWI",
+      "kicker": "JEJAK ULAMA BETAWI",
       "headline": "KH. HASBIYALLAH",
       "headlineAccent": "DAN AL-WATHONIYAH",
       "subKeyword": "ULAMA • PEJUANG • PENDIDIK",
@@ -554,7 +549,7 @@ ATURAN TEKNIS WAJIB:
           contents: prompt,
           config: {
             responseMimeType: "application/json",
-            temperature: 0.22
+            temperature: 0.18
           }
         });
         const parsed = JSON.parse(response.text || "");
@@ -581,7 +576,7 @@ ATURAN TEKNIS WAJIB:
 }
 
 async function main() {
-  console.log("=== ORION SMART MOTION GRAPHIC ENGINE V12 (MOOD SHIFTING + VECTOR PROPS) START ===");
+  console.log("=== ORION SMART MOTION GRAPHIC ENGINE V13 (STUDIO 9:16 STANDARD + STAT LOCK) START ===");
   ensureDir(SRC_DIR);
   ensureStudioSfx();
 
@@ -610,14 +605,6 @@ async function main() {
     "process-flow",
     "numbered-roadmap",
     "legacy-outro"
-  ];
-
-  const validMoods = [
-    "emerald-classic",
-    "heritage-parchment",
-    "revolution-crimson",
-    "manuscript-wood",
-    "sunset-gold"
   ];
 
   const resolvedStartSecs = rawScenes.map((s, idx) => {
@@ -664,17 +651,20 @@ async function main() {
       );
       assignedChoreography = candidates[i % candidates.length];
     }
+
+    // PENGUNCI STAT-COUNTER: Jika ada angka capaian besar (misal 60+, 85%, 100) bukan tahun, wajib tampilkan stat-counter
+    const cleanStat = cleanText(s.statValue || "");
+    const hasBigStat =
+      /(\d+\+|\d+%|\b\d{2,3}\b)/.test(cleanStat) &&
+      !/\b(18\d{2}|19\d{2}|20\d{2})\b/.test(cleanStat);
+    if (!isFirst && !isLast && hasBigStat && prevChoreography !== "stat-counter") {
+      assignedChoreography = "stat-counter";
+    }
+
     prevChoreography = assignedChoreography;
 
-    const assignedMood =
-      s.mood && validMoods.includes(s.mood)
-        ? s.mood
-        : isLast
-        ? "sunset-gold"
-        : "emerald-classic";
-
     console.log(
-      `  Scene ${i + 1} [${startSec.toFixed(1)}s - ${endSec.toFixed(1)}s] -> ${assignedChoreography} [${assignedMood}] (${cleanText(s.headline || s.title || "")})`
+      `  Scene ${i + 1} [${startSec.toFixed(1)}s - ${endSec.toFixed(1)}s] -> ${assignedChoreography} (${cleanText(s.headline || s.title || "")})`
     );
 
     normalizedScenes.push({
@@ -684,14 +674,13 @@ async function main() {
       durationInFrames: Math.max(30, endFrame - startFrame),
       layoutType: isExcelCategory ? "excel-grid" : "kinetic-scene",
       choreography: assignedChoreography,
-      mood: assignedMood,
       arabicCalligraphy: cleanText(s.arabicCalligraphy || ""),
       arabicSub: cleanText(s.arabicSub || ""),
       kicker: cleanText(s.kicker || s.stepBadge || ""),
       headline: cleanText(s.headline || s.title || ""),
       headlineAccent: cleanText(s.headlineAccent || ""),
       subKeyword: cleanText(s.subKeyword || ""),
-      statValue: cleanText(s.statValue || ""),
+      statValue: cleanStat,
       statLabel: cleanText(s.statLabel || ""),
       quoteText: cleanText(s.quoteText || ""),
       highlightPhrase: cleanText(s.highlightPhrase || ""),
@@ -739,7 +728,7 @@ async function main() {
 
   fs.writeFileSync(OUTPUT_JSON, JSON.stringify(finalJson, null, 2), "utf8");
   console.log(
-    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes mood-adaptive + SFX)`
+    `[SUCCESS] src/materi.json selesai (${normalizedScenes.length} scenes studio-grade + stat-counter locked)`
   );
 }
 
