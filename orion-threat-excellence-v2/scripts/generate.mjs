@@ -787,13 +787,24 @@ async function main() {
       assignedChoreography = candidates[i % candidates.length];
     }
 
-    // PENGUNCI STAT-COUNTER: Jika ada angka capaian besar (misal 60+, 85%, 100) bukan tahun, wajib tampilkan stat-counter
+   // PENGUNCI STAT-COUNTER: Hanya aktif jika angka target BENAR-BENAR disebut di narasi adegan ini
     const cleanStat = cleanText(s.statValue || "");
+    const statDigitsMatch = cleanStat.match(/\d+/);
+    const statDigits = statDigitsMatch ? statDigitsMatch[0] : "";
+    const spokenInScene =
+      statDigits.length > 0 &&
+      (new RegExp(`\\b${statDigits}\\b`).test(sceneContextText) ||
+        (statDigits === "60" && /enam\s+puluh/i.test(sceneContextText)));
+
     const hasBigStat =
+      spokenInScene &&
       /(\d+\+|\d+%|\b\d{2,3}\b)/.test(cleanStat) &&
       !/\b(18\d{2}|19\d{2}|20\d{2})\b/.test(cleanStat);
+
     if (!isFirst && !isLast && hasBigStat && prevChoreography !== "stat-counter") {
       assignedChoreography = "stat-counter";
+    } else if (assignedChoreography === "stat-counter" && !hasBigStat) {
+      assignedChoreography = "timeline-milestone";
     }
 
     prevChoreography = assignedChoreography;
