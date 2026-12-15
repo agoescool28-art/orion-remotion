@@ -96,49 +96,65 @@ export interface DynamicMotionVideoProps {
 export function sanitizeGlyphs(text = ""): string {
   return String(text)
     .replace(/\uFDFA/g, "SAW")
-    .replace(/\uFDFB/g, "Jalla Jalaluhu");
+    .replace(/\uFDFB/g, "Jalla Jalaluhu")
+    .replace(/\s+([,.;:!?])/g, "$1");
 }
 
+// ============================================================================
+// MOTION PHYSICS ENGINE (ANTICIPATION + EASE-IN-OUT + OVERSHOOT + FOLLOW-THROUGH)
+// ============================================================================
 export function useMotionPhysics(frame: number, fps: number, delay = 0) {
   const localFrame = Math.max(0, frame - delay);
 
-  const easeProgress = interpolate(localFrame, [0, 20], [0, 1], {
+  // Smooth cubic ease-out untuk pergerakan presisi tanpa linear
+  const easeProgress = interpolate(localFrame, [0, 18], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.bezier(0.22, 1, 0.36, 1)
   });
 
+  // Anticipation dip (frame 0..4) sebelum melompat ke skala penuh dengan overshoot ringan
+  const anticipationScale =
+    localFrame < 5
+      ? interpolate(localFrame, [0, 4], [0.84, 0.79], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp"
+        })
+      : spring({
+          frame: localFrame - 4,
+          fps,
+          config: { damping: 11, stiffness: 190, mass: 0.8 }
+        });
+
   const springPop = spring({
     frame: localFrame,
     fps,
-    config: { damping: 13, stiffness: 170, mass: 0.85 }
+    config: { damping: 12, stiffness: 180, mass: 0.82 }
   });
 
   const followThrough = spring({
     frame: Math.max(0, localFrame - 6),
     fps,
-    config: { damping: 11, stiffness: 140, mass: 0.95 }
+    config: { damping: 11, stiffness: 145, mass: 0.92 }
   });
 
-  const floatY = Math.sin((frame + delay * 3) / 18) * 6;
+  const floatY = Math.sin((frame + delay * 3) / 18) * 5;
 
   return {
     localFrame,
     easeProgress,
+    anticipationScale,
     springPop,
     followThrough,
     floatY
   };
 }
 
-// ============================================================================
-// STUDIO SOUND EFFECTS TRIGGER (WHOOSH & POP — AUDIBLE STUDIO LEVEL)
-// ============================================================================
 const CardSfx: React.FC<{
   type: "whoosh" | "pop";
   delayFrames?: number;
   volume?: number;
-}> = ({ type, delayFrames = 0, volume = 0.68 }) => {
+}> = ({ type, delayFrames = 0, volume = 0.45 }) => {
   const src = type === "whoosh" ? staticFile("sfx/whoosh.wav") : staticFile("sfx/pop.wav");
   return (
     <Sequence from={Math.max(0, Math.round(delayFrames))} durationInFrames={30}>
@@ -164,7 +180,7 @@ function getThemePalette(theme: string): PaletteConfig {
       return {
         bgTop: "#16382B",
         bgBottom: "#081711",
-        cardBg: "rgba(17, 48, 36, 0.88)",
+        cardBg: "rgba(17, 48, 36, 0.9)",
         cardBorder: "#D4AF37",
         fg: "#FAF6EE",
         accent: "#D4AF37",
@@ -175,7 +191,7 @@ function getThemePalette(theme: string): PaletteConfig {
       return {
         bgTop: "#1E293B",
         bgBottom: "#090D16",
-        cardBg: "rgba(15, 23, 42, 0.9)",
+        cardBg: "rgba(15, 23, 42, 0.92)",
         cardBorder: "#F59E0B",
         fg: "#F8FAFC",
         accent: "#F59E0B",
@@ -186,33 +202,22 @@ function getThemePalette(theme: string): PaletteConfig {
       return {
         bgTop: "#132A4A",
         bgBottom: "#070E1A",
-        cardBg: "rgba(12, 29, 54, 0.9)",
+        cardBg: "rgba(12, 29, 54, 0.92)",
         cardBorder: "#38BDF8",
         fg: "#F8FAFC",
         accent: "#38BDF8",
         accentSoft: "rgba(56, 189, 248, 0.16)",
         sub: "#CBD5E1"
       };
-    case "editorial-paper":
-      return {
-        bgTop: "#2B2118",
-        bgBottom: "#120D09",
-        cardBg: "rgba(38, 29, 21, 0.9)",
-        cardBorder: "#EAB308",
-        fg: "#FAF6EE",
-        accent: "#EAB308",
-        accentSoft: "rgba(234, 179, 8, 0.16)",
-        sub: "#D6CFC2"
-      };
     default:
       return {
         bgTop: "#0F362C",
         bgBottom: "#05120E",
-        cardBg: "rgba(11, 59, 46, 0.9)",
+        cardBg: "rgba(11, 59, 46, 0.92)",
         cardBorder: "#FACC15",
         fg: "#F8FAFC",
         accent: "#FACC15",
-        accentSoft: "rgba(250, 204, 21, 0.15)",
+        accentSoft: "rgba(250, 204, 21, 0.16)",
         sub: "#A7F3D0"
       };
   }
@@ -230,18 +235,16 @@ const CinematicBackdrop: React.FC<{
   horizonGlow = 0
 }) => {
   const frame = useCurrentFrame();
-  const slowRot = (frame * 0.15) % 360;
-  const beamOpacity = 0.18 + Math.sin(frame / 24) * 0.04;
+  const slowRot = (frame * 0.14) % 360;
+  const beamOpacity = 0.17 + Math.sin(frame / 24) * 0.04;
 
   const particles = [
-    { x: 130, y: 280, r: 3, s: 0.55, p: 0 },
-    { x: 920, y: 360, r: 4, s: 0.45, p: 14 },
-    { x: 220, y: 1220, r: 2.5, s: 0.7, p: 22 },
-    { x: 860, y: 1390, r: 3.5, s: 0.5, p: 9 },
-    { x: 540, y: 220, r: 3, s: 0.8, p: 19 },
-    { x: 170, y: 790, r: 2.5, s: 0.6, p: 31 },
-    { x: 910, y: 920, r: 3, s: 0.65, p: 11 },
-    { x: 420, y: 1580, r: 3.5, s: 0.5, p: 27 }
+    { x: 140, y: 310, r: 3, s: 0.5, p: 0 },
+    { x: 920, y: 390, r: 4, s: 0.42, p: 14 },
+    { x: 220, y: 1180, r: 2.5, s: 0.65, p: 22 },
+    { x: 860, y: 1320, r: 3.5, s: 0.48, p: 9 },
+    { x: 540, y: 270, r: 3, s: 0.72, p: 19 },
+    { x: 170, y: 810, r: 2.5, s: 0.55, p: 31 }
   ];
 
   return (
@@ -249,14 +252,19 @@ const CinematicBackdrop: React.FC<{
       style={{
         background:
           horizonGlow > 0
-            ? `linear-gradient(180deg, ${palette.bgBottom} 0%, ${palette.bgTop} 58%, rgba(180, 130, 50, ${
-                0.15 + horizonGlow * 0.35
+            ? `linear-gradient(180deg, ${palette.bgBottom} 0%, ${palette.bgTop} 56%, rgba(234, 179, 8, ${
+                0.16 + horizonGlow * 0.34
               }) 100%)`
-            : `radial-gradient(circle at 50% 34%, ${palette.bgTop} 0%, ${palette.bgBottom} 84%)`,
+            : `radial-gradient(circle at 50% 36%, ${palette.bgTop} 0%, ${palette.bgBottom} 84%)`,
         overflow: "hidden"
       }}
     >
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0, opacity: 0.06 }}>
+      <svg
+        width="1080"
+        height="1920"
+        viewBox="0 0 1080 1920"
+        style={{ position: "absolute", inset: 0, opacity: 0.055 }}
+      >
         <defs>
           <pattern id="studioGrid" width="90" height="90" patternUnits="userSpaceOnUse">
             <path d="M 90 0 L 0 0 0 90" fill="none" stroke={palette.fg} strokeWidth="1.5" />
@@ -267,29 +275,29 @@ const CinematicBackdrop: React.FC<{
 
       {showGeometry ? (
         <svg
-          width="900"
-          height="900"
-          viewBox="0 0 900 900"
+          width="860"
+          height="860"
+          viewBox="0 0 860 860"
           style={{
             position: "absolute",
-            left: 90,
-            top: 440,
-            opacity: 0.12,
+            left: 110,
+            top: 430,
+            opacity: 0.11,
             transform: `rotate(${slowRot}deg)`
           }}
         >
-          <rect x="210" y="210" width="480" height="480" fill="none" stroke={palette.accent} strokeWidth="2.5" />
+          <rect x="200" y="200" width="460" height="460" fill="none" stroke={palette.accent} strokeWidth="2.5" />
           <rect
-            x="210"
-            y="210"
-            width="480"
-            height="480"
+            x="200"
+            y="200"
+            width="460"
+            height="460"
             fill="none"
             stroke={palette.accent}
             strokeWidth="2.5"
-            transform="rotate(45 450 450)"
+            transform="rotate(45 430 430)"
           />
-          <circle cx="450" cy="450" r="345" fill="none" stroke={palette.accent} strokeWidth="1.5" />
+          <circle cx="430" cy="430" r="330" fill="none" stroke={palette.accent} strokeWidth="1.5" />
         </svg>
       ) : null}
 
@@ -297,10 +305,10 @@ const CinematicBackdrop: React.FC<{
         <div
           style={{
             position: "absolute",
-            top: -80,
-            left: "16%",
-            width: "68%",
-            height: 1200,
+            top: 0,
+            left: "18%",
+            width: "64%",
+            height: 1120,
             background: `linear-gradient(180deg, ${palette.accent} 0%, transparent 90%)`,
             clipPath: "polygon(36% 0%, 64% 0%, 100% 100%, 0% 100%)",
             opacity: beamOpacity,
@@ -311,10 +319,10 @@ const CinematicBackdrop: React.FC<{
 
       <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
         {particles.map((pt, i) => {
-          const dy = ((frame * pt.s + pt.p * 18) % 280) - 140;
-          const alpha = 0.18 + Math.sin((frame + pt.p) / 14) * 0.14;
+          const dy = ((frame * pt.s + pt.p * 18) % 260) - 130;
+          const alpha = 0.16 + Math.sin((frame + pt.p) / 14) * 0.12;
           return (
-            <circle key={i} cx={pt.x} cy={pt.y - dy} r={pt.r} fill={palette.fg} opacity={Math.max(0.05, alpha)} />
+            <circle key={i} cx={pt.x} cy={pt.y - dy} r={pt.r} fill={palette.accent} opacity={Math.max(0.06, alpha)} />
           );
         })}
       </svg>
@@ -322,6 +330,7 @@ const CinematicBackdrop: React.FC<{
   );
 };
 
+// Tipografi Layar: >= 56px, kontras tinggi, penekanan warna aksen, maksimal 2 baris
 const KineticHeadline: React.FC<{
   topText?: string;
   accentText?: string;
@@ -329,7 +338,7 @@ const KineticHeadline: React.FC<{
   fgColor: string;
   accentColor: string;
   delay?: number;
-}> = ({ topText = "", accentText = "", size = 72, fgColor, accentColor, delay = 0 }) => {
+}> = ({ topText = "", accentText = "", size = 64, fgColor, accentColor, delay = 0 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const phys = useMotionPhysics(frame, fps, delay);
@@ -352,10 +361,10 @@ const KineticHeadline: React.FC<{
           style={{
             fontSize: size,
             fontWeight: 900,
-            lineHeight: 1.14,
+            lineHeight: 1.15,
             color: fgColor,
             letterSpacing: 1,
-            transform: `translateY(${interpolate(phys.easeProgress, [0, 1], [24, 0])}px)`,
+            transform: `translateY(${interpolate(phys.easeProgress, [0, 1], [22, 0])}px)`,
             opacity: phys.easeProgress
           }}
         >
@@ -367,7 +376,7 @@ const KineticHeadline: React.FC<{
           style={{
             fontSize: size,
             fontWeight: 900,
-            lineHeight: 1.14,
+            lineHeight: 1.15,
             color: accentColor,
             letterSpacing: 1,
             marginTop: 8,
@@ -382,6 +391,9 @@ const KineticHeadline: React.FC<{
   );
 };
 
+// ============================================================================
+// SAFE ZONE CAPTION FOOTER (BOTTOM >= 360px, MARGIN KIRI/KANAN 64px)
+// ============================================================================
 const LiveCaptionFooter: React.FC<{
   words?: WordTiming[];
   fallbackSubtitle?: string;
@@ -405,16 +417,16 @@ const LiveCaptionFooter: React.FC<{
       }
     }
     const centerIdx = activeIndex >= 0 ? activeIndex : 0;
-    const windowStart = Math.max(0, Math.floor(centerIdx / 7) * 7);
-    const chunk = words.slice(windowStart, windowStart + 7);
+    const windowStart = Math.max(0, Math.floor(centerIdx / 6) * 6);
+    const chunk = words.slice(windowStart, windowStart + 6);
 
     return (
       <div
         style={{
           position: "absolute",
-          bottom: 110,
-          left: 56,
-          right: 56,
+          bottom: 360,
+          left: 64,
+          right: 64,
           display: "flex",
           justifyContent: "center",
           zIndex: 25
@@ -422,13 +434,13 @@ const LiveCaptionFooter: React.FC<{
       >
         <div
           style={{
-            backgroundColor: "rgba(5, 12, 10, 0.76)",
+            backgroundColor: "rgba(7, 14, 12, 0.88)",
             backdropFilter: "blur(8px)",
-            border: `1.5px solid ${palette.accentSoft}`,
-            borderRadius: 18,
+            border: `2px solid ${palette.accent}`,
+            borderRadius: 20,
             padding: "16px 26px",
             textAlign: "center",
-            lineHeight: 1.4
+            lineHeight: 1.38
           }}
         >
           {chunk.map((w, idx) => {
@@ -438,9 +450,9 @@ const LiveCaptionFooter: React.FC<{
               <span
                 key={idx}
                 style={{
-                  fontSize: 30,
+                  fontSize: 32,
                   fontWeight: isCurrent ? 900 : 700,
-                  color: isCurrent ? palette.accent : isSpoken ? palette.fg : palette.sub,
+                  color: isCurrent ? "#FACC15" : isSpoken ? "#FFFFFF" : "#CBD5E1",
                   marginRight: 9
                 }}
               >
@@ -457,9 +469,9 @@ const LiveCaptionFooter: React.FC<{
     <div
       style={{
         position: "absolute",
-        bottom: 110,
-        left: 56,
-        right: 56,
+        bottom: 360,
+        left: 64,
+        right: 64,
         textAlign: "center",
         zIndex: 25
       }}
@@ -467,13 +479,13 @@ const LiveCaptionFooter: React.FC<{
       <div
         style={{
           display: "inline-block",
-          backgroundColor: "rgba(5, 12, 10, 0.76)",
-          borderRadius: 18,
+          backgroundColor: "rgba(7, 14, 12, 0.88)",
+          borderRadius: 20,
           padding: "16px 26px",
-          fontSize: 28,
+          fontSize: 30,
           fontWeight: 700,
-          color: palette.fg,
-          lineHeight: 1.4
+          color: "#FFFFFF",
+          lineHeight: 1.38
         }}
       >
         {sanitizeGlyphs(fallbackSubtitle)}
@@ -483,7 +495,7 @@ const LiveCaptionFooter: React.FC<{
 };
 
 // ============================================================================
-// SMART STUDIO CHOREOGRAPHY STAGE (100% CONTENT-DRIVEN + AUDIBLE SFX + SYNC)
+// SMART STUDIO CHOREOGRAPHY STAGE (SAFE ZONE: TOP >= 260px, BOTTOM >= 360px, X >= 64px)
 // ============================================================================
 const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene, theme }) => {
   const frame = useCurrentFrame();
@@ -506,14 +518,15 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
 
   const mainPhys = useMotionPhysics(frame, fps, 0);
 
+  // Transisi konsisten: smooth fade-in 8 frame + fade-out 8 frame (tanpa frame kosong)
   const sceneOpacity = interpolate(
     frame,
-    [0, 10, Math.max(12, dur - 10), dur],
-    [0, 1, 1, 0.15],
+    [0, 8, Math.max(10, dur - 8), dur],
+    [0.05, 1, 1, 0.12],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
-  // 1. HERO EMBLEM (Opening Hook)
+  // 1. HERO EMBLEM (Hook 1-3 detik pertama, Safe Zone Top >= 260px)
   if (kind === "hero-emblem") {
     const tags = subKeyword
       ? subKeyword.split(/•|\||,/).map((t) => t.trim()).filter(Boolean)
@@ -522,14 +535,15 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={true} showSpotlight={true} />
-        <CardSfx type="whoosh" delayFrames={1} volume={0.75} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.48} />
 
         {kicker ? (
           <div
             style={{
               position: "absolute",
-              top: 210,
-              width: "100%",
+              top: 265,
+              left: 64,
+              right: 64,
               textAlign: "center",
               opacity: mainPhys.easeProgress
             }}
@@ -543,7 +557,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                 backgroundColor: palette.accentSoft,
                 fontSize: 24,
                 fontWeight: 800,
-                letterSpacing: 4,
+                letterSpacing: 3.5,
                 color: palette.accent
               }}
             >
@@ -555,14 +569,14 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
         <div
           style={{
             position: "absolute",
-            top: 430,
+            top: 390,
             width: "100%",
             display: "flex",
             justifyContent: "center",
-            transform: `translateY(${mainPhys.floatY}px) scale(${interpolate(mainPhys.springPop, [0, 1], [0.82, 1])})`
+            transform: `translateY(${mainPhys.floatY}px) scale(${mainPhys.anticipationScale})`
           }}
         >
-          <svg width="380" height="380" viewBox="0 0 380 380" fill="none">
+          <svg width="310" height="310" viewBox="0 0 380 380" fill="none">
             <circle cx="190" cy="190" r="168" fill={palette.cardBg} stroke={palette.accent} strokeWidth="4" />
             <circle cx="190" cy="190" r="144" stroke={palette.accent} strokeWidth="1.5" strokeDasharray="8 8" />
             <rect
@@ -586,11 +600,11 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
           </svg>
         </div>
 
-        <div style={{ position: "absolute", top: 870, width: "100%", padding: "0 54px" }}>
+        <div style={{ position: "absolute", top: 750, left: 64, right: 64 }}>
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
-            size={68}
+            size={64}
             fgColor={palette.fg}
             accentColor={palette.accent}
             delay={4}
@@ -601,33 +615,33 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
           <div
             style={{
               position: "absolute",
-              top: 1150,
-              width: "100%",
+              top: 1010,
+              left: 64,
+              right: 64,
               display: "flex",
               justifyContent: "center",
               flexWrap: "wrap",
-              gap: 18,
-              padding: "0 54px"
+              gap: 16
             }}
           >
             {tags.slice(0, 3).map((tag, idx) => {
-              const tagDelay = 14 + idx * 6;
+              const tagDelay = 14 + idx * 8;
               const tagPhys = useMotionPhysics(frame, fps, tagDelay);
               return (
                 <React.Fragment key={idx}>
-                  <CardSfx type="pop" delayFrames={tagDelay} volume={0.62} />
+                  <CardSfx type="pop" delayFrames={tagDelay} volume={0.42} />
                   <div
                     style={{
                       backgroundColor: palette.cardBg,
                       border: `2.5px solid ${palette.accent}`,
                       borderRadius: 16,
-                      padding: "16px 28px",
+                      padding: "14px 26px",
                       fontSize: 28,
                       fontWeight: 900,
                       letterSpacing: 2,
                       color: palette.fg,
                       opacity: tagPhys.easeProgress,
-                      transform: `translateY(${interpolate(tagPhys.easeProgress, [0, 1], [18, 0])}px)`
+                      transform: `translateY(${interpolate(tagPhys.easeProgress, [0, 1], [16, 0])}px)`
                     }}
                   >
                     {tag}
@@ -656,31 +670,31 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} />
-        <CardSfx type="whoosh" delayFrames={1} volume={0.7} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.45} />
 
-        <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center" }}>
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
-            size={62}
+            size={58}
             fgColor={palette.fg}
             accentColor={palette.accent}
           />
 
           <div
             style={{
-              marginTop: 54,
+              marginTop: 38,
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
-              padding: "22px 54px",
-              borderRadius: 28,
+              padding: "18px 48px",
+              borderRadius: 26,
               backgroundColor: palette.cardBg,
               border: `4px solid ${palette.accent}`,
-              transform: `scale(${interpolate(mainPhys.springPop, [0, 1], [0.85, 1])})`
+              transform: `scale(${mainPhys.anticipationScale})`
             }}
           >
-            <span style={{ fontSize: 78, fontWeight: 900, letterSpacing: 4, color: palette.accent }}>
+            <span style={{ fontSize: 72, fontWeight: 900, letterSpacing: 4, color: palette.accent }}>
               {yearBadge}
             </span>
           </div>
@@ -688,30 +702,30 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
           <div
             style={{
               width: 4,
-              height: interpolate(mainPhys.easeProgress, [0, 1], [0, 74]),
+              height: interpolate(mainPhys.easeProgress, [0, 1], [0, 44]),
               backgroundColor: palette.accent,
               margin: "0 auto"
             }}
           />
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             {cards.map((item, idx) => {
-              const cardDelay = 12 + idx * 8;
+              const cardDelay = Math.floor(dur * (0.08 + idx * 0.2));
               const cardPhys = useMotionPhysics(frame, fps, cardDelay);
               return (
                 <React.Fragment key={idx}>
-                  <CardSfx type="pop" delayFrames={cardDelay} volume={0.65} />
+                  <CardSfx type="pop" delayFrames={cardDelay} volume={0.42} />
                   <div
                     style={{
                       backgroundColor: palette.cardBg,
                       border: `2.5px solid ${palette.cardBorder}`,
-                      borderRadius: 22,
-                      padding: "28px 32px",
-                      fontSize: 32,
+                      borderRadius: 20,
+                      padding: "22px 28px",
+                      fontSize: 31,
                       fontWeight: 800,
                       color: palette.fg,
                       opacity: cardPhys.easeProgress,
-                      transform: `translateY(${interpolate(cardPhys.easeProgress, [0, 1], [20, 0])}px)`
+                      transform: `translateY(${interpolate(cardPhys.easeProgress, [0, 1], [18, 0])}px)`
                     }}
                   >
                     {item}
@@ -732,82 +746,89 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 3. ROUTE NETWORK (Travel / Rihlah / Geographic Expansion)
+  // 3. ROUTE NETWORK (Animated Journey Path + Location Pins)
   if (kind === "route-network") {
     const stops = bullets.length > 0 ? bullets.slice(0, 4) : subKeyword ? [subKeyword] : [];
 
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} />
-        <CardSfx type="whoosh" delayFrames={1} volume={0.7} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.45} />
 
-        <div style={{ position: "absolute", top: 200, width: "100%", padding: "0 56px" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64 }}>
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
-            size={60}
+            size={58}
             fgColor={palette.fg}
             accentColor={palette.accent}
           />
 
-          <div style={{ marginTop: 72, position: "relative", paddingLeft: 64 }}>
+          <div style={{ marginTop: 48, position: "relative", paddingLeft: 60 }}>
             <div
               style={{
                 position: "absolute",
-                left: 24,
-                top: 28,
+                left: 22,
+                top: 24,
                 width: 6,
-                height: `${interpolate(progress, [0.05, 0.75], [0, 88], {
+                height: `${interpolate(progress, [0.05, 0.78], [0, 86], {
                   extrapolateLeft: "clamp",
                   extrapolateRight: "clamp"
                 })}%`,
-                backgroundColor: palette.accent,
+                backgroundImage: `repeating-linear-gradient(to bottom, ${palette.accent} 0, ${palette.accent} 14px, transparent 14px, transparent 24px)`,
                 borderRadius: 4
               }}
             />
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
               {stops.map((stop, idx) => {
-                const nodeDelay = Math.floor(dur * (0.08 + idx * 0.18));
+                const nodeDelay = Math.floor(dur * (0.06 + idx * 0.18));
                 const nodePhys = useMotionPhysics(frame, fps, nodeDelay);
                 return (
                   <React.Fragment key={idx}>
-                    <CardSfx type="pop" delayFrames={nodeDelay} volume={0.65} />
+                    <CardSfx type="pop" delayFrames={nodeDelay} volume={0.42} />
                     <div
                       style={{
                         position: "relative",
                         display: "flex",
                         alignItems: "center",
                         opacity: nodePhys.easeProgress,
-                        transform: `translateX(${interpolate(nodePhys.easeProgress, [0, 1], [28, 0])}px)`
+                        transform: `translateX(${interpolate(nodePhys.easeProgress, [0, 1], [24, 0])}px)`
                       }}
                     >
                       <div
                         style={{
                           position: "absolute",
-                          left: -55,
-                          width: 34,
-                          height: 34,
+                          left: -54,
+                          width: 38,
+                          height: 38,
                           borderRadius: "50%",
                           backgroundColor: palette.accent,
-                          border: `5px solid ${palette.bgBottom}`,
-                          boxShadow: `0 0 18px ${palette.accent}`
+                          border: `4px solid ${palette.bgBottom}`,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: 18,
+                          fontWeight: 900,
+                          color: palette.bgBottom
                         }}
-                      />
+                      >
+                        {idx + 1}
+                      </div>
 
                       <div
                         style={{
                           width: "100%",
                           backgroundColor: palette.cardBg,
                           border: `2.5px solid ${palette.cardBorder}`,
-                          borderRadius: 22,
-                          padding: "28px 30px"
+                          borderRadius: 20,
+                          padding: "20px 26px"
                         }}
                       >
-                        <div style={{ fontSize: 20, fontWeight: 800, color: palette.accent, letterSpacing: 2, marginBottom: 6 }}>
-                          TITIK {idx + 1}
+                        <div style={{ fontSize: 19, fontWeight: 800, color: palette.accent, letterSpacing: 2, marginBottom: 4 }}>
+                          ETAPE {idx + 1}
                         </div>
-                        <div style={{ fontSize: 32, fontWeight: 800, color: palette.fg, lineHeight: 1.3 }}>
+                        <div style={{ fontSize: 30, fontWeight: 800, color: palette.fg, lineHeight: 1.28 }}>
                           {stop}
                         </div>
                       </div>
@@ -829,18 +850,18 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 4. TRIO PILLARS (3 Figures / 3 Core Pillars / 3 Works)
+  // 4. TRIO PILLARS (3 Key Figures / 3 Pillars)
   if (kind === "trio-pillars") {
     const pillars = bullets.length > 0 ? bullets.slice(0, 3) : [headlineAccent || subKeyword || "UTAMA"];
 
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={true} />
-        <CardSfx type="whoosh" delayFrames={1} volume={0.7} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.45} />
 
-        <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center" }}>
           {kicker ? (
-            <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: 4, color: palette.accent, marginBottom: 14 }}>
+            <div style={{ fontSize: 23, fontWeight: 800, letterSpacing: 3.5, color: palette.accent, marginBottom: 10 }}>
               {kicker}
             </div>
           ) : null}
@@ -848,42 +869,42 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
-            size={62}
+            size={58}
             fgColor={palette.fg}
             accentColor={palette.accent}
           />
 
-          <div style={{ marginTop: 68, display: "flex", flexDirection: "column", gap: 28 }}>
+          <div style={{ marginTop: 44, display: "flex", flexDirection: "column", gap: 22 }}>
             {pillars.map((item, idx) => {
-              const pDelay = 10 + idx * 10;
+              const pDelay = Math.floor(dur * (0.08 + idx * 0.2));
               const pPhys = useMotionPhysics(frame, fps, pDelay);
               return (
                 <React.Fragment key={idx}>
-                  <CardSfx type="pop" delayFrames={pDelay} volume={0.65} />
+                  <CardSfx type="pop" delayFrames={pDelay} volume={0.42} />
                   <div
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 26,
+                      gap: 22,
                       backgroundColor: palette.cardBg,
                       border: `3px solid ${palette.cardBorder}`,
-                      borderRadius: 26,
-                      padding: "32px 32px",
+                      borderRadius: 22,
+                      padding: "24px 28px",
                       opacity: pPhys.easeProgress,
-                      transform: `scale(${interpolate(pPhys.springPop, [0, 1], [0.88, 1])})`
+                      transform: `scale(${pPhys.anticipationScale})`
                     }}
                   >
                     <div
                       style={{
-                        width: 68,
-                        height: 68,
-                        borderRadius: 18,
+                        width: 60,
+                        height: 60,
+                        borderRadius: 16,
                         backgroundColor: palette.accentSoft,
                         border: `2.5px solid ${palette.accent}`,
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        fontSize: 30,
+                        fontSize: 26,
                         fontWeight: 900,
                         color: palette.accent,
                         flexShrink: 0
@@ -891,7 +912,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                     >
                       0{idx + 1}
                     </div>
-                    <div style={{ fontSize: 34, fontWeight: 900, color: palette.fg, textAlign: "left", lineHeight: 1.25 }}>
+                    <div style={{ fontSize: 32, fontWeight: 900, color: palette.fg, textAlign: "left", lineHeight: 1.25 }}>
                       {item}
                     </div>
                   </div>
@@ -920,7 +941,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     const visibleWordCount = Math.max(
       1,
       Math.floor(
-        interpolate(progress, [0.05, 0.55], [1, Math.max(1, quoteWords.length)], {
+        interpolate(progress, [0.05, 0.52], [1, Math.max(1, quoteWords.length)], {
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp"
         })
@@ -943,9 +964,9 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} showSpotlight={true} />
-        <CardSfx type="whoosh" delayFrames={1} volume={0.75} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.48} />
 
-        <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center" }}>
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
@@ -956,19 +977,19 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
 
           <div
             style={{
-              marginTop: 72,
+              marginTop: 52,
               backgroundColor: palette.cardBg,
               border: `3px solid ${palette.accent}`,
-              borderRadius: 30,
-              padding: "48px 38px",
+              borderRadius: 28,
+              padding: "40px 34px",
               position: "relative",
-              transform: `scale(${interpolate(mainPhys.springPop, [0, 1], [0.92, 1])})`
+              transform: `scale(${mainPhys.anticipationScale})`
             }}
           >
-            <div style={{ fontSize: 72, fontWeight: 900, color: palette.accent, lineHeight: 0.6, marginBottom: 20 }}>
+            <div style={{ fontSize: 66, fontWeight: 900, color: palette.accent, lineHeight: 0.6, marginBottom: 18 }}>
               “
             </div>
-            <div style={{ fontSize: 38, fontWeight: 800, lineHeight: 1.5, color: palette.fg }}>
+            <div style={{ fontSize: 36, fontWeight: 800, lineHeight: 1.48, color: palette.fg }}>
               {hasPhrase ? (
                 <>
                   {beforeHighlight}
@@ -994,12 +1015,12 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
           {sourceLabel ? (
             <div
               style={{
-                marginTop: 34,
-                fontSize: 26,
+                marginTop: 28,
+                fontSize: 25,
                 fontWeight: 800,
                 letterSpacing: 3,
                 color: palette.accent,
-                opacity: interpolate(progress, [0.3, 0.45], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+                opacity: interpolate(progress, [0.28, 0.44], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
               }}
             >
               — {sourceLabel} —
@@ -1017,7 +1038,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 6. STAT COUNTER (Big Impact Metric / Expansion Counter)
+  // 6. STAT COUNTER (Tampilan Angka Besar Count-Up seperti 60+ Cabang Al-Wathoniyah)
   if (kind === "stat-counter") {
     const rawStat = statValue || "60+";
     const numericMatch = rawStat.match(/\d+/);
@@ -1026,7 +1047,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     const suffix = numericMatch ? rawStat.slice((numericMatch.index || 0) + numericMatch[0].length) : rawStat;
 
     const currentNum = Math.round(
-      interpolate(progress, [0.08, 0.55], [0, targetNum], {
+      interpolate(progress, [0.06, 0.5], [0, targetNum], {
         extrapolateLeft: "clamp",
         extrapolateRight: "clamp",
         easing: Easing.out(Easing.cubic)
@@ -1037,9 +1058,9 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={true} showSpotlight={true} />
-        <CardSfx type="whoosh" delayFrames={1} volume={0.75} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.48} />
 
-        <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center" }}>
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
@@ -1050,38 +1071,38 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
 
           <div
             style={{
-              marginTop: 64,
+              marginTop: 48,
               backgroundColor: palette.cardBg,
               border: `4px solid ${palette.accent}`,
-              borderRadius: 34,
-              padding: "52px 32px",
-              transform: `scale(${interpolate(mainPhys.springPop, [0, 1], [0.85, 1])})`
+              borderRadius: 32,
+              padding: "46px 30px",
+              transform: `scale(${mainPhys.anticipationScale})`
             }}
           >
             <div style={{ fontSize: 132, fontWeight: 900, lineHeight: 1, color: palette.accent }}>
               {displayStat}
             </div>
             {statLabel ? (
-              <div style={{ marginTop: 18, fontSize: 32, fontWeight: 900, letterSpacing: 4, color: palette.fg }}>
+              <div style={{ marginTop: 18, fontSize: 32, fontWeight: 900, letterSpacing: 3, color: palette.fg }}>
                 {statLabel}
               </div>
             ) : null}
           </div>
 
           {bullets.length > 0 ? (
-            <div style={{ marginTop: 42, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 18 }}>
-              {bullets.slice(0, 4).map((b, idx) => {
-                const bDelay = 16 + idx * 6;
+            <div style={{ marginTop: 34, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 16 }}>
+              {bullets.slice(0, 3).map((b, idx) => {
+                const bDelay = Math.floor(dur * (0.16 + idx * 0.14));
                 const bPhys = useMotionPhysics(frame, fps, bDelay);
                 return (
                   <React.Fragment key={idx}>
-                    <CardSfx type="pop" delayFrames={bDelay} volume={0.62} />
+                    <CardSfx type="pop" delayFrames={bDelay} volume={0.42} />
                     <div
                       style={{
                         backgroundColor: palette.accentSoft,
                         border: `2px solid ${palette.accent}`,
                         borderRadius: 16,
-                        padding: "16px 26px",
+                        padding: "14px 24px",
                         fontSize: 28,
                         fontWeight: 800,
                         color: palette.fg,
@@ -1107,7 +1128,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 7. COMPARISON MATRIX (100% Dynamic Table — Zero Hardcode)
+  // 7. COMPARISON MATRIX (100% Dynamic Table)
   if (kind === "comparison-matrix") {
     const headers = scene.tableHeaders && scene.tableHeaders.length >= 2 ? scene.tableHeaders : ["ASPEK", "KETERANGAN"];
     const rowsData = bullets.length > 0 ? bullets.slice(0, 3) : ["Sebelum | Sesudah"];
@@ -1115,23 +1136,23 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} />
-        <CardSfx type="whoosh" delayFrames={1} volume={0.7} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.45} />
 
-        <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 52px", textAlign: "center" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center" }}>
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
-            size={58}
+            size={56}
             fgColor={palette.fg}
             accentColor={palette.accent}
           />
 
           <div
             style={{
-              marginTop: 68,
+              marginTop: 50,
               backgroundColor: palette.cardBg,
               border: `3px solid ${palette.accent}`,
-              borderRadius: 26,
+              borderRadius: 24,
               overflow: "hidden"
             }}
           >
@@ -1141,8 +1162,8 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                 gridTemplateColumns: "1fr 1fr",
                 backgroundColor: palette.accentSoft,
                 borderBottom: `2px solid ${palette.accent}`,
-                padding: "24px 20px",
-                fontSize: 26,
+                padding: "20px 18px",
+                fontSize: 25,
                 fontWeight: 900,
                 letterSpacing: 2,
                 color: palette.accent
@@ -1158,28 +1179,28 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                 : rowStr.includes(":")
                 ? rowStr.split(":").map((s) => s.trim())
                 : [rowStr, "—"];
-              const rDelay = 10 + idx * 10;
+              const rDelay = Math.floor(dur * (0.08 + idx * 0.2));
               const rPhys = useMotionPhysics(frame, fps, rDelay);
 
               return (
                 <React.Fragment key={idx}>
-                  <CardSfx type="pop" delayFrames={rDelay} volume={0.62} />
+                  <CardSfx type="pop" delayFrames={rDelay} volume={0.42} />
                   <div
                     style={{
                       display: "grid",
                       gridTemplateColumns: "1fr 1fr",
                       borderBottom: idx < rowsData.length - 1 ? `1.5px solid ${palette.accentSoft}` : "none",
-                      padding: "36px 22px",
+                      padding: "28px 20px",
                       alignItems: "center",
-                      gap: 16,
+                      gap: 14,
                       opacity: rPhys.easeProgress,
                       transform: `translateY(${interpolate(rPhys.easeProgress, [0, 1], [16, 0])}px)`
                     }}
                   >
-                    <div style={{ fontSize: 29, fontWeight: 700, color: palette.sub, textAlign: "left", lineHeight: 1.3 }}>
+                    <div style={{ fontSize: 28, fontWeight: 700, color: palette.sub, textAlign: "left", lineHeight: 1.3 }}>
                       {parts[0]}
                     </div>
-                    <div style={{ fontSize: 30, fontWeight: 900, color: palette.fg, textAlign: "left", lineHeight: 1.3 }}>
+                    <div style={{ fontSize: 29, fontWeight: 900, color: palette.fg, textAlign: "left", lineHeight: 1.3 }}>
                       {parts[1] || ""}
                     </div>
                   </div>
@@ -1206,42 +1227,42 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={true} />
-        <CardSfx type="whoosh" delayFrames={1} volume={0.7} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.45} />
 
-        <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 58px", textAlign: "center" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center" }}>
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
-            size={60}
+            size={58}
             fgColor={palette.fg}
             accentColor={palette.accent}
           />
 
-          <div style={{ marginTop: 72, display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
+          <div style={{ marginTop: 52, display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
             {steps.map((st, idx) => {
-              const sDelay = idx * 12;
+              const sDelay = Math.floor(dur * (0.06 + idx * 0.2));
               const sPhys = useMotionPhysics(frame, fps, sDelay);
               return (
                 <React.Fragment key={idx}>
-                  <CardSfx type="pop" delayFrames={sDelay} volume={0.65} />
+                  <CardSfx type="pop" delayFrames={sDelay} volume={0.42} />
                   <div
                     style={{
                       width: "100%",
                       backgroundColor: palette.cardBg,
                       border: `3px solid ${palette.cardBorder}`,
-                      borderRadius: 24,
-                      padding: "34px 28px",
-                      fontSize: 32,
+                      borderRadius: 22,
+                      padding: "28px 26px",
+                      fontSize: 31,
                       fontWeight: 900,
                       color: palette.fg,
                       opacity: sPhys.easeProgress,
-                      transform: `scale(${interpolate(sPhys.springPop, [0, 1], [0.88, 1])})`
+                      transform: `scale(${sPhys.anticipationScale})`
                     }}
                   >
                     {st}
                   </div>
                   {idx < steps.length - 1 ? (
-                    <div style={{ fontSize: 40, fontWeight: 900, color: palette.accent, opacity: sPhys.followThrough }}>
+                    <div style={{ fontSize: 36, fontWeight: 900, color: palette.accent, opacity: sPhys.followThrough }}>
                       ↓
                     </div>
                   ) : null}
@@ -1261,18 +1282,18 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 9. NUMBERED ROADMAP (Works / Books / Action Steps — Clean Numbers)
+  // 9. NUMBERED ROADMAP (Works / Books / Action Steps)
   if (kind === "numbered-roadmap") {
     const items = bullets.length > 0 ? bullets.slice(0, 3) : [subKeyword || "POIN UTAMA"];
 
     return (
       <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
         <CinematicBackdrop palette={palette} showGeometry={false} />
-        <CardSfx type="whoosh" delayFrames={1} volume={0.7} />
+        <CardSfx type="whoosh" delayFrames={1} volume={0.45} />
 
-        <div style={{ position: "absolute", top: 210, width: "100%", padding: "0 56px", textAlign: "center" }}>
+        <div style={{ position: "absolute", top: 265, left: 64, right: 64, textAlign: "center" }}>
           {kicker ? (
-            <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: 4, color: palette.accent, marginBottom: 12 }}>
+            <div style={{ fontSize: 23, fontWeight: 800, letterSpacing: 3.5, color: palette.accent, marginBottom: 10 }}>
               {kicker}
             </div>
           ) : null}
@@ -1280,40 +1301,40 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
           <KineticHeadline
             topText={headline}
             accentText={headlineAccent}
-            size={60}
+            size={58}
             fgColor={palette.fg}
             accentColor={palette.accent}
           />
 
-          <div style={{ marginTop: 68, display: "flex", flexDirection: "column", gap: 26 }}>
+          <div style={{ marginTop: 48, display: "flex", flexDirection: "column", gap: 22 }}>
             {items.map((txt, idx) => {
-              const itemDelay = 10 + idx * 10;
+              const itemDelay = Math.floor(dur * (0.08 + idx * 0.2));
               const itemPhys = useMotionPhysics(frame, fps, itemDelay);
               const cleanItemText = txt.replace(/^\d+[\.\)\-]\s*/, "");
               return (
                 <React.Fragment key={idx}>
-                  <CardSfx type="pop" delayFrames={itemDelay} volume={0.65} />
+                  <CardSfx type="pop" delayFrames={itemDelay} volume={0.42} />
                   <div
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 24,
+                      gap: 22,
                       backgroundColor: palette.cardBg,
                       border: `2.5px solid ${palette.cardBorder}`,
-                      borderRadius: 24,
-                      padding: "30px 28px",
+                      borderRadius: 22,
+                      padding: "24px 26px",
                       opacity: itemPhys.easeProgress,
-                      transform: `translateX(${interpolate(itemPhys.easeProgress, [0, 1], [-24, 0])}px)`
+                      transform: `translateX(${interpolate(itemPhys.easeProgress, [0, 1], [-22, 0])}px)`
                     }}
                   >
                     <div
                       style={{
-                        width: 56,
-                        height: 56,
+                        width: 54,
+                        height: 54,
                         borderRadius: "50%",
                         backgroundColor: palette.accent,
                         color: palette.bgBottom,
-                        fontSize: 30,
+                        fontSize: 28,
                         fontWeight: 900,
                         display: "flex",
                         alignItems: "center",
@@ -1323,7 +1344,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
                     >
                       {idx + 1}
                     </div>
-                    <div style={{ fontSize: 31, fontWeight: 800, textAlign: "left", color: palette.fg, lineHeight: 1.3 }}>
+                    <div style={{ fontSize: 30, fontWeight: 800, textAlign: "left", color: palette.fg, lineHeight: 1.28 }}>
                       {cleanItemText}
                     </div>
                   </div>
@@ -1343,26 +1364,28 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
     );
   }
 
-  // 10. LEGACY OUTRO (Atmospheric Closing End-Card)
+  // 10. LEGACY OUTRO (Closing End-Card dalam Safe Zone)
   return (
     <AbsoluteFill style={{ fontFamily: "'Segoe UI', Roboto, sans-serif", color: palette.fg, opacity: sceneOpacity }}>
       <CinematicBackdrop palette={palette} showGeometry={true} showSpotlight={true} horizonGlow={progress} />
-      <CardSfx type="whoosh" delayFrames={1} volume={0.75} />
+      <CardSfx type="whoosh" delayFrames={1} volume={0.48} />
 
       <div
         style={{
           position: "absolute",
-          inset: 0,
+          top: 265,
+          bottom: 460,
+          left: 64,
+          right: 64,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          padding: "0 58px",
           textAlign: "center"
         }}
       >
         {arabic ? (
-          <div style={{ fontSize: 88, fontWeight: 900, color: palette.accent, direction: "rtl", marginBottom: 20 }}>
+          <div style={{ fontSize: 82, fontWeight: 900, color: palette.accent, direction: "rtl", marginBottom: 18 }}>
             {arabic}
           </div>
         ) : null}
@@ -1370,15 +1393,15 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
         {sourceLabel || kicker ? (
           <div
             style={{
-              padding: "10px 28px",
+              padding: "10px 26px",
               borderRadius: 999,
               border: `2px solid ${palette.accent}`,
               backgroundColor: palette.accentSoft,
-              fontSize: 24,
+              fontSize: 23,
               fontWeight: 800,
               letterSpacing: 3,
               color: palette.accent,
-              marginBottom: 34
+              marginBottom: 28
             }}
           >
             {sourceLabel || kicker}
@@ -1388,17 +1411,17 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
         <KineticHeadline
           topText={headline || "WARISAN ABADI"}
           accentText={headlineAccent}
-          size={68}
+          size={64}
           fgColor={palette.fg}
           accentColor={palette.accent}
         />
 
         <div
           style={{
-            width: interpolate(mainPhys.easeProgress, [0, 1], [0, 480]),
+            width: interpolate(mainPhys.easeProgress, [0, 1], [0, 440]),
             height: 4,
             backgroundColor: palette.accent,
-            margin: "42px 0",
+            margin: "34px 0",
             borderRadius: 2
           }}
         />
@@ -1406,7 +1429,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({ scene
         {subKeyword ? (
           <div
             style={{
-              fontSize: 32,
+              fontSize: 30,
               fontWeight: 800,
               letterSpacing: 3,
               color: palette.sub,
@@ -1497,7 +1520,7 @@ const ExcelSubtitleOverlay: React.FC<{
   };
 
   return (
-    <div style={{ position: "absolute", left: 44, right: 44, bottom: 110, display: "flex", flexDirection: "column", alignItems: "center", zIndex: 30, transform: `scale(${interpolate(pop, [0, 1], [0.92, 1])})`, opacity: interpolate(pop, [0, 1], [0, 1]) }}>
+    <div style={{ position: "absolute", left: 64, right: 64, bottom: 360, display: "flex", flexDirection: "column", alignItems: "center", zIndex: 30, transform: `scale(${interpolate(pop, [0, 1], [0.92, 1])})`, opacity: interpolate(pop, [0, 1], [0, 1]) }}>
       {formulaCard ? (
         <div style={{ width: "100%", backgroundColor: "#FFFFFF", border: "4px solid #107C41", borderRadius: 24, padding: "24px 30px 20px 30px", marginBottom: 18, position: "relative" }}>
           <div style={{ position: "absolute", top: -18, left: 26, backgroundColor: "#064E3B", color: "#FFFFFF", fontSize: 20, fontWeight: 800, padding: "4px 16px", borderRadius: 10 }}>
@@ -1509,7 +1532,7 @@ const ExcelSubtitleOverlay: React.FC<{
         </div>
       ) : null}
       {subtitle ? (
-        <div style={{ backgroundColor: "#0E6B3A", color: "#FFFFFF", fontSize: 36, fontWeight: 800, lineHeight: 1.35, textAlign: "center", padding: "22px 30px", borderRadius: 28, border: "3px solid #15803D", maxWidth: "96%" }}>
+        <div style={{ backgroundColor: "#0E6B3A", color: "#FFFFFF", fontSize: 34, fontWeight: 800, lineHeight: 1.35, textAlign: "center", padding: "20px 28px", borderRadius: 26, border: "3px solid #15803D", maxWidth: "96%" }}>
           {renderHighlightedText(subtitle)}
         </div>
       ) : null}
