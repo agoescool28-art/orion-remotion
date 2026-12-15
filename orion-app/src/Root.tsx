@@ -11,6 +11,7 @@ import {
   ADAPTIVE_DIRECTOR_DURATION,
 } from "./narrative/AdaptiveDirectorShowcase";
 import { ProductionQcShowcase, PRODUCTION_QC_DURATION } from "./narrative/ProductionQcShowcase";
+import { AdaptiveVisualRendererShowcase, ADAPTIVE_VISUAL_RENDERER_DURATION } from "./narrative/AdaptiveVisualRenderer";
 import {
   KitabShalatEpisode01,
   KITAB_SHALAT_EPISODE_01_DURATION,
@@ -36,6 +37,14 @@ export const RemotionRoot: React.FC = () => {
         id="ORION-V9-ADAPTIVE-DIRECTOR"
         component={AdaptiveDirectorShowcase}
         durationInFrames={ADAPTIVE_DIRECTOR_DURATION}
+        fps={project.fps}
+        width={project.width}
+        height={project.height}
+      />
+      <Composition
+        id="ORION-V9-ADAPTIVE-RENDERER"
+        component={AdaptiveVisualRendererShowcase}
+        durationInFrames={ADAPTIVE_VISUAL_RENDERER_DURATION}
         fps={project.fps}
         width={project.width}
         height={project.height}
