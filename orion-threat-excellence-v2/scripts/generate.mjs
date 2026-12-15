@@ -295,33 +295,50 @@ function buildTimestampedTimeline(words) {
   return lines.join("\n");
 }
 
+function normalizePhoneticToken(str = "") {
+  return str
+    .toLowerCase()
+    .replace(/[-']/g, "")
+    .replace(/th/g, "t")
+    .replace(/sh/g, "s")
+    .replace(/kh/g, "k")
+    .replace(/dh/g, "d")
+    .replace(/zh/g, "z")
+    .replace(/[^\w]/g, "");
+}
+
 function findAnchorSec(words, anchorPhrase, fallbackSec) {
   if (!anchorPhrase || !words || !words.length) return fallbackSec;
   const tokens = cleanText(anchorPhrase)
-    .toLowerCase()
-    .replace(/[^\w\s]/g, "")
-    .split(/\s+/)
-    .filter(Boolean);
+    .split(/[\s\-]+/)
+    .map(normalizePhoneticToken)
+    .filter((t) => t.length >= 2);
   if (!tokens.length) return fallbackSec;
 
-  const normWords = words.map((w) =>
-    w.word.toLowerCase().replace(/[^\w]/g, "")
-  );
+  const normWords = words.map((w) => normalizePhoneticToken(w.word));
+
+  let bestStart = -1;
+  let bestScore = 0;
 
   for (let i = 0; i <= normWords.length - tokens.length; i++) {
     let matched = 0;
     for (let j = 0; j < tokens.length; j++) {
-      if (normWords[i + j] === tokens[j] || normWords[i + j].startsWith(tokens[j])) {
+      if (
+        normWords[i + j] === tokens[j] ||
+        (tokens[j].length >= 4 && normWords[i + j].startsWith(tokens[j].slice(0, 4)))
+      ) {
         matched++;
       }
     }
-    if (matched >= Math.ceil(tokens.length * 0.7)) {
-      return Math.max(0, words[i].start - 0.2);
+    const score = matched / tokens.length;
+    if (score >= 0.65 && score > bestScore) {
+      bestScore = score;
+      bestStart = words[i].start;
     }
   }
-  return fallbackSec;
-}
 
+  return bestStart >= 0 ? Math.max(0, bestStart - 0.2) : fallbackSec;
+}
 async function prepareAudioAndTranscript(directJson) {
   ensureDir(PUBLIC_DIR);
 
