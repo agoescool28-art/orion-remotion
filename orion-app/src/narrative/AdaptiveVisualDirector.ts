@@ -1,3 +1,4 @@
+import { selectSmartMode, type SmartContentType, type SmartModeDirection } from "./smartMode";
 import {
   VISUAL_ARCHETYPES_BY_INTENT,
   type CameraBehavior,
@@ -21,6 +22,7 @@ export type VisualDirectorInput = {
   durationFrames: number;
   cues?: NarrativeCue[];
   /** Explicit editor direction takes precedence over heuristic classification. */
+  contentTypeOverride?: SmartContentType;
   intentOverride?: NarrativeIntent;
   archetypeOverride?: VisualArchetype;
   /** Optional factual hints from the script/editor; never inferred from numeric values. */
@@ -39,6 +41,7 @@ export type VisualDirectorPlan = {
   scores: IntentScore[];
   rationale: string[];
   warnings: string[];
+  smartMode?: SmartModeDirection;
 };
 
 const INTENT_RULES: Array<{
@@ -219,4 +222,30 @@ export const directNarrativeScene = (input: VisualDirectorInput): VisualDirector
     : top.score === 0 ? "low" : top.score > (second?.score ?? 0) ? "high" : "medium";
 
   return { spec, confidence, scores, rationale, warnings };
+};
+
+/**
+ * Unified entry point: Smart Mode proposes the content grammar, then the
+ * narrative director builds frame-based action beats. Explicit editor intent
+ * and archetype overrides remain authoritative. Classification is heuristic.
+ */
+export const directSmartNarrativeScene = (input: VisualDirectorInput): VisualDirectorPlan => {
+  const combinedText = `${input.title} ${input.narration}`.trim();
+  const smartMode = selectSmartMode(combinedText, input.contentTypeOverride);
+  const plan = directNarrativeScene({
+    ...input,
+    intentOverride: input.intentOverride ?? smartMode.intent,
+    archetypeOverride: input.archetypeOverride ?? smartMode.archetype,
+  });
+
+  return {
+    ...plan,
+    confidence: input.intentOverride ? "high" : smartMode.confidence,
+    rationale: unique([
+      ...smartMode.rationale,
+      ...plan.rationale,
+      input.archetypeOverride ? `Arketipe dikunci editor: ${input.archetypeOverride}.` : "Arketipe Smart Mode diteruskan ke director dan divalidasi terhadap intent.",
+    ]),
+    smartMode,
+  };
 };
