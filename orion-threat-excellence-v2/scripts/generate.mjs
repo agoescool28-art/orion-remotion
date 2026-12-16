@@ -345,9 +345,7 @@ async function prepareAudioAndTranscript(directJson) {
   const requestedAudio = (process.env.AUDIO_FILE || directJson?.audioFile || "").trim();
   const rawInput = (process.env.NARRATION_TEXT || process.env.IDE_KONTEN || "").trim();
 
-  const narrationInput = directJson
-    ? directJson.scenes.map((s) => s.subtitle || s.headline || s.title || "").join(" ").trim()
-    : rawInput;
+  const narrationInput = directJson ? "" : rawInput;
 
   let activeAudioFilename = "";
   let activeAudioPath = "";
