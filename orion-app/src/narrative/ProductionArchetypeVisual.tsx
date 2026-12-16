@@ -32,7 +32,7 @@ export const ProductionArchetypeVisual: React.FC<Props> = ({ spec, accent, title
       <path d="M320 350 Q390 300 460 350 L500 570 H285Z" fill="#536F70" stroke={ink} strokeWidth="9"/>
       <path d={`M445 385 L${560 + Math.sin(frame * .1) * 45} ${300 + Math.sin(frame * .1) * 30}`} stroke="#D9B18B" strokeWidth="34" strokeLinecap="round"/>
       <rect x="565" y="250" width="180" height="220" rx="16" fill="#E9DFC9" stroke={ink} strokeWidth="9"/>
-      <path d={line("M600 320h105 M600 370h75 M600 420h90", 12)}/>
+      {line("M600 320h105 M600 370h75 M600 420h90", 12)}
       <path d={`M570 490 l35 35 70 -85`} fill="none" stroke={accent} strokeWidth="18" strokeLinecap="round" strokeLinejoin="round"
         strokeDasharray="220" strokeDashoffset={220 * (1-p)}/>
     </g>,
