@@ -317,7 +317,6 @@ const PillarScene: React.FC = () => {
   const camera = interpolate(frame, [0, 150, 340, 600], [0.88, 1.04, 1.015, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
   const orbit = frame * 0.52;
   const sweep = interpolate(frame, [100, 170], [-220, 260], { ...clamp, easing: Easing.inOut(Easing.cubic) });
-  const pulse = 0.72 + Math.sin(frame / 17) * 0.12;
   const dust = Array.from({ length: 28 }, (_, i) => ({
     x: 6 + ((i * 43) % 88),
     y: 8 + ((i * 31) % 78),
