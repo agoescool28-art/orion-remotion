@@ -216,11 +216,16 @@ const ChapterScene: React.FC<{
         opacity: inP, overflow: "hidden",
       }}>
         {photo ? (
-          <MotionVisual delay={5} floatAmplitude={4} floatPeriod={110} trail={false} squash={false}><Img src={staticFile(data.imageSrc!)} style={{
-            width: "100%", height: "100%", objectFit: "cover",
-            transform: `translateX(${imageX}px) scale(${imageScale})`,
-            filter: "saturate(.88) contrast(1.06)",
-          }} /></MotionVisual>
+          <>
+            <MotionVisual delay={5} floatAmplitude={4} floatPeriod={110} trail={false} squash={false}><Img src={staticFile(data.imageSrc!)} style={{
+              width: "100%", height: "100%", objectFit: "cover",
+              transform: `translateX(${imageX}px) scale(${imageScale})`,
+              filter: "saturate(.88) contrast(1.06)",
+            }} /></MotionVisual>
+            <AbsoluteFill style={{ pointerEvents: "none", opacity: 0.58 }}>
+              <ProductionArchetypeVisual spec={narrative} accent={accent} title={data.title} />
+            </AbsoluteFill>
+          </>
         ) : (
           <AbsoluteFill style={{ background: C.paper2, padding: "25px 15px 10px" }}>
             <MotionVisual delay={8} floatAmplitude={7} floatPeriod={96} trail squash>
