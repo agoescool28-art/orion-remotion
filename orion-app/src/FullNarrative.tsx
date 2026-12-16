@@ -18,6 +18,7 @@ import { MotionVisual, MotionStagger, MotionFollowThrough, SpriteSequence } from
 import { SfxTrack } from "./audio/SfxTrack";
 import { directSmartNarrativeScene } from "./narrative/AdaptiveVisualDirector";
 import { groupWordsIntoPhrases } from "./narrative/unifiedTimeline";
+import { ProductionArchetypeVisual } from "./narrative/ProductionArchetypeVisual";
 
 const C = {
   paper: "#F5F0E5",
@@ -341,7 +342,9 @@ const ChapterScene: React.FC<{
           }} /></MotionVisual>
         ) : (
           <AbsoluteFill style={{ background: C.paper2, padding: "25px 15px 10px" }}>
-            <MotionVisual delay={8} floatAmplitude={9} floatPeriod={84} trail squash><Doodle index={index} accent={accent} /></MotionVisual>
+            <MotionVisual delay={8} floatAmplitude={7} floatPeriod={96} trail squash>
+              <ProductionArchetypeVisual spec={narrative} accent={accent} title={data.title} />
+            </MotionVisual>
           </AbsoluteFill>
         )}
         <div style={{ position: "absolute", left: 28, bottom: 28, padding: "11px 18px", background: accent, border: `3px solid ${C.ink}`, fontSize: 18, fontWeight: 1000, letterSpacing: 2, transform: `rotate(-1.5deg) translateY(${(1 - ease(frame, 12, 28)) * 30}px)` }}>
