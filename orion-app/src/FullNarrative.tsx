@@ -16,6 +16,8 @@ import { prabowoWords } from "./audio/prabowo.words";
 import type { AudioWordCue } from "./audio/types";
 import { MotionVisual, MotionStagger, MotionFollowThrough, SpriteSequence } from "./motion/MotionPrinciples";
 import { SfxTrack } from "./audio/SfxTrack";
+import { directSmartNarrativeScene } from "./narrative/AdaptiveVisualDirector";
+import { groupWordsIntoPhrases } from "./narrative/unifiedTimeline";
 
 const C = {
   paper: "#F5F0E5",
@@ -42,6 +44,48 @@ const springIn = (f: number, fps: number, delay = 0) =>
     fps,
     config: { damping: 13, stiffness: 145, mass: 0.55 },
   });
+
+
+/**
+ * Build production scene direction from the real aligned VO.
+ * Word timings are global seconds; director cues are converted to scene-local frames.
+ */
+const buildProductionScenePlans = () => {
+  let globalStartFrame = 0;
+  return project.scenes.map((scene, index) => {
+    const sceneStart = globalStartFrame;
+    const sceneEnd = sceneStart + scene.durationFrames;
+    globalStartFrame = sceneEnd;
+
+    const localWords = prabowoWords.filter((word) => {
+      const wordStart = Math.round(word.start * project.fps);
+      const wordEnd = Math.max(wordStart + 1, Math.round(word.end * project.fps));
+      return wordEnd > sceneStart && wordStart < sceneEnd;
+    }).map((word) => ({
+      ...word,
+      start: Math.max(0, word.start - sceneStart / project.fps),
+      end: Math.min(scene.durationFrames / project.fps, word.end - sceneStart / project.fps),
+    }));
+
+    const phrases = groupWordsIntoPhrases(localWords, project.fps, 10);
+    const cues = phrases.map((phrase) => ({
+      id: `scene-${index + 1}-${phrase.id}`,
+      text: phrase.text,
+      startFrame: Math.max(0, phrase.startFrame),
+      endFrame: Math.min(scene.durationFrames, phrase.endFrame),
+    })).filter((cue) => cue.endFrame > cue.startFrame);
+
+    return directSmartNarrativeScene({
+      title: scene.title,
+      narration: scene.subtitle,
+      durationFrames: scene.durationFrames,
+      cues,
+      focalSubject: scene.title,
+    });
+  });
+};
+
+const productionScenePlans = buildProductionScenePlans();
 
 const RoughLine: React.FC<{
   width?: number;
@@ -243,7 +287,8 @@ const ChapterScene: React.FC<{
   data: SceneData;
   index: number;
   globalStart: number;
-}> = ({ data, index, globalStart }) => {
+  narrative: SceneData["narrative"];
+}> = ({ data, index, globalStart, narrative }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const accent = data.accent || C.yellow;
@@ -252,6 +297,16 @@ const ChapterScene: React.FC<{
   const imageScale = interpolate(frame, [0, data.durationFrames], [1.06, 1.18], clamp);
   const imageX = interpolate(frame, [0, data.durationFrames], [index % 2 ? 18 : -18, index % 2 ? -18 : 18], clamp);
   const photo = Boolean(data.imageSrc);
+  const cameraMotion = narrative?.camera ?? "slow_push_in";
+  const cameraScale = cameraMotion === "slow_pull_out"
+    ? interpolate(frame, [0, data.durationFrames], [1.12, 1.02], clamp)
+    : cameraMotion === "locked" ? 1
+    : interpolate(frame, [0, data.durationFrames], [1.02, 1.11], clamp);
+  const cameraX = cameraMotion === "pan_left"
+    ? interpolate(frame, [0, data.durationFrames], [22, -22], clamp)
+    : cameraMotion === "pan_right"
+      ? interpolate(frame, [0, data.durationFrames], [-22, 22], clamp)
+      : 0;
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper, overflow: "hidden", color: C.ink, fontFamily: "Arial, sans-serif" }}>
@@ -260,7 +315,7 @@ const ChapterScene: React.FC<{
       <div style={{ position: "absolute", inset: 34, border: "2px solid #29251E", opacity: 0.22 }} />
       <div style={{ position: "absolute", top: 64, left: 70, display: "flex", alignItems: "center", gap: 16, zIndex: 8 }}>
         <div style={{ width: 46, height: 46, borderRadius: "50%", background: accent, border: `4px solid ${C.ink}`, display: "grid", placeItems: "center", fontSize: 18, fontWeight: 900 }}>{String(index + 1).padStart(2, "0")}</div>
-        <div style={{ fontSize: 17, fontWeight: 900, letterSpacing: 4 }}>ORION / BIOGRAFI</div>
+        <div style={{ fontSize: 17, fontWeight: 900, letterSpacing: 4 }}>ORION / V9 • {narrative?.archetype?.replace(/_/g, " ").toUpperCase() ?? "ADAPTIVE"}</div>
       </div>
 
       {/* Chapter heading */}
@@ -275,7 +330,7 @@ const ChapterScene: React.FC<{
         position: "absolute", top: 430, left: 55, right: 55, height: 680,
         background: C.white, border: `4px solid ${C.ink}`,
         boxShadow: "12px 14px 0 rgba(30,25,18,.16)",
-        transform: `translateY(${(1 - inP) * 65}px) rotate(${index % 2 ? 0.45 : -0.45}deg)`,
+        transform: `translateY(${(1 - inP) * 65}px) translateX(${cameraX}px) scale(${cameraScale}) rotate(${index % 2 ? 0.45 : -0.45}deg)`,
         opacity: inP, overflow: "hidden",
       }}>
         {photo ? (
@@ -325,7 +380,7 @@ const ChapterScene: React.FC<{
         <div style={{ height: "100%", width: `${ease(frame, 0, data.durationFrames) * 100}%`, background: accent }} />
       </div>
       <div style={{ position: "absolute", bottom: 53, left: 72, right: 72, display: "flex", justifyContent: "space-between", fontSize: 15, fontWeight: 900, letterSpacing: 3, color: C.muted }}>
-        <span>ARSIP PERJALANAN</span><span>ORION V5.3</span>
+        <span>ARSIP PERJALANAN</span><span>ORION V9 / {narrative?.intent?.replace(/_/g, " ").toUpperCase() ?? "NARRATIVE"}</span>
       </div>
     </AbsoluteFill>
   );
@@ -338,7 +393,7 @@ export const FullNarrative: React.FC = () => {
     cursor += scene.durationFrames;
     return (
       <Sequence key={`scene-${index}`} from={from} durationInFrames={scene.durationFrames}>
-        <ChapterScene data={scene} index={index} globalStart={from} />
+        <ChapterScene data={scene} index={index} globalStart={from} narrative={productionScenePlans[index]?.spec} />
       </Sequence>
     );
   });
