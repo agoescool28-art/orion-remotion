@@ -57,6 +57,15 @@ export const PaperCharacter: React.FC<PaperCharacterProps> = ({
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const local = Math.max(0, frame - enterAt);
+  
+const headTilt =
+  action === 'wash'
+    ? Math.sin(local * 0.032) * 2.2 +
+      Math.sin(local * 0.011) * 0.8
+    : action === 'walk'
+      ? Math.sin(local * 0.05) * 1.5
+      : Math.sin(local * 0.018) * 0.7;
+
   const entrance = spring({
     frame: local,
     fps,
@@ -65,12 +74,20 @@ export const PaperCharacter: React.FC<PaperCharacterProps> = ({
   const bob = Math.sin((local / fps) * 2.4) * 3.5;
   const isWalking = action === 'walk';
 
+
 const walkPhase = local * 0.28;
 const walk = isWalking ? Math.sin(walkPhase) : 0;
+
+// Gerakan badan mengikuti ritme langkah
 const bodyBounce = isWalking
   ? Math.abs(Math.sin(walkPhase)) * 5
   : Math.sin(local * 0.08) * 1.5;
-  const armWave = Math.sin(local * 0.12) * 7;
+
+// Ayunan tangan berlawanan dengan gerakan kaki
+const armWave = isWalking
+  ? walk * 22
+  : Math.sin(local * 0.12) * 7;
+
   const washProgress = action === 'wash'
     ? interpolate(local, [75, 112, 215, 250], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
     : 0;
@@ -79,17 +96,24 @@ const bodyBounce = isWalking
   const washHandY = 81 + washProgress * 4;
   const washLeftHandX = -49 + washProgress * 205 - washRub;
   const washLeftHandY = 81 + washProgress * 4;
+  const elbowWave = Math.sin(local * 0.55) * 9 * washProgress;
+const handPulse = Math.sin(local * 0.72) * 5 * washProgress;
 
-  const armLeft =
-    action === 'wash' ? -48 + Math.sin(local * 0.34) * 18 :
-    action === 'point' ? -72 :
-    action === 'explain' ? -42 + armWave :
-    action === 'carry' ? -18 : -12 + armWave;
-  const armRight =
-    action === 'wash' ? 48 + Math.sin(local * 0.34 + 1) * 18 :
-    action === 'point' ? 28 :
-    action === 'explain' ? 42 - armWave :
-    action === 'carry' ? 18 : 12 - armWave;
+  
+const armLeft =
+  action === 'wash' ? -48 + Math.sin(local * 0.34) * 18 :
+  action === 'point' ? -72 :
+  action === 'explain' ? -42 + armWave :
+  action === 'carry' ? -18 :
+  isWalking ? armWave : -12 + armWave;
+
+const armRight =
+  action === 'wash' ? 48 + Math.sin(local * 0.34 + 1) * 18 :
+  action === 'point' ? 28 :
+  action === 'explain' ? 42 - armWave :
+  action === 'carry' ? 18 :
+  isWalking ? -armWave : 12 - armWave;
+
 
   const mouth =
     mood === 'happy' ? 'M -9 8 Q 0 18 9 8' :
@@ -102,12 +126,33 @@ const bodyBounce = isWalking
       {/* Soft paper shadow */}
       <ellipse cx="0" cy="184" rx="66" ry="13" fill="#23343a" opacity="0.16" />
       {/* Legs and shoes */}
-      <g>
-        <path d={`M -23 111 L -29 ${157 + walk * 5} Q -30 166 -15 166 L -4 166 L -7 111 Z`} fill={trousers} />
-        <path d={`M 5 111 L 8 ${157 - walk * 5} Q 8 166 23 166 L 35 166 L 30 111 Z`} fill={trousers} />
-        <path d="M -30 161 Q -44 164 -42 174 L -8 174 Q -4 166 -15 161 Z" fill="#29353a" />
-        <path d="M 9 161 Q 3 166 8 174 L 42 174 Q 43 164 29 161 Z" fill="#29353a" />
-      </g>
+     
+<g>
+  {/* Kaki kiri */}
+  <g transform={`rotate(${walk * 22} -15 115)`}>
+    <path
+      d="M -23 111 L -29 157 Q -30 166 -15 166 L -4 166 L -7 111 Z"
+      fill={trousers}
+    />
+    <path
+      d="M -30 161 Q -44 164 -42 174 L -8 174 Q -4 166 -15 161 Z"
+      fill="#29353a"
+    />
+  </g>
+
+  {/* Kaki kanan */}
+  <g transform={`rotate(${-walk * 22} 15 115)`}>
+    <path
+      d="M 5 111 L 8 157 Q 8 166 23 166 L 35 166 L 30 111 Z"
+      fill={trousers}
+    />
+    <path
+      d="M 9 161 Q 3 166 8 174 L 42 174 Q 43 164 29 161 Z"
+      fill="#29353a"
+    />
+  </g>
+</g>
+
       {/* Body */}
       <path d="M -35 34 Q -37 20 -23 17 L 23 17 Q 37 20 35 34 L 31 119 Q 0 132 -31 119 Z"
         fill={shirt} stroke="#6d5548" strokeOpacity="0.16" strokeWidth="3" />
@@ -115,20 +160,31 @@ const bodyBounce = isWalking
       {/* Neck */}
       <rect x="-10" y="4" width="20" height="24" rx="8" fill={skin} />
       {/* Arms: shoulder pivot is explicit so motion reads as a gesture */}
-      {action === 'wash' ? (
-        <g>
-          <path
-            d={`M -28 34 Q 36 38 ${washLeftHandX - 26} ${washLeftHandY - 10} L ${washLeftHandX} ${washLeftHandY}`}
-            fill="none" stroke={skin} strokeWidth="18" strokeLinecap="round" strokeLinejoin="round"
-          />
-          <circle cx={washLeftHandX} cy={washLeftHandY} r="11" fill={skin} stroke="#805d4e" strokeOpacity="0.18" strokeWidth="2" />
-        </g>
-      ) : (
-        <g transform={`rotate(${armLeft} -28 38)`}>
-          <path d="M -28 34 Q -44 48 -49 79" fill="none" stroke={skin} strokeWidth="17" strokeLinecap="round" />
-          <circle cx="-49" cy="81" r="10" fill={skin} />
-        </g>
-      )}
+      
+{action === 'wash' ? (
+  <g>
+    <path
+      d={`M -28 34 Q ${-10 + elbowWave} 52 ${washLeftHandX - 26} ${washLeftHandY - 10} L ${washLeftHandX} ${washLeftHandY}`}
+      fill="none"
+      stroke={skin}
+      strokeWidth="18"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <circle
+      cx={washLeftHandX + handPulse}
+      cy={washLeftHandY}
+      r="11"
+      fill={skin}
+    />
+  </g>
+) : (
+  <g transform={`rotate(${armLeft} -28 38)`}>
+    <path d="M -28 34 Q -44 48 -49 79" fill="none" stroke={skin} strokeWidth="17" strokeLinecap="round" />
+    <circle cx="-49" cy="81" r="10" fill={skin} />
+  </g>
+)}
+
       {action === 'wash' ? (
         <g>
           <path
@@ -144,7 +200,8 @@ const bodyBounce = isWalking
           <circle cx="49" cy="81" r="10" fill={skin} />
         </g>
       )}
-      {/* Head */}
+      {/* Head with subtle rotation */}
+<g transform={`rotate(${headTilt} 0 -22)`}>
       <ellipse cx="0" cy="-22" rx="43" ry="48" fill={skin} stroke="#805d4e" strokeOpacity="0.22" strokeWidth="3" />
       {/* Ears */}
       <circle cx="-41" cy="-20" r="9" fill={skin} />
@@ -165,11 +222,43 @@ const bodyBounce = isWalking
         </g>
       )}
       {/* Face */}
-      <ellipse cx="-15" cy="-22" rx="3.8" ry="5" fill="#29353a" />
-      <ellipse cx="15" cy="-22" rx="3.8" ry="5" fill="#29353a" />
+      
+{/* Animated eyes — natural blinking */}
+<ellipse
+  cx="-15"
+  cy="-22"
+  rx="3.8"
+  
+ry={Math.max(
+  0.7,
+  5 - Math.max(
+    0,
+    1 - Math.abs((local % 90) - 30) / 4
+  ) * 4.3
+)}
+
+  fill="#29353a"
+/>
+<ellipse
+  cx="15"
+  cy="-22"
+  rx="3.8"
+  
+ry={Math.max(
+  0.7,
+  5 - Math.max(
+    0,
+    1 - Math.abs((local % 90) - 30) / 4
+  ) * 4.3
+)}
+
+  fill="#29353a"
+/>
+
       <path d={mouth} fill="none" stroke="#70483f" strokeWidth="3.2" strokeLinecap="round" />
       <circle cx="-25" cy="-7" r="5" fill="#d77f70" opacity="0.35" />
       <circle cx="25" cy="-7" r="5" fill="#d77f70" opacity="0.35" />
+    </g>
     </g>
   );
 };
