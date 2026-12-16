@@ -83,7 +83,7 @@ export const buildUnifiedTimeline = (
     cursor += scene.durationFrames;
   });
 
-  words.forEach((word, index) => {
+  words.forEach((word) => {
     const startFrame = Math.round(word.start * fps);
     const endFrame = Math.max(startFrame + 1, Math.round(word.end * fps));
     events.push({
