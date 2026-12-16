@@ -83,7 +83,7 @@ export const buildUnifiedTimeline = (
     cursor += scene.durationFrames;
   });
 
-  words.forEach((word) => {
+  words.forEach((word, index) => {
     const startFrame = Math.round(word.start * fps);
     const endFrame = Math.max(startFrame + 1, Math.round(word.end * fps));
     events.push({
@@ -121,7 +121,7 @@ export const getActiveEvents = (timeline: UnifiedTimeline, frame: number) =>
 export const groupWordsIntoPhrases = (words: AudioWordCue[], fps: number, maxGapFrames = 10) => {
   const phrases: Array<{ id: string; text: string; startFrame: number; endFrame: number }> = [];
   let current: typeof phrases[number] | undefined;
-  words.forEach((word, index) => {
+  words.forEach((word) => {
     const startFrame = Math.round(word.start * fps);
     const endFrame = Math.max(startFrame + 1, Math.round(word.end * fps));
     if (!current || startFrame - current.endFrame > maxGapFrames) {
