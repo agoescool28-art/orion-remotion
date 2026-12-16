@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { directNarrativeScene, type VisualDirectorInput } from "./AdaptiveVisualDirector";
+import { directSmartNarrativeScene, type VisualDirectorInput } from "./AdaptiveVisualDirector";
 import type { VisualArchetype } from "./sceneSchema";
 
 type DemoInput = VisualDirectorInput & { archetype: VisualArchetype; label: string };
@@ -58,7 +58,7 @@ const demos: DemoInput[] = [
   },
 ];
 
-const plans = demos.map((d) => directNarrativeScene(d));
+const plans = demos.map((d) => directSmartNarrativeScene(d));
 const C = { bg: "#071521", panel: "#102738", gold: "#F0C45E", white: "#F7F5EF", muted: "#9FB1BD", green: "#8ED0A6", coral: "#F18D78" };
 
 const useMotion = () => {
