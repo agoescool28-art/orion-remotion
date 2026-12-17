@@ -17,6 +17,9 @@ export type VisualArchetype =
   | "cinematic_photo"
   | "character_action"
   | "character_split_screen"
+  | "product_exploded_view"
+  | "financial_infographic"
+  | "editorial_storytelling"
   | "animated_diagram"
   | "timeline"
   | "map_journey"
@@ -66,11 +69,11 @@ export const VISUAL_ARCHETYPES_BY_INTENT: Record<
   NarrativeIntent,
   readonly VisualArchetype[]
 > = {
-  historical_event: ["cinematic_photo", "timeline", "animated_diagram", "visual_metaphor"],
+  historical_event: ["editorial_storytelling", "cinematic_photo", "timeline", "animated_diagram", "visual_metaphor"],
   place_and_origin: ["map_journey", "cinematic_photo", "visual_metaphor"],
   person_or_character: ["character_action", "character_split_screen", "cinematic_photo", "visual_metaphor"],
-  process_or_progression: ["object_transformation", "animated_diagram", "timeline", "character_split_screen"],
+  process_or_progression: ["product_exploded_view", "object_transformation", "animated_diagram", "timeline", "character_split_screen"],
   cause_and_effect: ["animated_diagram", "object_transformation", "visual_metaphor", "character_split_screen"],
-  data_or_numbers: ["kinetic_data", "animated_diagram", "timeline"],
-  concept_or_transition: ["visual_metaphor", "object_transformation", "cinematic_photo", "character_split_screen"],
+  data_or_numbers: ["financial_infographic", "kinetic_data", "animated_diagram", "timeline"],
+  concept_or_transition: ["editorial_storytelling", "visual_metaphor", "object_transformation", "cinematic_photo", "character_split_screen"],
 };
