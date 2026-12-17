@@ -76,7 +76,7 @@ const TimelineArtwork: React.FC<{frame:number}> = ({frame}) => {
   const p=interpolate(frame,[0,90],[0,1],clamp);
   return <g>
     <Line x1={120} y1={365} x2={780} y2={365} progress={p} color={GOLD} width={5}/>
-    {[{x:190,y:"1996",t:"DANJEN KOPASSUS"},{x:710,y:"1998",t:"PANGKOSTRAD"}].map((v,i)=><g key={v.y} opacity={p}>
+    {[{x:190,y:"1996",t:"DANJEN KOPASSUS"},{x:710,y:"1998",t:"PANGKOSTRAD"}].map((v)=><g key={v.y} opacity={p}>
       <circle cx={v.x} cy="365" r="20" fill={GOLD}/><circle cx={v.x} cy="365" r="35" fill="none" stroke={GOLD} strokeWidth="2" opacity=".5"/>
       <Label x={v.x} y={285} size={42} color={PAPER}>{v.y}</Label>
       <Label x={v.x} y={445} size={17} color={GOLD}>{v.t}</Label>
