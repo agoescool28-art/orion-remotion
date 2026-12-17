@@ -624,6 +624,170 @@ MODE: SMART STUDIO MOTION GRAPHIC (VERTICAL 9:16 REELS/TIKTOK/SHORTS STANDARD)
   10. "legacy-outro" -> Adegan penutup video.
 `;
   }
+  function cleanExcelNarration(text = "") {
+  return String(text || "")
+    .replace(/\uFDFA/g, "SAW")
+    .replace(/\uFDFB/g, "Jalla Jalaluhu")
+    .replace(/\bif\s+strip\s+error\b/gi, "IFERROR")
+    .replace(/\bn-strip\s*a\b/gi, "IFERROR")
+    .replace(/\bexel\b/gi, "Excel")
+    .replace(/\bkeritariat\b/gi, "kriteria")
+    .replace(/\blinknean\b/gi, "VLOOKUP")
+    .replace(/\s+([,.;:!?])/g, "$1")
+    .trim();
+}
+
+function buildTutorialPresetByTopic(narration = "") {
+  const t = narration.toLowerCase();
+
+  if (
+    t.includes("iferror") ||
+    t.includes("vlookup") ||
+    t.includes("#n/a") ||
+    t.includes("error")
+  ) {
+    return {
+      sheetName: "Master_Barang",
+      activeCell: "D2",
+      formulaBar: '=IFERROR(VLOOKUP(C2,$A$2:$B$5,2,FALSE),"Tidak Ditemukan")',
+      formulaCard: '=IFERROR(VLOOKUP(C2,$A$2:$B$5,2,FALSE),"Tidak Ditemukan")',
+      proTipBanner:
+        "Bungkus VLOOKUP dengan IFERROR agar sel yang tidak cocok tidak memunculkan #N/A.",
+      headers: ["Kode", "Nama Barang", "Cari Kode", "Hasil"],
+      rows: [
+        ["BRG-01", "Keyboard", "BRG-01", "Keyboard"],
+        ["BRG-02", "Mouse", "BRG-09", "Tidak Ditemukan"],
+        ["BRG-03", "Monitor", "BRG-03", "Monitor"],
+        ["BRG-04", "Headset", "BRG-99", "Tidak Ditemukan"],
+      ],
+    };
+  }
+
+  if (
+    t.includes("if(") ||
+    t.includes("logika") ||
+    t.includes("lulus") ||
+    t.includes("countif") ||
+    t.includes("sumif")
+  ) {
+    return {
+      sheetName: "Nilai_Ujian",
+      activeCell: "C2",
+      formulaBar: '=IF(B2>=75,"Lulus","Remedial")',
+      formulaCard: '=IF(B2>=75,"Lulus","Remedial")',
+      proTipBanner:
+        'Gunakan tanda kutip ganda ("...") untuk hasil teks pada fungsi IF, SUMIF, dan COUNTIF.',
+      headers: ["Nama Siswa", "Nilai", "Status"],
+      rows: [
+        ["Aisyah", "88", "Lulus"],
+        ["Bima", "68", "Remedial"],
+        ["Citra", "92", "Lulus"],
+        ["Deni", "74", "Remedial"],
+      ],
+    };
+  }
+
+  if (
+    t.includes("average") ||
+    t.includes("max") ||
+    t.includes("min") ||
+    t.includes("count")
+  ) {
+    return {
+      sheetName: "Rekap_Statistik",
+      activeCell: "B6",
+      formulaBar: "=AVERAGE(B2:B5)",
+      formulaCard:
+        "AVERAGE (rata-rata) · MAX (tertinggi) · MIN (terendah) · COUNT (jumlah angka)",
+      proTipBanner:
+        "COUNT hanya menghitung sel angka, sedangkan COUNTA menghitung sel teks maupun angka.",
+      headers: ["Periode", "Penjualan", "Catatan"],
+      rows: [
+        ["Minggu 1", "120", "Target tercapai"],
+        ["Minggu 2", "150", "Naik"],
+        ["Minggu 3", "90", "Evaluasi"],
+        ["Minggu 4", "180", "Tertinggi"],
+      ],
+    };
+  }
+
+  return {
+    sheetName: "Penjualan_Harian",
+    activeCell: "B6",
+    formulaBar: "=SUM(B2:B5)",
+    formulaCard: "=SUM(B2:B5)",
+    proTipBanner:
+      "Selalu awali rumus Excel dengan (=) dan cek pemisah argumen (; atau ,) sesuai regional Excel.",
+    headers: ["Item", "Jumlah", "Keterangan"],
+    rows: [
+      ["Produk A", "25", "Terjual"],
+      ["Produk B", "40", "Terjual"],
+      ["Produk C", "15", "Terjual"],
+      ["Produk D", "30", "Terjual"],
+    ],
+  };
+}
+
+function enrichSceneSmartAuto(scene) {
+  const cleanedTitle = cleanExcelNarration(scene.title || "");
+  const cleanedSubtitle = cleanExcelNarration(scene.subtitle || "");
+  const isExcelScene =
+    scene.layoutType === "excel-grid" ||
+    ["excel_hook", "excel_shortcut_pro", "excel_recap"].includes(scene.skillId);
+
+  if (!isExcelScene) {
+    return {
+      ...scene,
+      title: cleanedTitle,
+      subtitle: cleanedSubtitle,
+    };
+  }
+
+  const combinedText = [
+    cleanedTitle,
+    cleanedSubtitle,
+    scene.quoteText,
+    scene.headline,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const preset = buildTutorialPresetByTopic(combinedText);
+  const existing = scene.excelState || {};
+  const hasRealRows =
+    Array.isArray(existing.rows) &&
+    existing.rows.length >= 3 &&
+    !String(existing.rows[0]?.[0] || "")
+      .toLowerCase()
+      .startsWith("data 1");
+
+  return {
+    ...scene,
+    title: cleanedTitle || preset.sheetName,
+    subtitle: cleanedSubtitle,
+    excelState: {
+      mode: existing.mode || "spreadsheet",
+      sheetName: cleanExcelNarration(existing.sheetName || preset.sheetName),
+      activeCell: existing.activeCell || preset.activeCell,
+      formulaBar: cleanExcelNarration(existing.formulaBar || preset.formulaBar),
+      formulaCard: cleanExcelNarration(
+        existing.formulaCard || preset.formulaCard
+      ),
+      isTyping: existing.isTyping ?? true,
+      proTipBanner: cleanExcelNarration(
+        existing.proTipBanner || preset.proTipBanner
+      ),
+      headers:
+        Array.isArray(existing.headers) && existing.headers.length >= 2
+          ? existing.headers.map(cleanExcelNarration)
+          : preset.headers,
+      rows: hasRealRows
+        ? existing.rows.map((r) =>
+            Array.isArray(r) ? r.map(cleanExcelNarration) : r
+          )
+        : preset.rows,
+    },
+  };
+}
 const MOTION_SKILL_PROMPT = `
 SMART AUTO MODE — Untuk setiap scene pada array "scenes", WAJIB isi properti "skillId" dengan salah satu ID yang paling sesuai topik narasi:
 - Excel Shortcut Pro: excel_hook, excel_shortcut_pro, excel_recap
