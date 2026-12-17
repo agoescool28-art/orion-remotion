@@ -19,6 +19,7 @@ import {
   GrafikPertumbuhanScene,
   LiniMasaScene,
 } from "./skills/AngkaUangPack";
+
 export interface WordTiming {
   word: string;
   start: number;
@@ -70,6 +71,10 @@ export interface SceneItem {
   endFrame: number;
   durationInFrames: number;
   layoutType: string;
+  skillId?: string;
+  items?: Array<{ label: string; value: number | string; color?: string; year?: string; note?: string }>;
+  totalLabel?: string;
+  totalValue?: string | number;
   choreography?:
     | "hero-emblem"
     | "timeline-milestone"
@@ -194,6 +199,59 @@ interface PaletteConfig {
   accent: string;
   accentSoft: string;
   sub: string;
+}
+
+function renderSkillVisual(scene: SceneItem) {
+  switch (scene.skillId) {
+    case "pembagian_uang":
+      return (
+        <PembagianUangScene
+          title={scene.title}
+          subtitle={scene.subtitle}
+          items={scene.items}
+          totalLabel={scene.totalLabel}
+        />
+      );
+    case "struk_modal":
+      return (
+        <StrukModalScene
+          title={scene.title}
+          subtitle={scene.subtitle}
+          items={scene.items}
+          totalValue={scene.totalValue}
+        />
+      );
+    case "tumpukan_uang":
+      return (
+        <TumpukanUangScene
+          subtitle={scene.subtitle || scene.title}
+          totalValue={scene.totalValue}
+        />
+      );
+    case "perayaan_angka":
+      return (
+        <PerayaanAngkaScene
+          title={scene.title}
+          totalValue={scene.totalValue}
+        />
+      );
+    case "grafik_pertumbuhan":
+      return (
+        <GrafikPertumbuhanScene
+          title={scene.title}
+          totalValue={scene.totalValue}
+        />
+      );
+    case "lini_masa":
+      return (
+        <LiniMasaScene
+          title={scene.title}
+          items={scene.items}
+        />
+      );
+    default:
+      return null;
+  }
 }
 
 function getThemePalette(theme: string): PaletteConfig {
@@ -1732,7 +1790,7 @@ const MONTH_CONFIG: Record<
 > = {
   January: { num: "01", dateStr: "01/01/2027", startOffset: 4, daysInMonth: 31, prevMonthDays: 31 },
   February: { num: "02", dateStr: "01/02/2027", startOffset: 0, daysInMonth: 28, prevMonthDays: 31 },
-  March: { num: "03", dateStr: "01/03/2027", startOffset: 0, daysInMonth: 31, prevMonthDays: 28 },
+  March: { num: "03", dateStr: "01/03/2027", startOffset: 0, daysInMonth: 28, prevMonthDays: 28 },
   April: { num: "04", dateStr: "01/04/2027", startOffset: 3, daysInMonth: 30, prevMonthDays: 31 },
   May: { num: "05", dateStr: "01/05/2027", startOffset: 5, daysInMonth: 31, prevMonthDays: 30 },
   June: { num: "06", dateStr: "01/06/2027", startOffset: 1, daysInMonth: 30, prevMonthDays: 31 },
@@ -1968,10 +2026,13 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => 
       {scenes.map((scene, idx) => {
         const from = Math.max(0, Math.round(scene.startFrame || 0));
         const duration = Math.max(15, Math.round(scene.durationInFrames || 60));
+        const skillVisual = renderSkillVisual(scene);
 
         return (
           <Sequence key={scene.id || idx} from={from} durationInFrames={duration}>
-            {scene.layoutType === "excel-grid" || theme === "excel-light" ? (
+            {skillVisual ? (
+              skillVisual
+            ) : scene.layoutType === "excel-grid" || theme === "excel-light" ? (
               <ExcelGridStage scene={scene} />
             ) : (
               <SmartStudioStage scene={scene} theme={theme} />
