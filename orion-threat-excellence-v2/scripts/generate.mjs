@@ -636,7 +636,8 @@ SMART AUTO MODE — Untuk setiap scene pada array "scenes", WAJIB isi properti "
 Aturan:
 - Jika topik adalah tutorial/shortcut Excel, gunakan excel_hook untuk pembuka, excel_shortcut_pro untuk tiap langkah (isi shortcutKeys, formula, activeCell, demoMode, headers, rows, caption), dan excel_recap untuk penutup.
 - Jangan mengulang skillId yang sama pada 2 scene berturut-turut (kecuali excel_shortcut_pro untuk langkah berurutan).
-`;  const prompt = `
+`; 
+const prompt = `
 Anda adalah Senior Motion Graphic Director untuk video vertikal Remotion 9:16 (1080x1920, 30 FPS).
 Durasi total audio adalah ${durationSec.toFixed(2)} detik.
 
@@ -647,6 +648,7 @@ ${timelineGuide}
 
 ${categoryPrompt}
 
+${MOTION_SKILL_PROMPT}
 ATURAN TEKNIS WAJIB:
 1. Buat ${sceneCountInstruction} dari detik 0.00 sampai ${durationSec.toFixed(2)}.
 2. Pastikan "startSec" dan "startAnchor" setiap adegan TEPAT sesuai detik ketika kalimat tersebut mulai diucapkan pada TIMELINE di atas!
