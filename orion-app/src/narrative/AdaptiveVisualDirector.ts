@@ -189,7 +189,7 @@ export const directNarrativeScene = (input: VisualDirectorInput): VisualDirector
   const intent = input.intentOverride ?? (top.score > 0 ? top.intent : "concept_or_transition");
   const allowed = VISUAL_ARCHETYPES_BY_INTENT[intent];
   const preferred = ARCHETYPE_PRIORITY[intent].find((candidate) => allowed.includes(candidate)) ?? allowed[0];
-  const contrastSignal = /\\b(?:dibandingkan|sementara itu|berbeda dengan|vs\\.?|versus|pilihan pertama|pilihan kedua|sebelum dan sesudah|lembur|pulang|siang|malam)\\b/i.test(combinedText);
+  const contrastSignal = /\b(?:dibandingkan|sementara itu|berbeda dengan|vs\.?|versus|pilihan pertama|pilihan kedua|sebelum dan sesudah|lembur|pulang|siang|malam)\b/i.test(combinedText);
   const archetype = input.archetypeOverride && allowed.includes(input.archetypeOverride)
     ? input.archetypeOverride
     : contrastSignal && allowed.includes("character_split_screen")
@@ -238,10 +238,15 @@ export const directNarrativeScene = (input: VisualDirectorInput): VisualDirector
 export const directSmartNarrativeScene = (input: VisualDirectorInput): VisualDirectorPlan => {
   const combinedText = `${input.title} ${input.narration}`.trim();
   const smartMode = selectSmartMode(combinedText, input.contentTypeOverride);
+  const contrastSignal = /\b(?:dibandingkan|sementara itu|berbeda dengan|vs\.?|versus|pilihan pertama|pilihan kedua|sebelum dan sesudah|lembur|pulang|siang|malam)\b/i.test(combinedText);
+  const effectiveIntent = input.intentOverride ?? smartMode.intent;
+  const adaptiveArchetype = contrastSignal && VISUAL_ARCHETYPES_BY_INTENT[effectiveIntent].includes("character_split_screen")
+    ? "character_split_screen"
+    : smartMode.archetype;
   const plan = directNarrativeScene({
     ...input,
-    intentOverride: input.intentOverride ?? smartMode.intent,
-    archetypeOverride: input.archetypeOverride ?? smartMode.archetype,
+    intentOverride: effectiveIntent,
+    archetypeOverride: input.archetypeOverride ?? adaptiveArchetype,
   });
 
   return {
