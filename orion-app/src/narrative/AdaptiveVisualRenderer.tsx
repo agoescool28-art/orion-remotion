@@ -189,12 +189,62 @@ const MetaphorScene: React.FC = () => {
   </svg>;
 };
 
+const ProductExplodedScene: React.FC = () => {
+  const { frame } = useMotion();
+  const spread = interpolate(frame, [12, 72, 138], [0, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return <svg viewBox="0 0 900 700" width="100%" height="100%">
+    <ellipse cx="450" cy="590" rx="220" ry="25" fill="#0E3141"/>
+    <g transform={`translate(450 360)`}>
+      <rect x="-135" y="-95" width="270" height="190" rx="25" fill="#7F9BA9" stroke={C.gold} strokeWidth="8"/>
+      <circle r="58" fill={C.bg} stroke={C.white} strokeWidth="8"/>
+      <g transform={`translate(0 ${-170*spread}) rotate(${frame*.5})`}>
+        <rect x="-75" y="-35" width="150" height="70" rx="12" fill={C.gold} stroke={C.white} strokeWidth="6"/>
+      </g>
+      <g transform={`translate(0 ${170*spread})`}>
+        <rect x="-105" y="-28" width="210" height="56" rx="10" fill={C.green} stroke={C.white} strokeWidth="6"/>
+      </g>
+    </g>
+    <path d={`M450 170V${205+90*spread} M450 550V${515-90*spread}`} stroke={C.gold} strokeWidth="8" strokeDasharray="10 12"/>
+  </svg>;
+};
+
+const FinanceScene: React.FC = () => {
+  const { frame } = useMotion();
+  const p = interpolate(frame, [15, 120], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return <svg viewBox="0 0 900 700" width="100%" height="100%">
+    <text x="110" y="145" fill={C.gold} fontSize="30" fontWeight="900">ALOKASI ANGGARAN</text>
+    <rect x="110" y="190" width="680" height="82" rx="15" fill="#203B4B"/>
+    <rect x="110" y="190" width={680*p} height="82" rx="15" fill={C.gold}/>
+    <path d="M450 275V365L245 450M450 365L655 450" stroke={C.white} strokeWidth="8" fill="none"/>
+    <rect x="115" y="450" width="260" height="120" rx="15" fill={C.coral}/>
+    <rect x="525" y="450" width="260" height="120" rx="15" fill={C.green}/>
+    <text x="245" y="520" fill={C.bg} textAnchor="middle" fontSize="28" fontWeight="900">OPERASIONAL</text>
+    <text x="655" y="520" fill={C.bg} textAnchor="middle" fontSize="28" fontWeight="900">TABUNGAN</text>
+    <text x="450" y="640" fill={C.white} textAnchor="middle" fontSize="48" fontWeight="900">{Math.round(p*100)}% TERALOKASI</text>
+  </svg>;
+};
+
+const EditorialScene: React.FC = () => {
+  const { frame } = useMotion();
+  const p = interpolate(frame, [10, 120], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return <svg viewBox="0 0 900 700" width="100%" height="100%">
+    <rect x="125" y="75" width="650" height="555" rx="12" fill="#F7F5EF" stroke={C.gold} strokeWidth="8"/>
+    <rect x="165" y="120" width="570" height="16" fill={C.coral}/>
+    <text x="165" y="205" fill={C.bg} fontSize="28" fontWeight="900">CATATAN REDAKSI</text>
+    {[0,1,2].map(i=><rect key={i} x="165" y={245+i*38} width={500-i*45} height="10" rx="5" fill="#8B9AA0" opacity={p}/>)}
+    <rect x="165" y="390" width={570*p} height="120" fill="#E9DFC9" stroke={C.bg} strokeWidth="4"/>
+    <path d="M195 425H700M195 465H630" stroke={C.gold} strokeWidth="9" strokeLinecap="round"/>
+    <circle cx={190+500*p} cy="555" r="24" fill={C.coral}/>
+    <text x="450" y="600" fill={C.bg} fontSize="23" textAnchor="middle" fontWeight="900">FAKTA • SUMBER • KONTEKS</text>
+  </svg>;
+};
+
 const visualByType: Record<VisualArchetype, React.FC> = {
   object_transformation: ObjectScene,
   kinetic_data: DataScene,
   map_journey: MapScene,
   character_action: CharacterScene,
-  character_split_screen: SplitScreenScene,
+  character_split_screen: SplitScreenScene,\n  product_exploded_view: ProductExplodedScene,\n  financial_infographic: FinanceScene,\n  editorial_storytelling: EditorialScene,
   visual_metaphor: MetaphorScene,
   cinematic_photo: MetaphorScene,
   animated_diagram: DataScene,
@@ -212,7 +262,7 @@ const RendererCard: React.FC<{ item: DemoInput; index: number }> = ({ item, inde
     <AbsoluteFill style={{ opacity: .12, backgroundImage: "linear-gradient(rgba(255,255,255,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.10) 1px,transparent 1px)", backgroundSize: "64px 64px" }}/>
     <div style={{ position: "absolute", top: 92, left: 70, right: 70, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
       <span style={{ color: C.gold, fontSize: 20, fontWeight: 900, letterSpacing: 4 }}>ORION V9.2 / ADAPTIVE RENDERER</span>
-      <span style={{ color: C.muted, fontSize: 19 }}>{String(index+1).padStart(2,"0")} / 06</span>
+      <span style={{ color: C.muted, fontSize: 19 }}>{String(index+1).padStart(2,"0")} / 09</span>
     </div>
     <div style={{ position: "absolute", top: 175, left: 70, right: 70, opacity: enter, transform: `translateY(${(1-enter)*30}px)` }}>
       <div style={{ color: C.muted, fontSize: 20, letterSpacing: 3, fontWeight: 800 }}>{item.label}</div>
