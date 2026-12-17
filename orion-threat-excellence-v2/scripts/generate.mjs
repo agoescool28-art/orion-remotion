@@ -625,16 +625,18 @@ MODE: SMART STUDIO MOTION GRAPHIC (VERTICAL 9:16 REELS/TIKTOK/SHORTS STANDARD)
 `;
   }
 const MOTION_SKILL_PROMPT = `
-Untuk setiap scene pada array "scenes", WAJIB isi properti "skillId" dengan salah satu ID berikut sesuai konteks narasi:
+SMART AUTO MODE — Untuk setiap scene pada array "scenes", WAJIB isi properti "skillId" dengan salah satu ID yang paling sesuai topik narasi:
+- Excel Shortcut Pro: excel_hook, excel_shortcut_pro, excel_recap
 - Angka & Uang: pembagian_uang, struk_modal, tumpukan_uang, perayaan_angka, grafik_pertumbuhan, lini_masa
 - Produk & Aplikasi: kartu_harga, produk_3d, tampilan_aplikasi, demo_layar, produk_terurai, bedah_lapisan
 - Stickman Split: kamar_jam_merah, simulasi_bulan, dua_kamar_bertumpuk, lembur_vs_pulang, timelapse_rumah, dua_ruangan_timer
 - Stickman: sinematik_malam, perumpamaan_gelap, satir_pipa_koin, dua_panel_hitung_hari, sorot_lampu, progres_vs_menunda
 - Konsep & Cerita: gunung_es, berita_utama, obrolan_teks, lukisan_tinta, catatan_riset, rute_peta
 
-Jangan mengulang skillId yang sama pada 2 scene berturut-turut.
-`;
-  const prompt = `
+Aturan:
+- Jika topik adalah tutorial/shortcut Excel, gunakan excel_hook untuk pembuka, excel_shortcut_pro untuk tiap langkah (isi shortcutKeys, formula, activeCell, demoMode, headers, rows, caption), dan excel_recap untuk penutup.
+- Jangan mengulang skillId yang sama pada 2 scene berturut-turut (kecuali excel_shortcut_pro untuk langkah berurutan).
+`;  const prompt = `
 Anda adalah Senior Motion Graphic Director untuk video vertikal Remotion 9:16 (1080x1920, 30 FPS).
 Durasi total audio adalah ${durationSec.toFixed(2)} detik.
 
