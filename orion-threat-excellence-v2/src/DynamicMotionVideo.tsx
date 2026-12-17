@@ -19,7 +19,11 @@ import {
   GrafikPertumbuhanScene,
   LiniMasaScene,
 } from "./skills/AngkaUangPack";
-
+import {
+  ExcelHookScene,
+  ExcelShortcutStage,
+  ExcelRecapScene,
+} from "./skills/ExcelShortcutPro";
 export interface WordTiming {
   word: string;
   start: number;
