@@ -24,6 +24,38 @@ import {
   ExcelShortcutStage,
   ExcelRecapScene,
 } from "./skills/ExcelShortcutPro";
+import {
+  GunungEsScene,
+  BeritaUtamaScene,
+  ObrolanTeksScene,
+  LukisanTintaScene,
+  CatatanRisetScene,
+  RutePetaScene,
+} from "./skills/KonsepCeritaPack";
+import {
+  KartuHargaScene,
+  Produk3DScene,
+  TampilanAplikasiScene,
+  DemoLayarScene,
+  ProdukTeruraiScene,
+  BedahLapisanScene,
+} from "./skills/ProdukAplikasiPack";
+import {
+  KamarJamMerahScene,
+  SimulasiBulanScene,
+  DuaKamarBertumpukScene,
+  LemburVsPulangScene,
+  TimelapseRumahScene,
+  DuaRuanganTimerScene,
+} from "./skills/StickmanSplitPack";
+import {
+  SinematikMalamScene,
+  PerumpamaanGelapScene,
+  SatirPipaKoinScene,
+  DuaPanelHitungHariScene,
+  SorotLampuScene,
+  ProgresVsMenundaScene,
+} from "./skills/StickmanPack";
 export interface WordTiming {
   word: string;
   start: number;
@@ -253,6 +285,82 @@ function renderSkillVisual(scene: SceneItem) {
           items={scene.items}
         />
       );
+      // Excel Shortcut Pro
+    case "excel_hook":
+      return <ExcelHookScene {...(scene as any)} />;
+    case "excel_shortcut_pro":
+      return <ExcelShortcutStage {...(scene as any)} />;
+    case "excel_recap":
+      return <ExcelRecapScene {...(scene as any)} />;
+
+    // Konsep & Cerita
+    case "gunung_es":
+      return <GunungEsScene title={scene.title} items={scene.items} />;
+    case "berita_utama":
+      return (
+        <BeritaUtamaScene
+          sourceLabel={scene.sourceLabel}
+          title={scene.title}
+          quoteText={scene.quoteText}
+          highlightPhrase={scene.highlightPhrase}
+        />
+      );
+    case "obrolan_teks":
+      return <ObrolanTeksScene items={scene.items} />;
+    case "lukisan_tinta":
+      return <LukisanTintaScene title={scene.title} subtitle={scene.subtitle} />;
+    case "catatan_riset":
+      return (
+        <CatatanRisetScene
+          title={scene.title}
+          highlightPhrase={scene.highlightPhrase}
+          subtitle={scene.subtitle}
+        />
+      );
+    case "rute_peta":
+      return <RutePetaScene items={scene.items} />;
+
+    // Produk & Aplikasi
+    case "kartu_harga":
+      return <KartuHargaScene {...(scene as any)} />;
+    case "produk_3d":
+      return <Produk3DScene {...(scene as any)} />;
+    case "tampilan_aplikasi":
+      return <TampilanAplikasiScene {...(scene as any)} />;
+    case "demo_layar":
+      return <DemoLayarScene {...(scene as any)} />;
+    case "produk_terurai":
+      return <ProdukTeruraiScene {...(scene as any)} />;
+    case "bedah_lapisan":
+      return <BedahLapisanScene {...(scene as any)} />;
+
+    // Stickman Split
+    case "kamar_jam_merah":
+      return <KamarJamMerahScene {...(scene as any)} />;
+    case "simulasi_bulan":
+      return <SimulasiBulanScene {...(scene as any)} />;
+    case "dua_kamar_bertumpuk":
+      return <DuaKamarBertumpukScene {...(scene as any)} />;
+    case "lembur_vs_pulang":
+      return <LemburVsPulangScene {...(scene as any)} />;
+    case "timelapse_rumah":
+      return <TimelapseRumahScene {...(scene as any)} />;
+    case "dua_ruangan_timer":
+      return <DuaRuanganTimerScene {...(scene as any)} />;
+
+    // Stickman
+    case "sinematik_malam":
+      return <SinematikMalamScene {...(scene as any)} />;
+    case "perumpamaan_gelap":
+      return <PerumpamaanGelapScene {...(scene as any)} />;
+    case "satir_pipa_koin":
+      return <SatirPipaKoinScene {...(scene as any)} />;
+    case "dua_panel_hitung_hari":
+      return <DuaPanelHitungHariScene {...(scene as any)} />;
+    case "sorot_lampu":
+      return <SorotLampuScene {...(scene as any)} />;
+    case "progres_vs_menunda":
+      return <ProgresVsMenundaScene {...(scene as any)} />;
     default:
       return null;
   }
