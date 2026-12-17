@@ -107,8 +107,27 @@ function ensureStudioSfx() {
   }
 }
 
+function extractReadableText(val = "") {
+  if (val == null) return "";
+  if (typeof val === "string" || typeof val === "number") {
+    return String(val);
+  }
+  if (typeof val === "object") {
+    return (
+      val.formulaCard ||
+      val.formula ||
+      val.formulaBar ||
+      val.text ||
+      val.label ||
+      val.value ||
+      ""
+    );
+  }
+  return "";
+}
+
 function cleanText(str = "") {
-  return String(str)
+  return String(extractReadableText(str))
     .replace(/<[^>]+>/g, " ")
     .replace(/\uFDFA/g, "SAW")
     .replace(/\uFDFB/g, "Jalla Jalaluhu")
@@ -657,8 +676,8 @@ function buildTutorialPresetByTopic(narration = "") {
 }
 
 function enrichSceneSmartAuto(scene) {
-  const cleanedTitle = cleanExcelNarration(scene.title || "");
-  const cleanedSubtitle = cleanExcelNarration(scene.subtitle || "");
+  const cleanedTitle = cleanExcelNarration(scene.title);
+  const cleanedSubtitle = cleanExcelNarration(scene.subtitle);
   const isExcelScene =
     scene.layoutType === "excel-grid" ||
     scene.theme === "excel-light" ||
@@ -677,19 +696,29 @@ function enrichSceneSmartAuto(scene) {
   const combinedText = [
     cleanedTitle,
     cleanedSubtitle,
-    scene.quoteText,
-    scene.headline
+    extractReadableText(scene.quoteText),
+    extractReadableText(scene.headline)
   ]
     .filter(Boolean)
     .join(" ");
   const preset = buildTutorialPresetByTopic(combinedText);
-  const existing = scene.excelState || {};
+  const existing =
+    scene.excelState && typeof scene.excelState === "object"
+      ? scene.excelState
+      : {};
   const hasRealRows =
     Array.isArray(existing.rows) &&
     existing.rows.length >= 3 &&
-    !String(existing.rows[0]?.[0] || "")
+    !String(extractReadableText(existing.rows[0]?.[0]))
       .toLowerCase()
       .startsWith("data 1");
+
+  const resolvedFormulaBar = cleanExcelNarration(
+    existing.formulaBar || existing.formula || preset.formulaBar
+  );
+  const resolvedFormulaCard = cleanExcelNarration(
+    existing.formulaCard || resolvedFormulaBar || preset.formulaCard
+  );
 
   return {
     ...scene,
@@ -699,22 +728,21 @@ function enrichSceneSmartAuto(scene) {
       ...existing,
       mode: existing.mode || "spreadsheet",
       sheetName: cleanExcelNarration(existing.sheetName || preset.sheetName),
-      activeCell: existing.activeCell || preset.activeCell,
-      formulaBar: cleanExcelNarration(existing.formulaBar || preset.formulaBar),
-      formulaCard: cleanExcelNarration(
-        existing.formulaCard || preset.formulaCard
-      ),
+      activeCell:
+        cleanExcelNarration(existing.activeCell || preset.activeCell) || "B2",
+      formulaBar: resolvedFormulaBar,
+      formulaCard: resolvedFormulaCard,
       isTyping: existing.isTyping ?? true,
       proTipBanner: cleanExcelNarration(
         existing.proTipBanner || preset.proTipBanner
       ),
       headers:
         Array.isArray(existing.headers) && existing.headers.length >= 2
-          ? existing.headers.map(cleanExcelNarration)
+          ? existing.headers.map((h) => cleanExcelNarration(h))
           : preset.headers,
       rows: hasRealRows
         ? existing.rows.map((r) =>
-            Array.isArray(r) ? r.map(cleanExcelNarration) : r
+            Array.isArray(r) ? r.map((cell) => cleanExcelNarration(cell)) : r
           )
         : preset.rows
     }
@@ -1033,11 +1061,16 @@ function finalizeScenesOutput(rawPlan, words, durationSec, category) {
   const theme = rawPlan?.theme || resolveDefaultTheme(category);
 
   const normalized = rawScenes.map((s, idx) => {
-    const fallbackStart = +(idx * (durationSec / Math.max(1, rawScenes.length))).toFixed(2);
+    const fallbackStart = +(
+      idx *
+      (durationSec / Math.max(1, rawScenes.length))
+    ).toFixed(2);
     const fallbackEnd =
       idx === rawScenes.length - 1
         ? +durationSec.toFixed(2)
-        : +((idx + 1) * (durationSec / Math.max(1, rawScenes.length))).toFixed(2);
+        : +((idx + 1) * (durationSec / Math.max(1, rawScenes.length))).toFixed(
+            2
+          );
 
     const startSec =
       typeof s.startSec === "number"
@@ -1048,13 +1081,23 @@ function finalizeScenesOutput(rawPlan, words, durationSec, category) {
         ? s.endSec
         : fallbackEnd;
 
-    const startFrame = Math.max(0, Math.min(totalFrames - 15, Math.round(startSec * FPS)));
+    const startFrame = Math.max(
+      0,
+      Math.min(totalFrames - 15, Math.round(startSec * FPS))
+    );
     const nextStartSec =
-      idx < rawScenes.length - 1 && typeof rawScenes[idx + 1]?.startSec === "number"
+      idx < rawScenes.length - 1 &&
+      typeof rawScenes[idx + 1]?.startSec === "number"
         ? rawScenes[idx + 1].startSec
         : endSec;
-    const effectiveEndSec = Math.max(startSec + 0.5, Math.min(durationSec, nextStartSec || endSec));
-    const endFrame = Math.max(startFrame + 15, Math.min(totalFrames, Math.round(effectiveEndSec * FPS)));
+    const effectiveEndSec = Math.max(
+      startSec + 0.5,
+      Math.min(durationSec, nextStartSec || endSec)
+    );
+    const endFrame = Math.max(
+      startFrame + 15,
+      Math.min(totalFrames, Math.round(effectiveEndSec * FPS))
+    );
 
     const sceneWords = (words || []).filter(
       (w) => w.end >= startSec && w.start <= effectiveEndSec
@@ -1062,7 +1105,11 @@ function finalizeScenesOutput(rawPlan, words, durationSec, category) {
 
     const visualMotif = VALID_MOTIFS.includes(s.visualMotif)
       ? s.visualMotif
-      : inferSmartVisualMotif(s.subtitle || s.title || "", category, s.choreography);
+      : inferSmartVisualMotif(
+          s.subtitle || s.title || "",
+          category,
+          s.choreography
+        );
 
     return enrichSceneSmartAuto({
       ...s,
