@@ -165,9 +165,6 @@ export interface DynamicMotionVideoProps {
   scenes?: SceneItem[];
 }
 
-// ============================================================================
-// SANITASI TEKS & TYPOGRAFI PROFESIONAL
-// ============================================================================
 export function sanitizeGlyphs(text = ""): string {
   return String(text)
     .replace(/\uFDFA/g, "SAW")
@@ -181,9 +178,6 @@ export function sanitizeGlyphs(text = ""): string {
     .trim();
 }
 
-// ============================================================================
-// MOTION PHYSICS ENGINE (ANTICIPATION + EASE-IN-OUT + OVERSHOOT + FOLLOW-THROUGH)
-// ============================================================================
 export function useMotionPhysics(frame: number, fps: number, delay = 0) {
   const localFrame = Math.max(0, frame - delay);
 
@@ -303,9 +297,6 @@ function getThemePalette(theme: string): PaletteConfig {
   }
 }
 
-// ============================================================================
-// SAFE ZONE CAPTION & KARAOKE FOOTER (BOTTOM >= 360px, MARGIN X >= 64px)
-// ============================================================================
 const LiveCaptionFooter: React.FC<{
   words?: WordTiming[];
   fallbackSubtitle?: string;
@@ -417,12 +408,8 @@ const LiveCaptionFooter: React.FC<{
   );
 };
 
-// ============================================================================
-// ROUTER SKILL VISUAL (SMART AUTO MODE: 33 SKILL ID)
-// ============================================================================
 function renderSkillVisual(scene: SceneItem) {
   switch (scene.skillId) {
-    // Angka & Uang
     case "pembagian_uang":
       return (
         <PembagianUangScene
@@ -469,16 +456,12 @@ function renderSkillVisual(scene: SceneItem) {
           items={scene.items}
         />
       );
-
-    // Excel Shortcut Pro
     case "excel_hook":
       return <ExcelHookScene {...(scene as any)} />;
     case "excel_shortcut_pro":
       return <ExcelShortcutStage {...(scene as any)} />;
     case "excel_recap":
       return <ExcelRecapScene {...(scene as any)} />;
-
-    // Konsep & Cerita
     case "gunung_es":
       return (
         <GunungEsScene
@@ -514,8 +497,6 @@ function renderSkillVisual(scene: SceneItem) {
       );
     case "rute_peta":
       return <RutePetaScene items={scene.items} />;
-
-    // Produk & Aplikasi
     case "kartu_harga":
       return <KartuHargaScene {...(scene as any)} />;
     case "produk_3d":
@@ -528,8 +509,6 @@ function renderSkillVisual(scene: SceneItem) {
       return <ProdukTeruraiScene {...(scene as any)} />;
     case "bedah_lapisan":
       return <BedahLapisanScene {...(scene as any)} />;
-
-    // Stickman Split
     case "kamar_jam_merah":
       return <KamarJamMerahScene {...(scene as any)} />;
     case "simulasi_bulan":
@@ -542,8 +521,6 @@ function renderSkillVisual(scene: SceneItem) {
       return <TimelapseRumahScene {...(scene as any)} />;
     case "dua_ruangan_timer":
       return <DuaRuanganTimerScene {...(scene as any)} />;
-
-    // Stickman
     case "sinematik_malam":
       return <SinematikMalamScene {...(scene as any)} />;
     case "perumpamaan_gelap":
@@ -556,15 +533,11 @@ function renderSkillVisual(scene: SceneItem) {
       return <SorotLampuScene {...(scene as any)} />;
     case "progres_vs_menunda":
       return <ProgresVsMenundaScene {...(scene as any)} />;
-
     default:
       return null;
   }
 }
 
-// ============================================================================
-// EXCEL TUTORIAL ENGINE (KARTU RUMUS + TIPS PENTING + TAB SHEET + TABEL MULTI-BARIS)
-// ============================================================================
 const ExcelSubtitleOverlay: React.FC<{
   stepBadge?: string;
   subtitle?: string;
@@ -586,7 +559,45 @@ const ExcelSubtitleOverlay: React.FC<{
       .filter(Boolean)
       .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
     if (!escaped.length) return <span>{text}</span>;
-    const regex = new RegExp(`(${escaped.join("\vert{}")})`, "gi"); return text.split(regex).map((part, idx) => { const isMatch = highlightWords.some( (hw) => hw.toLowerCase() === part.toLowerCase() ); return isMatch ? ( <span key={idx} style={{ backgroundColor: "#FACC15", color: "#064E3B", padding: "2px 12px", borderRadius: 10, fontWeight: 900, margin: "0 3px", display: "inline-block", }} > {part} </span> ) : ( <span key={idx}>{part}</span> ); }); };  return ( <div style={{ position: "absolute", left: 56, right: 56, bottom: 120, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, zIndex: 35, transform: `scale(${interpolate(pop, [0, 1], [0.94, 1])})`,
+    const regex = new RegExp(`(${escaped.join("|")})`, "gi");
+    return text.split(regex).map((part, idx) => {
+      const isMatch = highlightWords.some(
+        (hw) => hw.toLowerCase() === part.toLowerCase()
+      );
+      return isMatch ? (
+        <span
+          key={idx}
+          style={{
+            backgroundColor: "#FACC15",
+            color: "#064E3B",
+            padding: "2px 12px",
+            borderRadius: 10,
+            fontWeight: 900,
+            margin: "0 3px",
+            display: "inline-block",
+          }}
+        >
+          {part}
+        </span>
+      ) : (
+        <span key={idx}>{part}</span>
+      );
+    });
+  };
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 56,
+        right: 56,
+        bottom: 120,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 14,
+        zIndex: 35,
+        transform: `scale(${interpolate(pop, [0, 1], [0.94, 1])})`,
         opacity: interpolate(pop, [0, 1], [0, 1]),
       }}
     >
@@ -728,7 +739,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
         color: "#1F2937",
       }}
     >
-      {/* Ribbon */}
       <div
         style={{
           height: 112,
@@ -774,7 +784,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
         </div>
       </div>
 
-      {/* Formula Bar */}
       <div
         style={{
           height: 66,
@@ -833,7 +842,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
         </div>
       </div>
 
-      {/* Column Headers */}
       <div
         style={{
           display: "grid",
@@ -853,7 +861,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
         ))}
       </div>
 
-      {/* Grid Rows */}
       <div style={{ flex: 1 }}>
         {Array.from({ length: totalGridRows }).map((_, rIdx) => {
           const excelRowNum = rIdx + 1;
@@ -922,7 +929,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
         })}
       </div>
 
-      {/* Overlay Kartu Rumus + Tips + Subtitle */}
       <ExcelSubtitleOverlay
         stepBadge={scene.stepBadge}
         subtitle={scene.subtitle}
@@ -931,7 +937,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
         proTipBanner={state.proTipBanner}
       />
 
-      {/* Sheet Tab Bar */}
       <div
         style={{
           position: "absolute",
@@ -967,9 +972,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
   );
 };
 
-// ============================================================================
-// SMART STUDIO FALLBACK STAGE (UNTUK CHOREOGRAPHY UMUM)
-// ============================================================================
 const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({
   scene,
   theme,
@@ -995,7 +997,7 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({
   return (
     <AbsoluteFill
       style={{
-        background: `radial-gradient(circle at 50% 35%, ${palette.bgTop} 0\%,${palette.bgBottom} 85%)`,
+        background: `radial-gradient(circle at 50% 35%, ${palette.bgTop} 0%, ${palette.bgBottom} 85%)`,
         fontFamily: "'Inter', 'Segoe UI', sans-serif",
         color: palette.fg,
         opacity: sceneOpacity,
@@ -1019,7 +1021,26 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({
               display: "inline-block",
               padding: "10px 26px",
               borderRadius: 999,
-              border: `2px solid ${palette.accent}`, backgroundColor: palette.accentSoft, fontSize: 24, fontWeight: 800, letterSpacing: 3, color: palette.accent, marginBottom: 26, }} > {kicker} </div> ) : null}  <div style={{ fontSize: 62, fontWeight: 900, lineHeight: 1.15, color: palette.fg, transform: `translateY(${interpolate(
+              border: `2px solid ${palette.accent}`,
+              backgroundColor: palette.accentSoft,
+              fontSize: 24,
+              fontWeight: 800,
+              letterSpacing: 3,
+              color: palette.accent,
+              marginBottom: 26,
+            }}
+          >
+            {kicker}
+          </div>
+        ) : null}
+
+        <div
+          style={{
+            fontSize: 62,
+            fontWeight: 900,
+            lineHeight: 1.15,
+            color: palette.fg,
+            transform: `translateY(${interpolate(
               mainPhys.easeProgress,
               [0, 1],
               [22, 0]
@@ -1066,20 +1087,114 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({
                     fontWeight: 800,
                     textAlign: "left",
                     opacity: p.easeProgress,
-                  transform: `translateY(${interpolate(
-                    p.easeProgress,
-                    [0, 1],
-                    [18, 0]
-                  )}px)`,
-                }}
-              >
-                {txt}
-              </div>
-            );
-          })}
+                    transform: `translateY(${interpolate(
+                      p.easeProgress,
+                      [0, 1],
+                      [18, 0]
+                    )}px)`,
+                  }}
+                >
+                  {txt}
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+
+      <LiveCaptionFooter
+        words={scene.words}
+        fallbackSubtitle={scene.subtitle}
+        palette={palette}
+        sceneStartFrame={scene.startFrame}
+      />
+    </AbsoluteFill>
+  );
+};
+
+export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => {
+  const frame = useCurrentFrame();
+  const scenes = Array.isArray(props.scenes) ? props.scenes : [];
+  const theme = props.theme || "editorial-emerald";
+  const audioFile = (props.audioFile || "").trim();
+  const totalFrames = Math.max(1, Number(props.durationInFrames) || 1);
+  const globalProgress = Math.min(100, Math.max(0, (frame / totalFrames) * 100));
+
+  const activePalette = getThemePalette(theme);
+  const ambientVolume = interpolate(
+    frame,
+    [0, 30, Math.max(31, totalFrames - 45), totalFrames],
+    [0, 0.11, 0.11, 0],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: activePalette.bgBottom }}>
+      {audioFile ? <Audio src={staticFile(audioFile)} volume={1} /> : null}
+
+      {theme !== "excel-light" ? (
+        <Loop durationInFrames={360}>
+          <Audio src={staticFile("sfx/ambient_bed.wav")} volume={ambientVolume} />
+        </Loop>
+      ) : null}
+
+      {scenes.map((scene, idx) => {
+        const from = Math.max(0, Math.round(scene.startFrame || 0));
+        const duration = Math.max(15, Math.round(scene.durationInFrames || 60));
+        const skillVisual = renderSkillVisual(scene);
+        const isExcel =
+          scene.layoutType === "excel-grid" ||
+          theme === "excel-light" ||
+          ["excel_hook", "excel_shortcut_pro", "excel_recap"].includes(
+            scene.skillId || ""
+          );
+
+        return (
+          <Sequence key={scene.id || idx} from={from} durationInFrames={duration}>
+            {isExcel && scene.excelState ? (
+              <ExcelGridStage scene={scene} />
+            ) : skillVisual ? (
+              <>
+                {skillVisual}
+                {theme !== "excel-light" ? (
+                  <LiveCaptionFooter
+                    words={scene.words}
+                    fallbackSubtitle={scene.subtitle}
+                    palette={activePalette}
+                    sceneStartFrame={scene.startFrame}
+                  />
+                ) : null}
+              </>
+            ) : (
+              <SmartStudioStage scene={scene} theme={theme} />
+            )}
+          </Sequence>
+        );
+      })}
+
+      {theme !== "excel-light" ? (
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 8,
+            backgroundColor: "rgba(255,255,255,0.12)",
+            zIndex: 50,
+          }}
+        >
+          <div
+            style={{
+              height: "100%",
+              width: `${globalProgress}%`,
+              backgroundColor: activePalette.accent,
+            }}
+          />
         </div>
       ) : null}
-    </div>
+    </AbsoluteFill>
+  );
 };
 
 export default DynamicMotionVideo;
