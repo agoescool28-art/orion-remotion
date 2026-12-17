@@ -16,6 +16,7 @@ export type NarrativeIntent =
 export type VisualArchetype =
   | "cinematic_photo"
   | "character_action"
+  | "character_split_screen"
   | "animated_diagram"
   | "timeline"
   | "map_journey"
@@ -67,9 +68,9 @@ export const VISUAL_ARCHETYPES_BY_INTENT: Record<
 > = {
   historical_event: ["cinematic_photo", "timeline", "animated_diagram", "visual_metaphor"],
   place_and_origin: ["map_journey", "cinematic_photo", "visual_metaphor"],
-  person_or_character: ["character_action", "cinematic_photo", "visual_metaphor"],
-  process_or_progression: ["object_transformation", "animated_diagram", "timeline"],
-  cause_and_effect: ["animated_diagram", "object_transformation", "visual_metaphor"],
+  person_or_character: ["character_action", "character_split_screen", "cinematic_photo", "visual_metaphor"],
+  process_or_progression: ["object_transformation", "animated_diagram", "timeline", "character_split_screen"],
+  cause_and_effect: ["animated_diagram", "object_transformation", "visual_metaphor", "character_split_screen"],
   data_or_numbers: ["kinetic_data", "animated_diagram", "timeline"],
-  concept_or_transition: ["visual_metaphor", "object_transformation", "cinematic_photo"],
+  concept_or_transition: ["visual_metaphor", "object_transformation", "cinematic_photo", "character_split_screen"],
 };
