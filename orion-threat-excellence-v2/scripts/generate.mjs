@@ -49,7 +49,6 @@ function ensureStudioSfx() {
   const popPath = path.join(sfxDir, "pop.wav");
   const ambientPath = path.join(sfxDir, "ambient_bed.wav");
 
-  // 1. Efek Whoosh halus & hangat (0.34 detik)
   try {
     execFileSync(
       "ffmpeg",
@@ -68,7 +67,6 @@ function ensureStudioSfx() {
     console.warn("[SFX WARN] Gagal membuat whoosh.wav:", e.message);
   }
 
-  // 2. Efek Pop / Chime lembut untuk kemunculan kartu (0.14 detik)
   try {
     execFileSync(
       "ffmpeg",
@@ -87,7 +85,6 @@ function ensureStudioSfx() {
     console.warn("[SFX WARN] Gagal membuat pop.wav:", e.message);
   }
 
-  // 3. Ambient Background Bed lembut (12 detik loopable, frekuensi hangat 110Hz + 165Hz + 220Hz)
   try {
     execFileSync(
       "ffmpeg",
@@ -109,14 +106,18 @@ function ensureStudioSfx() {
 
 function extractReadableText(val = "") {
   if (val == null) return "";
-  if (typeof val === "string" || typeof val === "number") {
+  if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
     return String(val);
+  }
+  if (Array.isArray(val)) {
+    return val.map((item) => extractReadableText(item)).filter(Boolean).join(" ");
   }
   if (typeof val === "object") {
     return (
       val.formulaCard ||
       val.formula ||
       val.formulaBar ||
+      val.expression ||
       val.text ||
       val.label ||
       val.value ||
@@ -145,7 +146,6 @@ function cleanExcelNarration(text = "") {
   return cleanText(text);
 }
 
-// Merapikan kapitalisasi judul karya/poin (misal: "Risalah salat Tarawih" -> "Risalah Salat Tarawih")
 function toSmartTitleCase(str = "") {
   const cleaned = cleanText(str);
   if (!cleaned) return "";
@@ -586,21 +586,43 @@ function buildTutorialPresetByTopic(narration = "") {
   const t = narration.toLowerCase();
 
   if (
+    t.includes("titik koma") ||
+    t.includes("pemisah") ||
+    t.includes("regional") ||
+    (t.includes("koma") && !t.includes("vlookup"))
+  ) {
+    return {
+      sheetName: "Format_Regional",
+      activeCell: "B2",
+      formulaBar: '=IF(B2>=75;"Lulus";"Remedial")',
+      formulaCard:
+        'Pemisah (;): =IF(B2>=75;"Lulus";"Remedial")  |  Pemisah (,): =IF(B2>=75,"Lulus","Remedial")',
+      proTipBanner:
+        "Sesuaikan pemisah argumen (; atau ,) dengan pengaturan Regional / Locale pada komputer Anda.",
+      headers: ["Regional", "Contoh Rumus", "Hasil"],
+      rows: [
+        ["Indonesia (;)", '=IF(B2>=75;"Lulus";"Remedial")', "Lulus"],
+        ["English (,)", '=IF(B2>=75,"Lulus","Remedial")', "Lulus"],
+        ["Angka Desimal", "1.250,50 vs 1,250.50", "Konsisten"],
+        ["Panduan", "Simpan & praktikkan", "Siap"]
+      ]
+    };
+  }
+
+  if (
     t.includes("iferror") ||
-    t.includes("vlookup") ||
     t.includes("#n/a") ||
     t.includes("error")
   ) {
     return {
-      sheetName: "Master_Barang",
+      sheetName: "Anti_Error",
       activeCell: "D2",
-      formulaBar:
-        '=IFERROR(VLOOKUP(C2,$A$2:$B$5,2,FALSE),"Tidak Ditemukan")',
+      formulaBar: '=IFERROR(C2;"Tidak Ditemukan")',
       formulaCard:
         '=IFERROR(VLOOKUP(C2,$A$2:$B$5,2,FALSE),"Tidak Ditemukan")',
       proTipBanner:
-        "Bungkus VLOOKUP dengan IFERROR agar sel yang tidak cocok tidak memunculkan #N/A.",
-      headers: ["Kode", "Nama Barang", "Cari Kode", "Hasil"],
+        "Bungkus VLOOKUP dengan IFERROR agar nilai yang tidak ditemukan tidak memunculkan #N/A.",
+      headers: ["Kode", "Barang", "Cari Kode", "Hasil"],
       rows: [
         ["BRG-01", "Keyboard", "BRG-01", "Keyboard"],
         ["BRG-02", "Mouse", "BRG-09", "Tidak Ditemukan"],
@@ -610,20 +632,33 @@ function buildTutorialPresetByTopic(narration = "") {
     };
   }
 
-  if (
-    t.includes("if(") ||
-    t.includes("logika") ||
-    t.includes("lulus") ||
-    t.includes("countif") ||
-    t.includes("sumif")
-  ) {
+  if (t.includes("vlookup")) {
     return {
-      sheetName: "Nilai_Ujian",
-      activeCell: "C2",
-      formulaBar: '=IF(B2>=75,"Lulus","Remedial")',
-      formulaCard: '=IF(B2>=75,"Lulus","Remedial")',
+      sheetName: "VLookup_Master",
+      activeCell: "D2",
+      formulaBar: "=VLOOKUP(C2,$A$2:$B$5,2,FALSE)",
+      formulaCard: "=VLOOKUP(C2,$A$2:$B$5,2,FALSE)",
       proTipBanner:
-        'Gunakan tanda kutip ganda ("...") untuk hasil teks pada fungsi IF, SUMIF, dan COUNTIF.',
+        "Kolom kunci pencarian (C2) harus berada di kolom paling kiri pada tabel referensi ($A$2:$B$5).",
+      headers: ["Kode", "Barang", "Cari Kode", "Hasil"],
+      rows: [
+        ["BRG-01", "Keyboard", "BRG-01", "Keyboard"],
+        ["BRG-02", "Mouse", "BRG-03", "Monitor"],
+        ["BRG-03", "Monitor", "BRG-04", "Headset"],
+        ["BRG-04", "Headset", "BRG-02", "Mouse"]
+      ]
+    };
+  }
+
+  if (t.includes("sumif") || t.includes("countif") || t.includes("kriteria")) {
+    return {
+      sheetName: "Kriteria_Data",
+      activeCell: "C2",
+      formulaBar: '=SUMIF(B2:B5,">=75")',
+      formulaCard:
+        '=SUMIF(B2:B5,">=75")  ·  =COUNTIF(B2:B5,">=75")',
+      proTipBanner:
+        'Gunakan tanda kutip ganda ("...") saat menuliskan kriteria operator seperti ">=75" atau teks.',
       headers: ["Nama Siswa", "Nilai", "Status"],
       rows: [
         ["Aisyah", "88", "Lulus"],
@@ -634,20 +669,33 @@ function buildTutorialPresetByTopic(narration = "") {
     };
   }
 
-  if (
-    t.includes("average") ||
-    t.includes("max") ||
-    t.includes("min") ||
-    t.includes("count")
-  ) {
+  if (t.includes("if(") || t.includes("logika") || t.includes("lulus")) {
     return {
-      sheetName: "Rekap_Statistik",
-      activeCell: "B6",
-      formulaBar: "=AVERAGE(B2:B5)",
-      formulaCard:
-        "AVERAGE (rata-rata) · MAX (tertinggi) · MIN (terendah) · COUNT (jumlah angka)",
+      sheetName: "Logika_IF",
+      activeCell: "C2",
+      formulaBar: '=IF(B2>=75;"Lulus";"Remedial")',
+      formulaCard: '=IF(B2>=75;"Lulus";"Remedial")',
       proTipBanner:
-        "COUNT hanya menghitung sel angka, sedangkan COUNTA menghitung sel teks maupun angka.",
+        'Struktur IF: =IF(uji_logika; nilai_jika_benar; nilai_jika_salah). Teks wajib diapit tanda kutip.',
+      headers: ["Nama Siswa", "Nilai", "Status"],
+      rows: [
+        ["Aisyah", "88", "Lulus"],
+        ["Bima", "68", "Remedial"],
+        ["Citra", "92", "Lulus"],
+        ["Deni", "74", "Remedial"]
+      ]
+    };
+  }
+
+  if (t.includes("max") || t.includes("min") || t.includes("count")) {
+    return {
+      sheetName: "Analisis_Data",
+      activeCell: "B6",
+      formulaBar: "=MAX(B2:B5)",
+      formulaCard:
+        "=MAX(B2:B5)  ·  =MIN(B2:B5)  ·  =COUNT(B2:B5)",
+      proTipBanner:
+        "MAX mencari nilai tertinggi, MIN mencari nilai terendah, dan COUNT menghitung jumlah sel angka.",
       headers: ["Periode", "Penjualan", "Catatan"],
       rows: [
         ["Minggu 1", "120", "Target tercapai"],
@@ -658,13 +706,53 @@ function buildTutorialPresetByTopic(narration = "") {
     };
   }
 
+  if (t.includes("average") || t.includes("rata-rata")) {
+    return {
+      sheetName: "Statistik",
+      activeCell: "B6",
+      formulaBar: "=AVERAGE(B2:B5)",
+      formulaCard: "=AVERAGE(B2:B5)",
+      proTipBanner:
+        "AVERAGE menjumlahkan nilai lalu membaginya dengan banyaknya sel angka yang terisi.",
+      headers: ["Periode", "Penjualan", "Catatan"],
+      rows: [
+        ["Minggu 1", "120", "Target tercapai"],
+        ["Minggu 2", "150", "Naik"],
+        ["Minggu 3", "90", "Evaluasi"],
+        ["Minggu 4", "180", "Tertinggi"]
+      ]
+    };
+  }
+
+  if (
+    t.includes("sama dengan") ||
+    t.includes("aturan dasar") ||
+    t.includes("teks biasa")
+  ) {
+    return {
+      sheetName: "Aturan_Dasar",
+      activeCell: "B2",
+      formulaBar: "=25+40",
+      formulaCard: "=25+40  (Tanpa tanda = akan dianggap teks biasa)",
+      proTipBanner:
+        "Setiap rumus Excel wajib diawali tanda sama dengan (=) agar dihitung sebagai formula.",
+      headers: ["Item", "Jumlah", "Keterangan"],
+      rows: [
+        ["Produk A", "25", "Terjual"],
+        ["Produk B", "40", "Terjual"],
+        ["Produk C", "15", "Terjual"],
+        ["Produk D", "30", "Terjual"]
+      ]
+    };
+  }
+
   return {
     sheetName: "Penjualan_Harian",
     activeCell: "B6",
     formulaBar: "=SUM(B2:B5)",
     formulaCard: "=SUM(B2:B5)",
     proTipBanner:
-      "Selalu awali rumus Excel dengan (=) dan cek pemisah argumen (; atau ,) sesuai regional Excel.",
+      "SUM menjumlahkan seluruh angka dalam rentang sel dengan cepat dan akurat.",
     headers: ["Item", "Jumlah", "Keterangan"],
     rows: [
       ["Produk A", "25", "Terjual"],
@@ -749,12 +837,40 @@ function enrichSceneSmartAuto(scene) {
   };
 }
 
+function splitTranscriptIntoWindows(transcriptText, words, durationSec) {
+  const isExcelCat = detectTopicCategory(transcriptText).startsWith("excel-");
+  const maxChunkSec = isExcelCat ? 12 : 16;
+  const targetScenes = Math.max(
+    4,
+    Math.min(16, Math.ceil(durationSec / maxChunkSec))
+  );
+  const chunkSec = durationSec / targetScenes;
+  const windows = [];
+
+  for (let i = 0; i < targetScenes; i++) {
+    const startSec = +(i * chunkSec).toFixed(2);
+    const endSec =
+      i === targetScenes - 1
+        ? +durationSec.toFixed(2)
+        : +((i + 1) * chunkSec).toFixed(2);
+    const segWords = (words || []).filter(
+      (w) => w.start >= startSec && w.start < endSec
+    );
+    const segText =
+      segWords
+        .map((w) => w.word)
+        .join(" ")
+        .trim() || transcriptText.slice(0, 120);
+    windows.push({ startSec, endSec, segWords, segText });
+  }
+
+  return windows;
+}
+
 function buildLocalFallbackScenes(transcriptText, words, durationSec, category) {
   console.warn(
     "[FALLBACK LOKAL] Menyusun adegan otomatis dari timestamp Whisper..."
   );
-  const targetScenes = durationSec > 140 ? 12 : durationSec > 70 ? 9 : 6;
-  const chunkSec = durationSec / targetScenes;
   const fallbackChoreos = [
     "hero-emblem",
     "timeline-milestone",
@@ -769,22 +885,12 @@ function buildLocalFallbackScenes(transcriptText, words, durationSec, category) 
 
   const isExcelCat =
     category === "excel-calendar" || category === "excel-spreadsheet";
-
+  const windows = splitTranscriptIntoWindows(transcriptText, words, durationSec);
+  const targetScenes = windows.length;
   const scenes = [];
+
   for (let i = 0; i < targetScenes; i++) {
-    const startSec = +(i * chunkSec).toFixed(2);
-    const endSec =
-      i === targetScenes - 1
-        ? +durationSec.toFixed(2)
-        : +((i + 1) * chunkSec).toFixed(2);
-    const segWords = words.filter(
-      (w) => w.start >= startSec && w.start < endSec
-    );
-    const segText =
-      segWords
-        .map((w) => w.word)
-        .join(" ")
-        .trim() || transcriptText.slice(0, 120);
+    const { startSec, endSec, segWords, segText } = windows[i];
 
     const sentences = segText
       .split(/[.!?]+/)
@@ -889,7 +995,7 @@ SMART AUTO MODE — Untuk setiap scene pada array "scenes", WAJIB isi properti "
 - Konsep & Cerita: gunung_es, berita_utama, obrolan_teks, lukisan_tinta, catatan_riset, rute_peta
 
 Aturan:
-- Jika topik adalah tutorial/shortcut Excel, gunakan excel_hook untuk pembuka, excel_shortcut_pro untuk tiap langkah (isi excelState dengan sheetName, activeCell, formulaBar, formulaCard, proTipBanner, headers, dan minimal 4 baris rows realistis), dan excel_recap untuk penutup.
+- Jika topik adalah tutorial/shortcut Excel, pecah adegan setiap kali topik/rumus/tips berganti (sekitar 8-12 detik per adegan) dan isi excelState dengan sheetName, activeCell, formulaBar, formulaCard, proTipBanner, headers, dan rows sebagai string sederhana.
 - Jangan mengulang skillId yang sama pada 2 scene berturut-turut (kecuali excel_shortcut_pro untuk langkah berurutan).
 `;
 
@@ -909,7 +1015,7 @@ async function generateScenesWithGemini(
 
   const sceneCountInstruction =
     category === "excel-calendar" || category === "excel-spreadsheet"
-      ? "8 sampai 12 adegan bertahap mengikuti setiap langkah pengetikan rumus"
+      ? "9 sampai 13 adegan pendek (8-12 detik per adegan) mengikuti setiap rumus, sub-topik, dan tips"
       : durationSec > 140
       ? "12 sampai 15 adegan berkesinambungan (satu ide per beat, pecah jika ada 2 topik berbeda dalam satu paragraf)"
       : durationSec > 70
@@ -927,7 +1033,8 @@ MODE: TUTORIAL KALENDER EXCEL
     categoryPrompt = `
 MODE: TUTORIAL EXCEL DINAMIS
 - theme: "excel-light", layoutType: "excel-grid", excelState.mode: "spreadsheet"
-- activeCell WAJIB baris 2 ke bawah (misal B2, C2, B6), DILARANG baris 1.
+- activeCell WAJIB baris 2 ke bawah (misal B2, C2, D2, B6), DILARANG baris 1.
+- formulaCard WAJIB berupa string teks rumus, bukan objek.
 `;
   } else {
     const defaultTheme = resolveDefaultTheme(category);
@@ -988,7 +1095,7 @@ ATURAN TEKNIS WAJIB:
     {
       "id": 1,
       "startSec": 0.0,
-      "endSec": 21.5,
+      "endSec": 12.0,
       "startAnchor": "Di balik hiruk",
       "layoutType": "kinetic-scene",
       "choreography": "hero-emblem",
