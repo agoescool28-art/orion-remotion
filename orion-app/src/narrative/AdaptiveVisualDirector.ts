@@ -87,13 +87,13 @@ const INTENT_RULES: Array<{
 ];
 
 const ARCHETYPE_PRIORITY: Record<NarrativeIntent, readonly VisualArchetype[]> = {
-  historical_event: ["timeline", "cinematic_photo", "animated_diagram", "visual_metaphor"],
+  historical_event: ["editorial_storytelling", "timeline", "cinematic_photo", "animated_diagram", "visual_metaphor"],
   place_and_origin: ["map_journey", "cinematic_photo", "visual_metaphor"],
   person_or_character: ["character_action", "character_split_screen", "cinematic_photo", "visual_metaphor"],
-  process_or_progression: ["object_transformation", "animated_diagram", "timeline", "character_split_screen"],
+  process_or_progression: ["product_exploded_view", "object_transformation", "animated_diagram", "timeline", "character_split_screen"],
   cause_and_effect: ["animated_diagram", "object_transformation", "visual_metaphor", "character_split_screen"],
-  data_or_numbers: ["kinetic_data", "animated_diagram", "timeline"],
-  concept_or_transition: ["visual_metaphor", "object_transformation", "cinematic_photo", "character_split_screen"],
+  data_or_numbers: ["financial_infographic", "kinetic_data", "animated_diagram", "timeline"],
+  concept_or_transition: ["editorial_storytelling", "visual_metaphor", "object_transformation", "cinematic_photo", "character_split_screen"],
 };
 
 const CAMERA_BY_ARCHETYPE: Record<VisualArchetype, CameraBehavior> = {
