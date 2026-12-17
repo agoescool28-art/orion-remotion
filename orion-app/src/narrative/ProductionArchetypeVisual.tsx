@@ -36,6 +36,31 @@ export const ProductionArchetypeVisual: React.FC<Props> = ({ spec, accent, title
       <path d={`M570 490 l35 35 70 -85`} fill="none" stroke={accent} strokeWidth="18" strokeLinecap="round" strokeLinejoin="round"
         strokeDasharray="220" strokeDashoffset={220 * (1-p)}/>
     </g>,
+    character_split_screen: <g>
+      <rect x="48" y="105" width="414" height="570" rx="28" fill="#17232A" stroke={ink} strokeWidth="10"/>
+      <rect x="498" y="105" width="414" height="570" rx="28" fill="#263B3B" stroke={ink} strokeWidth="10"/>
+      <path d="M480 125V655" stroke={accent} strokeWidth="9" strokeDasharray="16 14" opacity=".9"/>
+      <rect x="78" y="135" width="354" height="62" rx="12" fill="#E9DFC9"/>
+      <rect x="528" y="135" width="354" height="62" rx="12" fill={accent}/>
+      <text x="255" y="176" textAnchor="middle" fontSize="28" fontWeight="900" fill={ink}>KONDISI A</text>
+      <text x="705" y="176" textAnchor="middle" fontSize="28" fontWeight="900" fill={ink}>KONDISI B</text>
+      <path d="M95 570H415 M545 570H865" stroke="#A99D89" strokeWidth="9" strokeLinecap="round"/>
+      <g transform={`translate(255 ${410 + Math.sin(frame*.09)*5})`}>
+        <circle cx="0" cy="-115" r="43" fill="#D9B18B" stroke={ink} strokeWidth="8"/>
+        <path d="M0 -65V85 M0 -25L-65 25 M0 -25L65 5 M0 85L-48 155 M0 85L48 155" stroke="#F1EBDD" strokeWidth="25" strokeLinecap="round" fill="none"/>
+        <path d="M65 5L95 45" stroke="#D9B18B" strokeWidth="22" strokeLinecap="round"/>
+      </g>
+      <g transform={`translate(705 ${410 + Math.sin(frame*.09+1)*5})`}>
+        <circle cx="0" cy="-115" r="43" fill="#D9B18B" stroke={ink} strokeWidth="8"/>
+        <path d="M0 -65V85 M0 -25L-65 ${-55 + Math.sin(frame*.11)*18} M0 -25L65 ${-65 + Math.sin(frame*.11+1)*18} M0 85L-48 155 M0 85L48 155" stroke="#F1EBDD" strokeWidth="25" strokeLinecap="round" fill="none"/>
+        <path d="M-65 -55l-22 -28 M65 -65l22 -28" stroke="#D9B18B" strokeWidth="20" strokeLinecap="round"/>
+      </g>
+      <rect x="105" y="490" width="125" height="70" rx="10" fill="#A99D89" stroke={ink} strokeWidth="7"/>
+      <rect x="625" y="490" width="160" height="18" rx="8" fill={accent} opacity={p}/>
+      <path d={`M565 490H${565 + 260*p}`} stroke={accent} strokeWidth="12" strokeLinecap="round"/>
+      <text x="255" y="630" textAnchor="middle" fontSize="23" fontWeight="800" fill="#F1EBDD">SITUASI PERTAMA</text>
+      <text x="705" y="630" textAnchor="middle" fontSize="23" fontWeight="800" fill="#F1EBDD">SITUASI PEMBANDING</text>
+    </g>,
     animated_diagram: <g>
       {[0,1,2].map((n)=><g key={n}>
         <rect x={110+n*275} y="300" width="180" height="150" rx="18" fill={n===1?accent:"#E9DFC9"} stroke={ink} strokeWidth="8" transform={`translate(0 ${Math.sin(frame*.08+n)*12})`}/>
