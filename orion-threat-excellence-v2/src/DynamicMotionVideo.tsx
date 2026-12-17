@@ -1066,14 +1066,20 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({
                     fontWeight: 800,
                     textAlign: "left",
                     opacity: p.easeProgress,
-                    transform: `translateY(${interpolate( p.easeProgress, [0, 1], [18, 0] )}px)`, }} > {txt} </div> ); })} </div> ) : null} </div>  <LiveCaptionFooter words={scene.words} fallbackSubtitle={scene.subtitle} palette={palette} sceneStartFrame={scene.startFrame} /> </AbsoluteFill> ); };  // ============================================================================ // KOMPONEN UTAMA // ============================================================================ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => { const frame = useCurrentFrame(); const scenes = Array.isArray(props.scenes) ? props.scenes : []; const theme = props.theme \vert{}\vert{} "editorial-emerald"; const audioFile = (props.audioFile \vert{}\vert{} "").trim(); const totalFrames = Math.max(1, Number(props.durationInFrames) \vert{}\vert{} 1); const globalProgress = Math.min(100, Math.max(0, (frame / totalFrames) * 100));  const activePalette = getThemePalette(theme); const ambientVolume = interpolate( frame, [0, 30, Math.max(31, totalFrames - 45), totalFrames], [0, 0.11, 0.11, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" } );  return ( <AbsoluteFill style={{ backgroundColor: activePalette.bgBottom }}> {audioFile ? <Audio src={staticFile(audioFile)} volume={1} /> : null}  {theme !== "excel-light" ? ( <Loop durationInFrames={360}> <Audio src={staticFile("sfx/ambient_bed.wav")} volume={ambientVolume} /> </Loop> ) : null}  {scenes.map((scene, idx) => { const from = Math.max(0, Math.round(scene.startFrame \vert{}\vert{} 0)); const duration = Math.max(15, Math.round(scene.durationInFrames \vert{}\vert{} 60)); const skillVisual = renderSkillVisual(scene); const isExcel = scene.layoutType === "excel-grid" \vert{}\vert{} theme === "excel-light" \vert{}\vert{} ["excel_hook", "excel_shortcut_pro", "excel_recap"].includes( scene.skillId \vert{}\vert{} "" );  return ( <Sequence key={scene.id \vert{}\vert{} idx} from={from} durationInFrames={duration}> {isExcel && scene.excelState ? ( <ExcelGridStage scene={scene} /> ) : skillVisual ? ( <> {skillVisual} {theme !== "excel-light" ? ( <LiveCaptionFooter words={scene.words} fallbackSubtitle={scene.subtitle} palette={activePalette} sceneStartFrame={scene.startFrame} /> ) : null} </> ) : ( <SmartStudioStage scene={scene} theme={theme} /> )} </Sequence> ); })}  {theme !== "excel-light" ? ( <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 8, backgroundColor: "rgba(255,255,255,0.12)", zIndex: 50, }} > <div style={{ height: "100\%", width: `${globalProgress}%`,
-              backgroundColor: activePalette.accent,
-            }}
-          />
+                  transform: `translateY(${interpolate(
+                    p.easeProgress,
+                    [0, 1],
+                    [18, 0]
+                  )}px)`,
+                }}
+              >
+                {txt}
+              </div>
+            );
+          })}
         </div>
       ) : null}
-    </AbsoluteFill>
-  );
+    </div>
 };
 
 export default DynamicMotionVideo;
