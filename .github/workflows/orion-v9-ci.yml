@@ -42,3 +42,12 @@ jobs:
         run: npm run lint
       - name: Verify Remotion compositions
         run: npx remotion compositions src/index.ts
+      - name: Render ORION V9 full narrative MP4
+        run: npx remotion render src/index.ts ORION-FULL-NARRATIVE out/orion-v9-full.mp4 --codec=h264 --audio-codec=aac --concurrency=2
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: orion-v9-full-mp4
+          path: orion-app/out/orion-v9-full.mp4
+          if-no-files-found: error
+          retention-days: 7
