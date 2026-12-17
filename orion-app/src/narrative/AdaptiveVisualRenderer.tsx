@@ -49,6 +49,17 @@ const demos: DemoInput[] = [
     ],
   },
   {
+    label: "STICKMAN SPLIT SCREEN",
+    title: "Lembur atau pulang tepat waktu",
+    narration: "Di satu sisi, pekerjaan terus menumpuk. Di sisi lain, pekerjaan diselesaikan dengan alur yang lebih teratur.",
+    durationFrames: 150, focalSubject: "Dua karakter dalam dua situasi kerja yang berbeda",
+    intentOverride: "cause_and_effect", archetypeOverride: "character_split_screen", archetype: "character_split_screen",
+    cues: [
+      { id: "overtime", text: "pekerjaan terus menumpuk", startFrame: 16, endFrame: 72 },
+      { id: "organized", text: "alur yang lebih teratur", startFrame: 78, endFrame: 142 },
+    ],
+  },
+  {
     label: "VISUAL METAPHOR",
     title: "Kerja sama menggerakkan sistem",
     narration: "Seperti roda yang saling terhubung, kerja sama membuat seluruh sistem bergerak.",
@@ -139,6 +150,31 @@ const CharacterScene: React.FC = () => {
   </svg>;
 };
 
+const SplitScreenScene: React.FC = () => {
+  const { frame } = useMotion();
+  const left = interpolate(frame,[0,45,90,140],[0,1,1,0],{extrapolateRight:"clamp"});
+  const right = interpolate(frame,[0,45,90,140],[0,0,1,1],{extrapolateRight:"clamp"});
+  return <svg viewBox="0 0 900 700" width="100%" height="100%">
+    <rect x="35" y="55" width="400" height="585" rx="22" fill="#142C3B" stroke={C.coral} strokeWidth="6"/>
+    <rect x="465" y="55" width="400" height="585" rx="22" fill="#173D3B" stroke={C.green} strokeWidth="6"/>
+    <text x="235" y="115" textAnchor="middle" fill={C.white} fontSize="28" fontWeight="900">LEMBUR</text>
+    <text x="665" y="115" textAnchor="middle" fill={C.white} fontSize="28" fontWeight="900">TERATUR</text>
+    <path d="M65 535H405M495 535H835" stroke="#78909C" strokeWidth="7"/>
+    <g transform={`translate(230 ${360+Math.sin(frame*.1)*5})`}>
+      <circle cy="-85" r="38" fill="#D9B18B"/>
+      <path d="M0 -45V75M0 -10L-55 30M0 -10L55 15M0 75L-40 135M0 75L40 135" stroke={C.white} strokeWidth="20" strokeLinecap="round" fill="none"/>
+      <rect x="-85" y="120" width={90+left*95} height="25" rx="8" fill={C.coral}/>
+    </g>
+    <g transform={`translate(665 ${360+Math.sin(frame*.1+1)*5})`}>
+      <circle cy="-85" r="38" fill="#D9B18B"/>
+      <path d="M0 -45V75M0 -10L-55 -45M0 -10L55 -45M0 75L-40 135M0 75L40 135" stroke={C.white} strokeWidth="20" strokeLinecap="round" fill="none"/>
+      <path d="M-60 -45l-12 -28M60 -45l12 -28" stroke="#D9B18B" strokeWidth="16" strokeLinecap="round"/>
+      <path d="M-75 120H75" stroke={C.green} strokeWidth={10+right*12} strokeLinecap="round"/>
+    </g>
+    <path d="M450 70V625" stroke={C.gold} strokeWidth="5" strokeDasharray="12 12"/>
+  </svg>;
+};
+
 const MetaphorScene: React.FC = () => {
   const { frame } = useMotion();
   const rotation = interpolate(frame,[0,140],[0,190]);
@@ -158,6 +194,7 @@ const visualByType: Record<VisualArchetype, React.FC> = {
   kinetic_data: DataScene,
   map_journey: MapScene,
   character_action: CharacterScene,
+  character_split_screen: SplitScreenScene,
   visual_metaphor: MetaphorScene,
   cinematic_photo: MetaphorScene,
   animated_diagram: DataScene,
@@ -174,8 +211,8 @@ const RendererCard: React.FC<{ item: DemoInput; index: number }> = ({ item, inde
   return <AbsoluteFill style={{ background: C.bg, color: C.white, fontFamily: "Arial, sans-serif", overflow: "hidden" }}>
     <AbsoluteFill style={{ opacity: .12, backgroundImage: "linear-gradient(rgba(255,255,255,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.10) 1px,transparent 1px)", backgroundSize: "64px 64px" }}/>
     <div style={{ position: "absolute", top: 92, left: 70, right: 70, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-      <span style={{ color: C.gold, fontSize: 20, fontWeight: 900, letterSpacing: 4 }}>ORION V9.1 / ADAPTIVE RENDERER</span>
-      <span style={{ color: C.muted, fontSize: 19 }}>{String(index+1).padStart(2,"0")} / 05</span>
+      <span style={{ color: C.gold, fontSize: 20, fontWeight: 900, letterSpacing: 4 }}>ORION V9.2 / ADAPTIVE RENDERER</span>
+      <span style={{ color: C.muted, fontSize: 19 }}>{String(index+1).padStart(2,"0")} / 06</span>
     </div>
     <div style={{ position: "absolute", top: 175, left: 70, right: 70, opacity: enter, transform: `translateY(${(1-enter)*30}px)` }}>
       <div style={{ color: C.muted, fontSize: 20, letterSpacing: 3, fontWeight: 800 }}>{item.label}</div>
