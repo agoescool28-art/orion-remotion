@@ -233,3 +233,97 @@ Return:
 4. implementation files to add/change, with compatibility notes;
 5. validation and render-QC checklist;
 6. clear distinction between implemented, prototyped, and proposed capabilities.
+
+
+## V9.2 directing extensions — five production-ready visual families
+
+These extensions sharpen the existing five-family taxonomy. They are not a replacement for the current renderer, scene schema, or ORION Motion Graphic Interactive V2 contract.
+
+### 1. Stickman split-screen — parallel action and comparison
+
+Use the dedicated `character_split_screen` archetype when the narration compares two simultaneous or contrasting situations.
+
+Directing requirements:
+- Build two clearly legible panels with distinct but related environments.
+- Give each panel its own character, props, action, and local progression; do not merely duplicate one character or place two static portraits side by side.
+- Animate meaningful changes independently in both panels: movement, object state, environmental progression, counters, or consequences.
+- Use a divider, shared axis, connecting line, synchronized timer, or motivated transition only when it clarifies the comparison.
+- Preserve character identity, scale, screen direction, and panel continuity.
+- Make the contrast understandable through action and outcome, not color alone.
+- Use split-screen only when parallel comparison is intrinsic to the narration.
+
+Compatibility contract:
+- Add `character_split_screen` as a new typed archetype; do not rename, remove, or repurpose the existing `character_action` archetype.
+- Keep existing scene data valid. New schema fields must be optional or have safe defaults.
+- Route the new archetype through the Adaptive Visual Director and renderer as an additive case.
+- Preserve the existing renderer and all current compositions as working fallbacks.
+
+### 2. Cinematic character action
+
+Use for human-centered narrative, biography, consequence, and emotional explanation.
+
+- Stage a readable action arc: anticipation → action/contact → consequence → reaction.
+- Use expressive body language, purposeful blocking, motivated lighting, and camera movement that follows the subject or reveals the consequence.
+- Maintain character and environment continuity across scenes.
+- Prefer action and environmental storytelling over a character simply standing while text explains the topic.
+- For real people, distinguish documented facts from illustrative reconstruction; do not fabricate specific events or identifying details.
+
+### 3. Product exploded view and interactive application
+
+Use for product structure, engineering, feature explanation, pricing, and app workflows.
+
+- Animate components separating, rotating, highlighting, and reassembling in a clear causal order.
+- Labels must attach to the correct component and remain readable during movement.
+- For app demonstrations, show meaningful state changes (tap, toggle, scroll, input, upload, export), not a static device mockup.
+- Use only supplied or verified product specifications and interface details; mark illustrative mockups as illustrative.
+- Keep exploded layers spatially coherent and avoid decorative floating parts.
+
+### 4. Financial infographic
+
+Use for personal finance, budgets, business performance, allocations, costs, and financial education.
+
+- Prefer receipts, ledgers, cash-flow paths, stacked allocations, comparison bars, number counters, and progressive chart construction.
+- Animate arithmetic and relationships in the order the narration explains them.
+- Preserve source values, units, currency, decimal formatting, and time periods exactly.
+- Distinguish actual figures, estimates, projections, and illustrative examples.
+- Never imply that a visual pile or stack represents an exact physical amount unless that scale is supported.
+- Charts require real values, labeled axes, and honest scales.
+
+### 5. Editorial storytelling
+
+Use for research, history, news context, ideas, and conceptual explanation.
+
+- Compose with editorial hierarchy: headline, evidence, annotation, source excerpt, map, research note, or comparison as relevant.
+- Use progressive disclosure: reveal one meaningful layer at a time, synchronized to the narration.
+- Treat newspaper pages, chat interfaces, documents, and research boards as visual metaphors unless they are faithful reproductions of supplied sources.
+- Label interpretation separately from sourced fact.
+- Never fabricate headlines, quotations, citations, documents, maps, or archival evidence.
+
+## Adaptive directing and implementation contract
+
+For each narration segment, the director must choose the visual family and archetype from semantic intent, focal subject, action, evidence, and contrast. Do not select a family merely because it is visually impressive. A single video may combine several families, and adjacent scenes should vary when the meaning changes.
+
+Before implementing a new family:
+1. Inspect and extend the existing contracts: `sceneSchema.ts`, `AdaptiveVisualDirector.ts`, `AdaptiveVisualRenderer.tsx`, `InfographicModules.tsx`, `unifiedTimeline.ts`, and `validateProduction.ts`.
+2. Reuse existing archetypes and modules where they already express the visual intent.
+3. Add a new typed archetype or composable visual module only when the existing model cannot express the required behavior.
+4. Keep changes additive. Do not replace the legacy renderer, remove existing archetypes, or break existing compositions.
+5. Connect all visual actions to the Remotion frame timeline. Avoid independent timers or guessed wall-clock timing.
+6. Preserve existing VO cue timestamps and kinetic-typography timing as the authoritative backbone. Visual beats may align to those cues; they must never rewrite them.
+7. Trigger SFX from the frame of the corresponding visible action (contact, click, separation, reveal, transition). Missing audio assets should produce a warning/fallback, not a render failure.
+8. Keep the 9:16 safe-area and phone-legibility requirements intact.
+
+## Validation and acceptance for visual-family changes
+
+A change is not complete merely because a new archetype label appears on screen. Verify that the selected archetype changes the actual rendered visual and that its objects/characters perform the intended actions.
+
+Required checks:
+- `cd orion-app && npm run lint`
+- `cd orion-app && npm run dev`, then inspect the relevant Remotion Studio showcase/composition.
+- Preview representative frames, transitions, and action beats for every changed family.
+- Confirm existing compositions still load and render.
+- Confirm VO word cues and kinetic typography have not shifted or drifted.
+- Confirm SFX are frame-aligned with visible actions and do not overpower VO.
+- Render a short MP4 sample and inspect it for blank frames, clipping, crop/safe-area violations, visual repetition, timing drift, and audio defects before full render.
+
+Report each capability as one of: implemented and validated, implemented but not yet visually validated, prototype only, or proposed. A passing lint/CI run is not proof of visual or MP4 quality.
