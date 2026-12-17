@@ -89,16 +89,17 @@ const INTENT_RULES: Array<{
 const ARCHETYPE_PRIORITY: Record<NarrativeIntent, readonly VisualArchetype[]> = {
   historical_event: ["timeline", "cinematic_photo", "animated_diagram", "visual_metaphor"],
   place_and_origin: ["map_journey", "cinematic_photo", "visual_metaphor"],
-  person_or_character: ["character_action", "cinematic_photo", "visual_metaphor"],
-  process_or_progression: ["object_transformation", "animated_diagram", "timeline"],
-  cause_and_effect: ["animated_diagram", "object_transformation", "visual_metaphor"],
+  person_or_character: ["character_action", "character_split_screen", "cinematic_photo", "visual_metaphor"],
+  process_or_progression: ["object_transformation", "animated_diagram", "timeline", "character_split_screen"],
+  cause_and_effect: ["animated_diagram", "object_transformation", "visual_metaphor", "character_split_screen"],
   data_or_numbers: ["kinetic_data", "animated_diagram", "timeline"],
-  concept_or_transition: ["visual_metaphor", "object_transformation", "cinematic_photo"],
+  concept_or_transition: ["visual_metaphor", "object_transformation", "cinematic_photo", "character_split_screen"],
 };
 
 const CAMERA_BY_ARCHETYPE: Record<VisualArchetype, CameraBehavior> = {
   cinematic_photo: "parallax_depth",
   character_action: "follow_subject",
+  character_split_screen: "locked",
   animated_diagram: "slow_push_in",
   timeline: "pan_right",
   map_journey: "slow_push_in",
@@ -110,6 +111,7 @@ const CAMERA_BY_ARCHETYPE: Record<VisualArchetype, CameraBehavior> = {
 const TRANSITIONS_BY_ARCHETYPE: Record<VisualArchetype, [SceneTransition, SceneTransition]> = {
   cinematic_photo: ["crossfade", "match_cut"],
   character_action: ["object_morph", "match_cut"],
+  character_split_screen: ["layered_wipe", "match_cut"],
   animated_diagram: ["line_continuation", "layered_wipe"],
   timeline: ["line_continuation", "camera_push"],
   map_journey: ["camera_push", "crossfade"],
@@ -121,6 +123,7 @@ const TRANSITIONS_BY_ARCHETYPE: Record<VisualArchetype, [SceneTransition, SceneT
 const DEFAULT_ACTION: Record<VisualArchetype, { target: string; action: string }> = {
   cinematic_photo: { target: "focal image layers", action: "separate into depth planes and move with restrained parallax" },
   character_action: { target: "main character", action: "perform one visible gesture that communicates the narration" },
+  character_split_screen: { target: "two characters and parallel environments", action: "animate two contrasting situations in synchronized split-screen panels" },
   animated_diagram: { target: "diagram elements", action: "connect in sequence to reveal the relationship" },
   timeline: { target: "timeline and event markers", action: "draw forward while each dated event enters in order" },
   map_journey: { target: "route and location markers", action: "trace the route and reveal each location progressively" },
@@ -186,9 +189,12 @@ export const directNarrativeScene = (input: VisualDirectorInput): VisualDirector
   const intent = input.intentOverride ?? (top.score > 0 ? top.intent : "concept_or_transition");
   const allowed = VISUAL_ARCHETYPES_BY_INTENT[intent];
   const preferred = ARCHETYPE_PRIORITY[intent].find((candidate) => allowed.includes(candidate)) ?? allowed[0];
+  const contrastSignal = /\\b(?:dibandingkan|sementara itu|berbeda dengan|vs\\.?|versus|pilihan pertama|pilihan kedua|sebelum dan sesudah|lembur|pulang|siang|malam)\\b/i.test(combinedText);
   const archetype = input.archetypeOverride && allowed.includes(input.archetypeOverride)
     ? input.archetypeOverride
-    : preferred;
+    : contrastSignal && allowed.includes("character_split_screen")
+      ? "character_split_screen"
+      : preferred;
   const rationale = unique([
     ...(input.intentOverride ? [`Intent dikunci editor: ${intent}.`] : top.score > 0 ? top.evidence : ["Tidak ada penanda semantik kuat; memakai fallback konsep/metafora."]),
     `Arketipe visual dipilih: ${archetype}.`,
