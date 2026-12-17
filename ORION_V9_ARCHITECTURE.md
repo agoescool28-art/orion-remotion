@@ -154,3 +154,67 @@ A V9 scene is accepted only when:
 ## 7. Immediate next task
 
 Implement Phase 1 only: typed scene schema, semantic category, visual archetype registry contract, and action-beat validation. Do not yet replace the current visual composition or alter voice-over timing.
+
+
+## 8. Reference visual catalog — five families
+
+The supplied visual references expand the target catalog into five production families. These are direction presets composed from the existing archetypes and modules; they are not five rigid templates.
+
+### A. Numbers & money
+Reference treatments: allocation donut, receipt/cost breakdown, stacked-money scale, milestone badge, growth curve, and numeric timeline.
+- Preferred intent: `data_or_numbers`.
+- Preferred archetypes: `kinetic_data`, `timeline`, or `animated_diagram`.
+- Existing reusable modules: `NumberRing`, `BeforeAfterBars`, `DotMatrixComparison`, `MetricCardGrid`, and `ProgressiveList` in `InfographicModules.tsx`.
+- Guardrail: every amount, percentage, currency, and total must be supplied by the script or source. Never invent financial values. For currency breakdowns, validate that line items reconcile with the displayed total.
+
+### B. Product & application
+Reference treatments: pricing card, 3D-style product hero, app UI mockup, interactive demo, exploded product view, and labeled product layers.
+- Preferred intent: `process_or_progression`, `cause_and_effect`, or `concept_or_transition`, selected by the narration's job.
+- Preferred archetypes: `object_transformation` and `animated_diagram`; use `cinematic_photo` when real product imagery is supplied.
+- Production requirement: callouts must point to the correct object/component. Use supplied product images, specs, and screenshots; label invented UI as a conceptual mockup.
+
+### C. Stickman split-screen
+Reference treatments: two rooms, parallel outcomes, month-by-month simulation, stacked rooms, overtime-vs-home comparison, and timer-based dual panels.
+- Preferred intent: `cause_and_effect` or `process_or_progression`.
+- Preferred archetypes: `character_action`, `animated_diagram`, or `timeline`.
+- Production requirement: maintain character identity, spatial continuity, and synchronized action between panels. A dedicated split-screen renderer is a future enhancement; do not claim the current archetype renderer already provides a full split-screen system.
+
+### D. Stickman cinematic
+Reference treatments: dark cinematic scenes, symbolic crowd/behavior, coin-pipe satire, day counters, burden metaphors, and progress-vs-procrastination.
+- Preferred intent: `person_or_character`, `cause_and_effect`, or `concept_or_transition`.
+- Preferred archetypes: `character_action` and `visual_metaphor`.
+- Production requirement: animate meaningful character/object interaction, anticipation, follow-through, and camera/light changes. Avoid a static stick figure with only floating text.
+
+### E. Concept & story
+Reference treatments: iceberg, editorial/news document, text conversation, ink illustration, research notes, and map route.
+- Preferred intent: `concept_or_transition`, `historical_event`, or `place_and_origin`.
+- Preferred archetypes: `visual_metaphor`, `cinematic_photo`, `timeline`, and `map_journey`.
+- Production requirement: distinguish source facts from visual interpretation. Maps require grounded locations/routes; newspaper and research-board visuals must not fabricate headlines, citations, or evidence.
+
+## 9. Implementation status and next build slice
+
+Current branch inspection confirms these foundations are present:
+- typed narrative intent and archetype contracts in `sceneSchema.ts`;
+- rule-based intent/archetype selection in `AdaptiveVisualDirector.ts`;
+- reusable data components in `InfographicModules.tsx`;
+- scene-specific VO phrase grouping and word-cue timing in `unifiedTimeline.ts`;
+- production checks in `validateProduction.ts`;
+- a showcase renderer in `AdaptiveVisualRenderer.tsx`;
+- production scene rendering in `FullNarrative.tsx` via `ProductionArchetypeVisual.tsx`.
+
+The next implementation slice should not duplicate these foundations. It should close the gap between catalog and production renderer:
+1. Add dedicated production visuals for split-screen character comparisons and product/app feature callouts.
+2. Add receipt/cost breakdown and stacked quantity visuals using source-bound values.
+3. Add editorial document, chat, iceberg, and research-board compositions.
+4. Connect each visual action beat to the existing unified VO timeline; preserve the current word cue source and timing.
+5. Replace generic archetype fallbacks only after the new components pass preview and render checks.
+
+### Acceptance checks for the new catalog
+
+- The director chooses a family per scene/beat, not once for the entire video.
+- An editor can override the recommendation.
+- A scene has a meaningful animated action, not only an entrance animation.
+- Split-screen panels remain synchronized and readable on a phone.
+- Product callouts and infographic values are grounded in supplied assets/data.
+- Existing VO and kinetic typography timing remains unchanged.
+- Preview and rendered MP4 are both inspected before a feature is marked complete.
