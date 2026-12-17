@@ -11,7 +11,14 @@ import {
   useCurrentFrame,
   useVideoConfig
 } from "remotion";
-
+import {
+  PembagianUangScene,
+  StrukModalScene,
+  TumpukanUangScene,
+  PerayaanAngkaScene,
+  GrafikPertumbuhanScene,
+  LiniMasaScene,
+} from "./skills/AngkaUangPack";
 export interface WordTiming {
   word: string;
   start: number;
