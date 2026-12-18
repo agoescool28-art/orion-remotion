@@ -714,6 +714,7 @@ const rawFormula = sanitizeGlyphs(state.formulaBar || "");
   if (/^[A-E]1$/.test(activeCell)) activeCell = activeCell.replace("1", "2");
   const totalGridRows = Math.max(8, rows.length + 2);
   const dynamicGridCols = "56px 1.38fr 1.62fr 1fr 0.95fr 0.85fr";
+  const sheetLabel = sanitizeGlyphs(state.sheetName || scene.title || "Sheet1");
 
   return (
     <AbsoluteFill
@@ -890,34 +891,34 @@ const rawFormula = sanitizeGlyphs(state.formulaBar || "");
                   : baseCellContent;
                 const useCompactCellText = cellContent.length > 14;
 
-  return (
-    <div
-      key={coord}
-      style={{
-        backgroundColor: isHeaderRow
-          ? "#107C41"
-          : isActive
-          ? "#DCFCE7"
-          : rIdx % 2 === 0
-          ? "#F8FAFC"
-          : "#FFFFFF",
-        color: isHeaderRow ? "#FFFFFF" : "#111827",
-        fontSize: useCompactCellText ? 17 : 22,
-        fontWeight: isHeaderRow || isActive ? 800 : 600,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: isHeaderRow ? "center" : "flex-start",
-        padding: "0 10px",
-        borderRight: "1px solid #CBD5E1",
-        border: isActive ? "4px solid #107C41" : undefined,
-        overflow: "hidden",
-        whiteSpace: "nowrap",
-        textOverflow: "ellipsis",
-      }}
-    >
-      {cellContent}
-    </div>
-  );
+                return (
+                  <div
+                    key={coord}
+                    style={{
+                      backgroundColor: isHeaderRow
+                        ? "#107C41"
+                        : isActive
+                        ? "#DCFCE7"
+                        : rIdx % 2 === 0
+                        ? "#F8FAFC"
+                        : "#FFFFFF",
+                      color: isHeaderRow ? "#FFFFFF" : "#111827",
+                      fontSize: useCompactCellText ? 17 : 22,
+                      fontWeight: isHeaderRow || isActive ? 800 : 600,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: isHeaderRow ? "center" : "flex-start",
+                      padding: "0 10px",
+                      borderRight: "1px solid #CBD5E1",
+                      border: isActive ? "4px solid #107C41" : undefined,
+                      overflow: "hidden",
+                      whiteSpace: "nowrap",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {cellContent}
+                  </div>
+                );
               })}
             </div>
           );
@@ -967,8 +968,7 @@ const rawFormula = sanitizeGlyphs(state.formulaBar || "");
       </div>
     </AbsoluteFill>
   );
-};
-const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({
+};const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({
   scene,
   theme,
 }) => {
