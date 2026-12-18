@@ -924,13 +924,14 @@ const rawFormula = sanitizeGlyphs(state.formulaBar || "");
         })}
       </div>
 
-      <ExcelSubtitleOverlay
+     <ExcelSubtitleOverlay
         stepBadge={scene.stepBadge}
         subtitle={scene.subtitle}
         highlightWords={scene.highlightWords}
         formulaCard={state.formulaCard || state.formulaBar}
         proTipBanner={state.proTipBanner}
       />
+
       <div
         style={{
           position: "absolute",
@@ -967,7 +968,6 @@ const rawFormula = sanitizeGlyphs(state.formulaBar || "");
     </AbsoluteFill>
   );
 };
-
 const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({
   scene,
   theme,
