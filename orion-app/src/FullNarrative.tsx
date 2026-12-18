@@ -222,9 +222,11 @@ const ChapterScene: React.FC<{
               transform: `translateX(${imageX}px) scale(${imageScale})`,
               filter: "saturate(.88) contrast(1.06)",
             }} /></MotionVisual>
-            <AbsoluteFill style={{ pointerEvents: "none", opacity: 0.58 }}>
-              <ProductionArchetypeVisual spec={narrative} accent={accent} title={data.title} />
-            </AbsoluteFill>
+            {narrative?.archetype && narrative.archetype !== "visual_metaphor" && narrative.archetype !== "cinematic_photo" ? (
+              <AbsoluteFill style={{ pointerEvents: "none", opacity: 0.32, mixBlendMode: "multiply" }}>
+                <ProductionArchetypeVisual spec={narrative} accent={accent} title={data.title} />
+              </AbsoluteFill>
+            ) : null}
           </>
         ) : (
           <AbsoluteFill style={{ background: C.paper2, padding: "25px 15px 10px" }}>
