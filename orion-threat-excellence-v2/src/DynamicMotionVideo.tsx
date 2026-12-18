@@ -968,6 +968,7 @@ const rawFormula = sanitizeGlyphs(state.formulaBar || "");
       </div>
     </AbsoluteFill>
   );
+};
 };const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({
   scene,
   theme,
