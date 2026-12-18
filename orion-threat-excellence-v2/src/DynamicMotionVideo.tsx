@@ -960,7 +960,9 @@ const rawFormula = sanitizeGlyphs(state.formulaBar || "");
         >
           {sheetLabel}
         </div>
-        <div style={{ color: "#64748B", fontSize: 20, fontWeight: 700 }}>+</div>
+        <div style={{ color: "#64748B", fontSize: 20, fontWeight: 700 }}>
+          +
+        </div>
       </div>
     </AbsoluteFill>
   );
