@@ -684,22 +684,7 @@ const ExcelSubtitleOverlay: React.FC<{
   );
 };
 
-const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
-  const frame = useCurrentFrame();
-  const state: ExcelState = scene.excelState || {
-    mode: "spreadsheet",
-    sheetName: "Sheet1",
-    activeCell: "B2",
-    headers: ["Produk", "Jumlah", "Keterangan"],
-    rows: [
-      ["Produk A", "120", "Valid"],
-      ["Produk B", "95", "Valid"],
-      ["Produk C", "150", "Terbaik"],
-      ["Produk D", "80", "Evaluasi"],
-    ],
-  };
-
-  const rawFormula = sanitizeGlyphs(state.formulaBar || "");
+const rawFormula = sanitizeGlyphs(state.formulaBar || "");
   const typingProgress = interpolate(
     frame,
     [0, Math.max(15, scene.durationInFrames * 0.55)],
@@ -729,7 +714,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
   if (/^[A-E]1$/.test(activeCell)) activeCell = activeCell.replace("1", "2");
   const totalGridRows = Math.max(8, rows.length + 2);
   const dynamicGridCols = "56px 1.38fr 1.62fr 1fr 0.95fr 0.85fr";
-  const sheetLabel = sanitizeGlyphs(state.sheetName || scene.title || "Sheet1");
 
   return (
     <AbsoluteFill
@@ -836,6 +820,8 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
             fontWeight: 700,
             backgroundColor: "#FAFAFA",
             overflow: "hidden",
+            whiteSpace: "nowrap",
+            textOverflow: "ellipsis",
           }}
         >
           {animatedFormula || sanitizeGlyphs(scene.title || "")}
@@ -891,12 +877,19 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
               {colLetters.map((colLetter, cIdx) => {
                 const coord = `${colLetter}${excelRowNum}`;
                 const isActive = activeCell === coord;
-                let cellContent = isHeaderRow
+                const baseCellContent = isHeaderRow
                   ? headers[cIdx] || ""
                   : sanitizeGlyphs(String(dataRow?.[cIdx] ?? ""));
-                if (isActive && state.isTyping && animatedFormula) {
-                  cellContent = animatedFormula;
-                }
+                const isLongFormulaTyping =
+                  isActive &&
+                  state.isTyping &&
+                  Boolean(animatedFormula) &&
+                  animatedFormula.length <= 18;
+                const cellContent = isLongFormulaTyping
+                  ? animatedFormula
+                  : baseCellContent;
+                const useCompactCellText = cellContent.length > 14;
+
                 return (
                   <div
                     key={coord}
@@ -909,7 +902,7 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
                         ? "#F8FAFC"
                         : "#FFFFFF",
                       color: isHeaderRow ? "#FFFFFF" : "#111827",
-                      fontSize: 22,
+                      fontSize: useCompactCellText ? 17 : 22,
                       fontWeight: isHeaderRow || isActive ? 800 : 600,
                       display: "flex",
                       alignItems: "center",
@@ -918,6 +911,8 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
                       borderRight: "1px solid #CBD5E1",
                       border: isActive ? "4px solid #107C41" : undefined,
                       overflow: "hidden",
+                      whiteSpace: "nowrap",
+                      textOverflow: "ellipsis",
                     }}
                   >
                     {cellContent}
@@ -936,7 +931,6 @@ const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
         formulaCard={state.formulaCard || state.formulaBar}
         proTipBanner={state.proTipBanner}
       />
-
       <div
         style={{
           position: "absolute",
