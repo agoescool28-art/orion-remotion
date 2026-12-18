@@ -684,7 +684,22 @@ const ExcelSubtitleOverlay: React.FC<{
   );
 };
 
-const rawFormula = sanitizeGlyphs(state.formulaBar || "");
+const ExcelGridStage: React.FC<{ scene: SceneItem }> = ({ scene }) => {
+  const frame = useCurrentFrame();
+  const state: ExcelState = scene.excelState || {
+    mode: "spreadsheet",
+    sheetName: "Sheet1",
+    activeCell: "B2",
+    headers: ["Produk", "Jumlah", "Keterangan"],
+    rows: [
+      ["Produk A", "120", "Valid"],
+      ["Produk B", "95", "Valid"],
+      ["Produk C", "150", "Terbaik"],
+      ["Produk D", "80", "Evaluasi"],
+    ],
+  };
+
+  const rawFormula = sanitizeGlyphs(state.formulaBar || "");
   const typingProgress = interpolate(
     frame,
     [0, Math.max(15, scene.durationInFrames * 0.55)],
@@ -969,7 +984,8 @@ const rawFormula = sanitizeGlyphs(state.formulaBar || "");
     </AbsoluteFill>
   );
 };
-};const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({
+
+const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({
   scene,
   theme,
 }) => {
@@ -1169,29 +1185,25 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => 
         );
       })}
 
-      {theme !== "excel-light" ? (
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 6,
+          backgroundColor: "rgba(255,255,255,0.14)",
+          zIndex: 50,
+        }}
+      >
         <div
           style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 8,
-            backgroundColor: "rgba(255,255,255,0.12)",
-            zIndex: 50,
+            width: `${globalProgress}%`,
+            height: "100%",
+            backgroundColor: activePalette.accent,
           }}
-        >
-          <div
-            style={{
-              height: "100%",
-              width: `${globalProgress}%`,
-              backgroundColor: activePalette.accent,
-            }}
-          />
-        </div>
-      ) : null}
+        />
+      </div>
     </AbsoluteFill>
   );
 };
-
-export default DynamicMotionVideo;
