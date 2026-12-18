@@ -890,41 +890,41 @@ const rawFormula = sanitizeGlyphs(state.formulaBar || "");
                   : baseCellContent;
                 const useCompactCellText = cellContent.length > 14;
 
-                return (
-                  <div
-                    key={coord}
-                    style={{
-                      backgroundColor: isHeaderRow
-                        ? "#107C41"
-                        : isActive
-                        ? "#DCFCE7"
-                        : rIdx % 2 === 0
-                        ? "#F8FAFC"
-                        : "#FFFFFF",
-                      color: isHeaderRow ? "#FFFFFF" : "#111827",
-                      fontSize: useCompactCellText ? 17 : 22,
-                      fontWeight: isHeaderRow || isActive ? 800 : 600,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: isHeaderRow ? "center" : "flex-start",
-                      padding: "0 10px",
-                      borderRight: "1px solid #CBD5E1",
-                      border: isActive ? "4px solid #107C41" : undefined,
-                      overflow: "hidden",
-                      whiteSpace: "nowrap",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {cellContent}
-                  </div>
-                );
+  return (
+    <div
+      key={coord}
+      style={{
+        backgroundColor: isHeaderRow
+          ? "#107C41"
+          : isActive
+          ? "#DCFCE7"
+          : rIdx % 2 === 0
+          ? "#F8FAFC"
+          : "#FFFFFF",
+        color: isHeaderRow ? "#FFFFFF" : "#111827",
+        fontSize: useCompactCellText ? 17 : 22,
+        fontWeight: isHeaderRow || isActive ? 800 : 600,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: isHeaderRow ? "center" : "flex-start",
+        padding: "0 10px",
+        borderRight: "1px solid #CBD5E1",
+        border: isActive ? "4px solid #107C41" : undefined,
+        overflow: "hidden",
+        whiteSpace: "nowrap",
+        textOverflow: "ellipsis",
+      }}
+    >
+      {cellContent}
+    </div>
+  );
               })}
             </div>
           );
         })}
       </div>
 
-     <ExcelSubtitleOverlay
+      <ExcelSubtitleOverlay
         stepBadge={scene.stepBadge}
         subtitle={scene.subtitle}
         highlightWords={scene.highlightWords}
