@@ -438,10 +438,13 @@ export const StyleframeAkalV36: React.FC = () => {// Ambil data dinamis dari Gem
   const inputProps = getInputProps();
 const data = Object.keys(inputProps).length > 0 ? inputProps : defaultData;
 
+const dataRecord = data as Record<string, unknown>;
 const titleText = data.title;
-const subtitleText = data.subtitle;
-const insightText = data.insight;
-  const f = useCurrentFrame();
+const subtitleText =
+  typeof dataRecord.subtitle === "string" ? dataRecord.subtitle : "";
+const insightText =
+  typeof dataRecord.insight === "string" ? dataRecord.insight : "";
+const f = useCurrentFrame();
 
   return (
   <AbsoluteFill style={{ backgroundColor: C.bg }}>
