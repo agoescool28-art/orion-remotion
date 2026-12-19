@@ -1,3 +1,4 @@
+import type { RhetoricalRole, VisualArchetype } from "./smartAutoSchema";
 export function pickArchetype(
   role: RhetoricalRole,
   pool: Record<RhetoricalRole, VisualArchetype[]>,
