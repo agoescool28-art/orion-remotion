@@ -42,7 +42,7 @@ export const RemotionRoot: React.FC = () => {
         fps={FPS}
         width={1080}
         height={1920}
-        defaultProps={defaultInputProps as DynamicMotionVideoProps}
+        defaultProps={defaultInputProps as unknown as DynamicMotionVideoProps}
         calculateMetadata={calculateDynamicMetadata}
       />
     </>
