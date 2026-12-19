@@ -155,18 +155,21 @@ export interface SceneItem {
   words?: WordTiming[];
   excelState?: ExcelState;
 }
-
 export interface DynamicMotionVideoProps {
+  [key: string]: unknown;
   title?: string;
   theme?: string;
   fps?: number;
   width?: number;
   height?: number;
   durationInFrames?: number;
+  totalDurationInFrames?: number;
   audioFile?: string;
   scenes?: SceneItem[];
+  rawBeats?: RawBeatInput[];
+  smartBeats?: SmartBeat[];
+  glossaryOverride?: Record<string, string>;
 }
-
 export function sanitizeGlyphs(text = ""): string {
   return String(text)
     .replace(/\uFDFA/g, "SAW")
