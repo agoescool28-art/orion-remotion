@@ -28,11 +28,11 @@ jobs:
       - name: Render still frames (0 & 120)
         if: inputs.mode == 'both' || inputs.mode == 'still'
         run: |
-          npx remotion still src/index.ts DynamicMotionVideo out/smoke-frame-0.png --props=smoke-props.json --frame=0
-          npx remotion still src/index.ts DynamicMotionVideo out/smoke-frame-120.png --props=smoke-props.json --frame=120
+          npx remotion still src/index.ts DynamicMotionVideo out/smoke-frame-0.png --props=custom-smart-beats.json --frame=0
+          npx remotion still src/index.ts DynamicMotionVideo out/smoke-frame-120.png --props=custom-smart-beats.json --frame=120
       - name: Render MP4 video
         if: inputs.mode == 'both' || inputs.mode == 'mp4'
-        run: npx remotion render src/index.ts DynamicMotionVideo out/smoke-smart-auto.mp4 --props=smoke-props.json --codec=h264
+        run: npx remotion render src/index.ts DynamicMotionVideo out/smoke-smart-auto.mp4 --props=custom-smart-beats.json --codec=h264
       - uses: actions/upload-artifact@v4
         with:
           name: smart-auto-smoke
