@@ -8,10 +8,12 @@
     "jsx": "react-jsx",
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
     "strict": true,
-"noEmit": true,
-"skipLibCheck": true,
-"types": ["node"]
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node"]
   },
   "include": [
     "src"
