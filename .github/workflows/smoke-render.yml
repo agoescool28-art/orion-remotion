@@ -30,6 +30,13 @@ jobs:
         run: |
           npx remotion still src/index.ts DynamicMotionVideo out/smoke-frame-0.png --props=custom-smart-beats.json --frame=0
           npx remotion still src/index.ts DynamicMotionVideo out/smoke-frame-120.png --props=custom-smart-beats.json --frame=120
+      - name: Ensure silent ambient bed for smoke test
+        if: inputs.mode == 'both' || inputs.mode == 'mp4'
+        run: |
+          mkdir -p public/sfx
+          if [ ! -f public/sfx/ambient_bed.wav ]; then
+            ffmpeg -f lavfi -i anullsrc=r=44100:cl=stereo -t 10 -y public/sfx/ambient_bed.wav
+          fi
       - name: Render MP4 video
         if: inputs.mode == 'both' || inputs.mode == 'mp4'
         run: npx remotion render src/index.ts DynamicMotionVideo out/smoke-smart-auto.mp4 --props=custom-smart-beats.json --codec=h264
