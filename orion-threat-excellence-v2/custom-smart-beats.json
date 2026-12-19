@@ -45,10 +45,6 @@
       "visualCue": "shield-lock",
       "opacityRange": [0.35, 1, 10]
     }
-  ],
-  "audio": {
-    "bed": "sfx/ambient_bed.wav",
-    "bedGain": 0.25,
-    "duckOnBeatTransition": true
-  }
+  ]
+  
 }
