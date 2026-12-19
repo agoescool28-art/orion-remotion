@@ -1193,48 +1193,7 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => 
 
   return baseScenes;
 }, [props.scenes, props.smartBeats]);
-  const baseScenes = Array.isArray(props.scenes) ? props.scenes : [];
-  const smartList = Array.isArray(props.smartBeats) ? props.smartBeats : [];
-
-  if (smartList.length > 0) {
-    let cursor = 0;
-    return smartList.map((beat, i) => {
-      const fallback = baseScenes[i];
-      const durationInFrames = Math.max(
-        15,
-        Math.round(
-          (beat as { durationInFrames?: number }).durationInFrames ??
-            fallback?.durationInFrames ??
-            90
-        )
-      );
-      const startFrame = cursor;
-      cursor += durationInFrames;
-
-      return {
-        ...(fallback ?? {}),
-        ...(beat as Partial<SceneItem>),
-        id: (beat as { id?: string | number }).id ?? fallback?.id ?? i + 1,
-        startFrame,
-        endFrame: startFrame + durationInFrames,
-        durationInFrames,
-        layoutType:
-          (beat as { layoutType?: SceneItem["layoutType"] }).layoutType ??
-          fallback?.layoutType ??
-          "default",
-        title: sanitizeGlyphs(
-          (beat as { title?: string }).title ?? fallback?.title ?? ""
-        ),
-        subtitle: sanitizeGlyphs(
-          (beat as { subtitle?: string }).subtitle ?? fallback?.subtitle ?? ""
-        ),
-      } as SceneItem;
-    });
-  }
-
-  return baseScenes;
-}, [props.scenes, props.smartBeats]);
-  const activePalette = getThemePalette(theme);
+    const activePalette = getThemePalette(theme);
   const ambientVolume = interpolate(
     frame,
     [0, 30, Math.max(31, totalFrames - 45), totalFrames],
