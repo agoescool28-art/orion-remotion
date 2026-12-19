@@ -35,7 +35,7 @@ jobs:
         run: |
           mkdir -p public/sfx
           if [ ! -f public/sfx/ambient_bed.wav ]; then
-            ffmpeg -f lavfi -i anullsrc=r=44100:cl=stereo -t 10 -y public/sfx/ambient_bed.wav
+            python3 -c "import wave; w=wave.open('public/sfx/ambient_bed.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(44100); w.writeframes(b'\x00\x00\x00\x00'*44100*5); w.close()"
           fi
       - name: Render MP4 video
         if: inputs.mode == 'both' || inputs.mode == 'mp4'
