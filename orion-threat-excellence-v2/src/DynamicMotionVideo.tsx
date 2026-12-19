@@ -1137,7 +1137,62 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => 
   const audioFile = (props.audioFile || "").trim();
   const totalFrames = Math.max(1, Number(props.durationInFrames) || 1);
   const globalProgress = Math.min(100, Math.max(0, (frame / totalFrames) * 100));
-const resolvedBeats: SceneItem[] = React.useMemo(() => {
+  const resolvedBeats: SceneItem[] = React.useMemo(() => {
+  const baseScenes = Array.isArray(props.scenes) ? props.scenes : [];
+  const smartList = Array.isArray(props.smartBeats) ? props.smartBeats : [];
+
+  if (smartList.length > 0) {
+    let cursor = 0;
+    return smartList.map((beat, i) => {
+      const fallback = baseScenes[i];
+      const beatRecord = beat as unknown as Record<string, unknown>;
+
+      const durationInFrames = Math.max(
+        15,
+        Math.round(
+          typeof beatRecord.durationInFrames === "number"
+            ? beatRecord.durationInFrames
+            : fallback?.durationInFrames ?? 90
+        )
+      );
+      const startFrame = cursor;
+      cursor += durationInFrames;
+
+      const resolvedId =
+        typeof beatRecord.id === "number" ? beatRecord.id : fallback?.id ?? i + 1;
+
+      const resolvedLayoutType =
+        (typeof beatRecord.layoutType === "string"
+          ? (beatRecord.layoutType as SceneItem["layoutType"])
+          : undefined) ??
+        fallback?.layoutType ??
+        "default";
+
+      const resolvedTitle =
+        typeof beatRecord.title === "string"
+          ? beatRecord.title
+          : fallback?.title ?? "";
+
+      const resolvedSubtitle =
+        typeof beatRecord.subtitle === "string"
+          ? beatRecord.subtitle
+          : fallback?.subtitle ?? "";
+
+      return {
+        ...(fallback ?? {}),
+        id: resolvedId,
+        startFrame,
+        endFrame: startFrame + durationInFrames,
+        durationInFrames,
+        layoutType: resolvedLayoutType,
+        title: sanitizeGlyphs(resolvedTitle),
+        subtitle: sanitizeGlyphs(resolvedSubtitle),
+      } as SceneItem;
+    });
+  }
+
+  return baseScenes;
+}, [props.scenes, props.smartBeats]);
   const baseScenes = Array.isArray(props.scenes) ? props.scenes : [];
   const smartList = Array.isArray(props.smartBeats) ? props.smartBeats : [];
 
