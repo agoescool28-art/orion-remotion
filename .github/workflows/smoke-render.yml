@@ -30,13 +30,39 @@ jobs:
         run: |
           npx remotion still src/index.ts DynamicMotionVideo out/smoke-frame-0.png --props=custom-smart-beats.json --frame=0
           npx remotion still src/index.ts DynamicMotionVideo out/smoke-frame-120.png --props=custom-smart-beats.json --frame=120
-      - name: Ensure silent ambient bed for smoke test
+      - name: Ensure silent SFX for smoke test
         if: inputs.mode == 'both' || inputs.mode == 'mp4'
         run: |
-          mkdir -p public/sfx
-          if [ ! -f public/sfx/ambient_bed.wav ]; then
-            python3 -c "import wave; w=wave.open('public/sfx/ambient_bed.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(44100); w.writeframes(b'\x00\x00\x00\x00'*44100*5); w.close()"
-          fi
+          python3 -c "
+          import os, re, wave
+          targets = {'sfx/ambient_bed.wav', 'sfx/whoosh.wav'}
+          for root in ('src', '.'):
+              for dirpath, _, filenames in os.walk(root):
+                  if 'node_modules' in dirpath or '.git' in dirpath:
+                      continue
+                  for fn in filenames:
+                      if fn.endswith(('.ts', '.tsx', '.js', '.jsx', '.json')):
+                          p = os.path.join(dirpath, fn)
+                          try:
+                              txt = open(p, encoding='utf-8', errors='ignore').read()
+                          except OSError:
+                              continue
+                          for m in re.findall(r'(?:sfx/[A-Za-z0-9_.-]+\.(?:wav|mp3|ogg))', txt):
+                              targets.add(m)
+          frames = b'\x00\x00\x00\x00' * 44100 * 5
+          for rel in sorted(targets):
+              if not rel.endswith('.wav'):
+                  continue
+              out = os.path.join('public', rel) if not rel.startswith('public/') else rel
+              os.makedirs(os.path.dirname(out), exist_ok=True)
+              if not os.path.exists(out):
+                  with wave.open(out, 'wb') as w:
+                      w.setnchannels(2)
+                      w.setsampwidth(2)
+                      w.setframerate(44100)
+                      w.writeframes(frames)
+          print('Prepared:', sorted(targets))
+          "
       - name: Render MP4 video
         if: inputs.mode == 'both' || inputs.mode == 'mp4'
         run: npx remotion render src/index.ts DynamicMotionVideo out/smoke-smart-auto.mp4 --props=custom-smart-beats.json --codec=h264
