@@ -1,0 +1,54 @@
+{
+  "title": "ORION Threat Excellence — Smart Auto Mode",
+  "mode": "smart-auto",
+  "fps": 30,
+  "durationInFrames": 270,
+  "theme": {
+    "background": "#07101d",
+    "surface": "#0f1e33",
+    "accent": "#38bdf8",
+    "alert": "#f97316",
+    "textPrimary": "#f8fafc",
+    "textMuted": "#94a3b8"
+  },
+  "smartBeats": [
+    {
+      "id": "beat-1-hook",
+      "startFrame": 0,
+      "endFrame": 90,
+      "headline": "Ancaman Prioritas 1",
+      "subheadline": "Deteksi anomali otomatis sebelum eskalasi berdampak",
+      "badge": "00:00 • SMART AUTO",
+      "metric": "MTTR -64%",
+      "visualCue": "radar-pulse",
+      "opacityRange": [0.25, 1, 12]
+    },
+    {
+      "id": "beat-2-correlation",
+      "startFrame": 90,
+      "endFrame": 180,
+      "headline": "Korelasi Sinyal Real-Time",
+      "subheadline": "Menyatukan telemetri endpoint, identitas, dan jaringan",
+      "badge": "00:03 • CORRELATION",
+      "metric": "3.4x Sinyal Valid",
+      "visualCue": "node-mesh",
+      "opacityRange": [0.35, 1, 10]
+    },
+    {
+      "id": "beat-3-action",
+      "startFrame": 180,
+      "endFrame": 270,
+      "headline": "Respons Terukur & Terverifikasi",
+      "subheadline": "Isolasi otomatis dengan jejak audit siap eskalasi",
+      "badge": "00:06 • CONTAINMENT",
+      "metric": "99.2% Akurasi",
+      "visualCue": "shield-lock",
+      "opacityRange": [0.35, 1, 10]
+    }
+  ],
+  "audio": {
+    "bed": "sfx/ambient_bed.wav",
+    "bedGain": 0.25,
+    "duckOnBeatTransition": true
+  }
+}
