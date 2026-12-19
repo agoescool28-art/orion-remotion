@@ -11,6 +11,8 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { buildSmartBeats, type RawBeatInput } from "./skills/smart-auto/planBeats";
+import type { SmartBeat } from "./skills/smart-auto";
 import {
   PembagianUangScene,
   StrukModalScene,
