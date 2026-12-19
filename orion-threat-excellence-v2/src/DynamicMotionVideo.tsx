@@ -1147,16 +1147,27 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => 
       const fallback = baseScenes[i];
       const beatRecord = beat as unknown as Record<string, unknown>;
 
+      const hasRange =
+        typeof beatRecord.startFrame === "number" &&
+        typeof beatRecord.endFrame === "number" &&
+        beatRecord.endFrame > beatRecord.startFrame;
+
       const durationInFrames = Math.max(
         15,
         Math.round(
           typeof beatRecord.durationInFrames === "number"
             ? beatRecord.durationInFrames
+            : hasRange
+            ? (beatRecord.endFrame as number) - (beatRecord.startFrame as number)
             : fallback?.durationInFrames ?? 90
         )
       );
-      const startFrame = cursor;
-      cursor += durationInFrames;
+
+      const startFrame =
+        typeof beatRecord.startFrame === "number"
+          ? Math.max(0, Math.round(beatRecord.startFrame))
+          : cursor;
+      cursor = startFrame + durationInFrames;
 
       const resolvedId =
         typeof beatRecord.id === "number" ? beatRecord.id : fallback?.id ?? i + 1;
@@ -1169,14 +1180,22 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => 
         "default";
 
       const resolvedTitle =
-        typeof beatRecord.title === "string"
-          ? beatRecord.title
-          : fallback?.title ?? "";
+        (typeof beatRecord.title === "string" && beatRecord.title.trim()) ||
+        (typeof beatRecord.headline === "string" && beatRecord.headline.trim()) ||
+        fallback?.title ||
+        "";
 
       const resolvedSubtitle =
-        typeof beatRecord.subtitle === "string"
-          ? beatRecord.subtitle
-          : fallback?.subtitle ?? "";
+        (typeof beatRecord.subtitle === "string" && beatRecord.subtitle.trim()) ||
+        (typeof beatRecord.subheadline === "string" && beatRecord.subheadline.trim()) ||
+        fallback?.subtitle ||
+        "";
+
+      const resolvedKicker =
+        (typeof beatRecord.kicker === "string" && beatRecord.kicker.trim()) ||
+        (typeof beatRecord.badge === "string" && beatRecord.badge.trim()) ||
+        fallback?.kicker ||
+        "";
 
       return {
         ...(fallback ?? {}),
@@ -1185,6 +1204,7 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => 
         endFrame: startFrame + durationInFrames,
         durationInFrames,
         layoutType: resolvedLayoutType,
+        kicker: sanitizeGlyphs(resolvedKicker),
         title: sanitizeGlyphs(resolvedTitle),
         subtitle: sanitizeGlyphs(resolvedSubtitle),
       } as SceneItem;
