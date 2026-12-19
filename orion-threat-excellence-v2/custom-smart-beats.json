@@ -1,24 +1,21 @@
 {
-  "title": "ORION Threat Excellence — Smart Auto Mode",
+  "title": "ORION Threat Excellence - Smart Auto Mode",
   "mode": "smart-auto",
   "fps": 30,
   "durationInFrames": 270,
-  "theme": {
-    "background": "#07101d",
-    "surface": "#0f1e33",
-    "accent": "#38bdf8",
-    "alert": "#f97316",
-    "textPrimary": "#f8fafc",
-    "textMuted": "#94a3b8"
-  },
+  "theme": "claude-blueprint",
   "smartBeats": [
     {
       "id": "beat-1-hook",
       "startFrame": 0,
       "endFrame": 90,
-      "headline": "Ancaman Prioritas 1",
-      "subheadline": "Deteksi anomali otomatis sebelum eskalasi berdampak",
+      "durationInFrames": 90,
       "badge": "00:00 • SMART AUTO",
+      "kicker": "00:00 • SMART AUTO",
+      "headline": "Ancaman Prioritas 1",
+      "title": "Ancaman Prioritas 1",
+      "subheadline": "Deteksi anomali otomatis sebelum eskalasi berdampak",
+      "subtitle": "Deteksi anomali otomatis sebelum eskalasi berdampak",
       "metric": "MTTR -64%",
       "visualCue": "radar-pulse",
       "opacityRange": [0.25, 1, 12]
@@ -27,9 +24,13 @@
       "id": "beat-2-correlation",
       "startFrame": 90,
       "endFrame": 180,
-      "headline": "Korelasi Sinyal Real-Time",
-      "subheadline": "Menyatukan telemetri endpoint, identitas, dan jaringan",
+      "durationInFrames": 90,
       "badge": "00:03 • CORRELATION",
+      "kicker": "00:03 • CORRELATION",
+      "headline": "Korelasi Sinyal Real-Time",
+      "title": "Korelasi Sinyal Real-Time",
+      "subheadline": "Menyatukan telemetri endpoint, identitas, dan jaringan",
+      "subtitle": "Menyatukan telemetri endpoint, identitas, dan jaringan",
       "metric": "3.4x Sinyal Valid",
       "visualCue": "node-mesh",
       "opacityRange": [0.35, 1, 10]
@@ -38,13 +39,16 @@
       "id": "beat-3-action",
       "startFrame": 180,
       "endFrame": 270,
-      "headline": "Respons Terukur & Terverifikasi",
-      "subheadline": "Isolasi otomatis dengan jejak audit siap eskalasi",
+      "durationInFrames": 90,
       "badge": "00:06 • CONTAINMENT",
+      "kicker": "00:06 • CONTAINMENT",
+      "headline": "Respons Terukur & Terverifikasi",
+      "title": "Respons Terukur & Terverifikasi",
+      "subheadline": "Isolasi otomatis dengan jejak audit siap eskalasi",
+      "subtitle": "Isolasi otomatis dengan jejak audit siap eskalasi",
       "metric": "99.2% Akurasi",
       "visualCue": "shield-lock",
       "opacityRange": [0.35, 1, 10]
     }
   ]
-  
 }
