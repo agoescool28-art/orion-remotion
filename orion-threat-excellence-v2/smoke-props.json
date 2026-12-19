@@ -1,0 +1,35 @@
+{
+  "title": "Smart Auto Smoke Test",
+  "theme": "editorial-emerald",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "durationInFrames": 270,
+  "scenes": [
+    {
+      "id": 1,
+      "startFrame": 0,
+      "endFrame": 90,
+      "durationInFrames": 90,
+      "layoutType": "default",
+      "title": "Fallback Scene",
+      "subtitle": "Harus tergantikan saat smartBeats aktif"
+    }
+  ],
+  "smartBeats": [
+    {
+      "id": "beat-01",
+      "durationInFrames": 120,
+      "layoutType": "default",
+      "title": "Ancaman Prioritas 1",
+      "subtitle": "Ringkasan beat pertama dari Smart Auto"
+    },
+    {
+      "id": "beat-02",
+      "durationInFrames": 150,
+      "layoutType": "default",
+      "title": "Mitigasi Cepat",
+      "subtitle": "Ringkasan beat kedua dengan durasi dinamis"
+    }
+  ]
+}
