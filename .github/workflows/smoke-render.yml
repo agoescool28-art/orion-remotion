@@ -20,4 +20,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: smart-auto-smoke
-          path: orion-threat-excellence-v2/out/
+          path: |
+            orion-threat-excellence-v2/out/smoke-frame-0.png
+            orion-threat-excellence-v2/out/smoke-frame-120.png
+            orion-threat-excellence-v2/out/smoke-smart-auto.mp4
+          if-no-files-found: warn
