@@ -1,0 +1,33 @@
+{
+  "rules": {
+    "memory_window": 3,
+    "max_consecutive_same_archetype": 1,
+    "max_consecutive_same_camera": 2,
+    "max_stagnation_ms": 6000,
+    "safe_zone_9x16": {
+      "top_px": 180,
+      "bottom_px": 320,
+      "side_px": 72
+    },
+    "caption_rules": {
+      "max_lines": 2,
+      "max_chars_per_line": 34
+    }
+  },
+  "role_to_archetype_pool": {
+    "contrast": ["split_morph", "radial_counter", "branch_diagram"],
+    "metric_scale": ["progress_slider", "radial_counter", "split_morph"],
+    "sequence_flow": ["slot_transfer", "branch_diagram", "progress_slider"],
+    "rule_gate": ["gate_checklist", "branch_diagram", "split_morph"],
+    "cause_effect": ["ambient_scene", "branch_diagram", "slot_transfer"],
+    "payoff_thesis": ["focal_reveal", "radial_counter", "ambient_scene"]
+  },
+  "auto_glossary_example": {
+    "kosher": "qashar",
+    "parsah": "farsakh",
+    "varsah": "farsakh",
+    "tak birotul ihrom": "takbiratul ihram",
+    "takdim": "taqdim",
+    "takhir": "ta'khir"
+  }
+}
