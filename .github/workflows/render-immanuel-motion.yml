@@ -54,9 +54,8 @@ jobs:
 
       - name: Render Video Remotion
         run: |
-          mkdir -p out
-          cp src/materi.json src/input-props.json
-          npx remotion render DynamicMotionVideo out/video_1.mp4 --props=./src/materi.json --codec h264 --crf 24
+             mkdir -p out
+             npx remotion render DynamicMotionVideo out/video_1.mp4 --props=./src/input-props.json --codec h264 --crf 24
 
       - name: Kompres Video Jika Melebihi 45 MB (Limit Telegram 50 MB)
         run: |
