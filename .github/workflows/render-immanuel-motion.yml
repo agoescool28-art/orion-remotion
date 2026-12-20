@@ -40,7 +40,7 @@ jobs:
 
       - name: Install Node Dependencies
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm install @google/genai --no-save
 
       - name: Generate Scene JSON
