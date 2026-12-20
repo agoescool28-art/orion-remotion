@@ -1,10 +1,10 @@
 import React from "react";
 import {
-  AbsoluteFill,
   Img,
   Video,
   interpolate,
   spring,
+  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
@@ -57,17 +57,27 @@ const ICONS: Record<string, string> = {
   moon: "🌙",
 };
 
+const isVideoAsset = (src?: string) =>
+  Boolean(src && /\.(mp4|webm|mov)(\?.*)?$/i.test(src));
+
 export const VisualStage: React.FC<VisualStageProps> = ({
   layoutType,
   theme = "editorial-paper",
   accentColor,
   imageUrl,
   videoUrl,
+  mediaFile,
   visualData,
   sceneDurationInFrames,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+
+  const resolvedMedia = mediaFile ? staticFile(mediaFile) : undefined;
+  const resolvedVideo =
+    videoUrl || (isVideoAsset(mediaFile) ? resolvedMedia : undefined);
+  const resolvedImage =
+    imageUrl || (!isVideoAsset(mediaFile) ? resolvedMedia : undefined);
 
   const isPaper = theme === "editorial-paper";
   const cardBg = isPaper ? "#FFFFFF" : "rgba(255, 255, 255, 0.07)";
@@ -80,15 +90,14 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     ? "6px 6px 0px #18181B"
     : "0 12px 32px rgba(0, 0, 0, 0.45)";
 
-  // Subtle Ken Burns zoom untuk media pendukung
   const mediaScale = interpolate(
     frame,
-    [0, sceneDurationInFrames],
+    [0, Math.max(1, sceneDurationInFrames)],
     [1.0, 1.12],
     { extrapolateRight: "clamp" }
   );
 
-  const hasMedia = Boolean(videoUrl || imageUrl);
+  const hasMedia = Boolean(resolvedVideo || resolvedImage);
 
   const renderMediaBanner = (height = 340) => {
     if (!hasMedia) return null;
@@ -108,9 +117,9 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           opacity: enter,
         }}
       >
-        {videoUrl ? (
+        {resolvedVideo ? (
           <Video
-            src={videoUrl}
+            src={resolvedVideo}
             muted
             loop
             style={{
@@ -120,9 +129,9 @@ export const VisualStage: React.FC<VisualStageProps> = ({
               transform: `scale(${mediaScale})`,
             }}
           />
-        ) : imageUrl ? (
+        ) : resolvedImage ? (
           <Img
-            src={imageUrl}
+            src={resolvedImage}
             style={{
               width: "100%",
               height: "100%",
@@ -145,7 +154,50 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   };
 
-  // 1. HERO HOOK (Media dominan + kartu status dinamis)
+  if (layoutType === "metric-chart" && visualData?.metrics?.length) {
+    return (
+      <div style={{ width: "100%", display: "flex", flexDirection: "column" }}>
+        {renderMediaBanner(300)}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            gap: 18,
+          }}
+        >
+          {visualData.metrics.map((metric, idx) => {
+            const p = spring({
+              frame: Math.max(0, frame - idx * 8),
+              fps,
+              config: { damping: 14 },
+            });
+            return (
+              <div
+                key={`${metric.label}-${idx}`}
+                style={{
+                  background: cardBg,
+                  border: borderStyle,
+                  boxShadow: shadowStyle,
+                  borderRadius: 20,
+                  padding: "24px 22px",
+                  opacity: p,
+                  transform: `translateY(${(1 - p) * 20}px)`,
+                }}
+              >
+                <div style={{ fontSize: 52, fontWeight: 900, color: accentColor }}>
+                  {metric.value}
+                </div>
+                <div style={{ fontSize: 22, fontWeight: 700, color: textColor }}>
+                  {metric.label}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   if (layoutType === "hero-hook") {
     return (
       <div style={{ width: "100%", display: "flex", flexDirection: "column" }}>
@@ -189,7 +241,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // 2. SPLIT COMPARISON (Perbandingan 2 kolom dengan progres bertahap)
   if (layoutType === "split-comparison" && visualData) {
     const left = visualData.leftSide;
     const right = visualData.rightSide;
@@ -205,14 +256,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     return (
       <div style={{ width: "100%", display: "flex", flexDirection: "column" }}>
         {renderMediaBanner(300)}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 22,
-            width: "100%",
-          }}
-        >
+        <div style={{ display: "flex", flexDirection: "column", gap: 22, width: "100%" }}>
           {left && (
             <div
               style={{
@@ -242,10 +286,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
               </div>
               {left.points.map((pt, i) => {
                 const ptDelay = i * 18 + 8;
-                const ptVis = spring({
-                  frame: Math.max(0, frame - ptDelay),
-                  fps,
-                });
+                const ptVis = spring({ frame: Math.max(0, frame - ptDelay), fps });
                 return (
                   <div
                     key={i}
@@ -258,7 +299,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                       transform: `translateY(${interpolate(ptVis, [0, 1], [12, 0])}px)`,
                     }}
                   >
-                    • {pt}
+                    - {pt}
                   </div>
                 );
               })}
@@ -294,10 +335,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
               </div>
               {right.points.map((pt, i) => {
                 const ptDelay = midPoint + i * 18 + 8;
-                const ptVis = spring({
-                  frame: Math.max(0, frame - ptDelay),
-                  fps,
-                });
+                const ptVis = spring({ frame: Math.max(0, frame - ptDelay), fps });
                 return (
                   <div
                     key={i}
@@ -310,7 +348,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                       transform: `translateY(${interpolate(ptVis, [0, 1], [12, 0])}px)`,
                     }}
                   >
-                    • {pt}
+                    - {pt}
                   </div>
                 );
               })}
@@ -321,7 +359,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // 3. PROCESS FLOW / BULLET CARDS / CYCLE LOOP (Checklist progresif ala video_2.mp4)
   const steps = visualData?.steps || [];
   return (
     <div style={{ width: "100%", display: "flex", flexDirection: "column" }}>
@@ -336,15 +373,12 @@ export const VisualStage: React.FC<VisualStageProps> = ({
             fps,
             config: { damping: 13 },
           });
-
-          // Animasi centang / coret aktif 25 frame setelah kartu muncul
           const actionProgress = interpolate(
             frame - (stepStart + 25),
             [0, 12],
             [0, 1],
             { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
           );
-
           const iconChar = ICONS[step.icon || "check"] || "✦";
 
           return (
@@ -382,33 +416,16 @@ export const VisualStage: React.FC<VisualStageProps> = ({
               >
                 {iconChar}
               </div>
-
               <div style={{ flex: 1 }}>
-                <div
-                  style={{
-                    fontSize: 30,
-                    fontWeight: 800,
-                    color: textColor,
-                    lineHeight: 1.2,
-                  }}
-                >
+                <div style={{ fontSize: 30, fontWeight: 800, color: textColor, lineHeight: 1.2 }}>
                   {step.title}
                 </div>
                 {step.detail && (
-                  <div
-                    style={{
-                      fontSize: 24,
-                      fontWeight: 500,
-                      color: subTextColor,
-                      marginTop: 6,
-                    }}
-                  >
+                  <div style={{ fontSize: 24, fontWeight: 500, color: subTextColor, marginTop: 6 }}>
                     {step.detail}
                   </div>
                 )}
               </div>
-
-              {/* Indikator centang hijau bertahap ala video_2.mp4 */}
               <div
                 style={{
                   fontSize: 32,
@@ -420,23 +437,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
               >
                 {step.strike ? "✕" : "✓"}
               </div>
-
-              {/* Garis coret merah jika step.strike = true */}
-              {step.strike && (
-                <div
-                  style={{
-                    position: "absolute",
-                    left: 20,
-                    right: 20,
-                    top: "50%",
-                    height: 5,
-                    background: "#DC2626",
-                    borderRadius: 4,
-                    transform: `scaleX(${actionProgress})`,
-                    transformOrigin: "left center",
-                  }}
-                />
-              )}
             </div>
           );
         })}
