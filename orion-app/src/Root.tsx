@@ -1,8 +1,8 @@
-
 import React from "react";
 import {Composition} from "remotion";
 import {project} from "./project";
 import {FullNarrative} from "./FullNarrative";
+import {IndustryEvolution, INDUSTRY_DURATION} from "./IndustryEvolution";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -19,6 +19,14 @@ export const RemotionRoot: React.FC = () => {
         fps={project.fps}
         width={project.width}
         height={project.height}
+      />
+      <Composition
+        id="INDUSTRY-EVOLUTION-50"
+        component={IndustryEvolution}
+        durationInFrames={INDUSTRY_DURATION}
+        fps={30}
+        width={1080}
+        height={1920}
       />
     </>
   );
