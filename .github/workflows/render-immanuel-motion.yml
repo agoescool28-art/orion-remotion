@@ -51,7 +51,12 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: node scripts/generate.mjs
-
+       - name: Ensure Ambient SFX Exists
+         run: |
+               mkdir -p public/sfx
+               if [ ! -s public/sfx/ambient_bed.wav ]; then
+               ffmpeg -y -f lavfi -i anullsrc=r=44100:cl=stereo -t 12 -c:a pcm_s16le public/sfx/ambient_bed.wav
+               fi
       - name: Render Video Remotion
         run: |
               mkdir -p out
