@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "start": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts OrionThreatOfExcellence out/orion-threat-of-excellence-v2.mp4",
+    "render": "remotion render src/index.ts DynamicMotionVideo out/video_1.mp4 --props=./src/materi.json",
     "render:gemini-vo": "remotion render src/index.ts OrionThreatOfExcellence out/orion-gemini-vo.mp4",
     "render:toyota-way-preview": "remotion render src/index.ts ToyotaWay out/toyota-way-clean-preview-v1.mp4 --frames=0-299",
     "render:toyota-way": "remotion render src/index.ts ToyotaWay out/toyota-way-clean-preview-v1.mp4",
@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@google/genai": "1.0.0",
-    "@google/generative-ai": "0.24.1",
     "@react-three/fiber": "8.18.0",
     "@remotion/bundler": "4.0.542",
     "@remotion/cli": "4.0.542",
