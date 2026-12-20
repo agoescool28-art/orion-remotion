@@ -50,15 +50,18 @@ jobs:
           IDE_KONTEN: ${{ github.event.inputs.ide_konten }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
-        run: node scripts/generate.mjs
-       - name: Ensure Ambient SFX Exists
-         run: |
-               mkdir -p public/sfx
-               if [ ! -s public/sfx/ambient_bed.wav ]; then
-               ffmpeg -y -f lavfi -i anullsrc=r=44100:cl=stereo -t 12 -c:a pcm_s16le public/sfx/ambient_bed.wav
-               fi
-      - name: Render Video Remotion
+       - name: Generate Scene JSON
+         run: node scripts/generate.mjs
+
+      - name: Ensure Ambient SFX Exists
         run: |
+              mkdir -p public/sfx
+              if [ ! -s public/sfx/ambient_bed.wav ]; then
+              ffmpeg -y -f lavfi -i anullsrc=r=44100:cl=stereo -t 12 -c:a pcm_s16le public/sfx/ambient_bed.wav
+              fi
+
+       - name: Render Video Remotion
+         run: |
               mkdir -p out
               cp src/materi.json src/input-props.json
               node -e 'const d = require("./src/materi.json"); console.log("PROPS CHECK:", { audioFile: d.audioFile, fps: d.fps, durationInFrames: d.durationInFrames, scenes: d.scenes?.length });'
