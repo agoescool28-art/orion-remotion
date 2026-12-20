@@ -1129,7 +1129,33 @@ const SmartStudioStage: React.FC<{ scene: SceneItem; theme: string }> = ({
     </AbsoluteFill>
   );
 };
+function safeInterpolate(
+  frame: number,
+  inputRange: number[],
+  outputRange: number[],
+  extrapolateLeft: "clamp" | "extend" | "identity" = "clamp",
+  extrapolateRight: "clamp" | "extend" | "identity" = "clamp"
+) {
+  if (!Array.isArray(inputRange) || inputRange.length < 2) {
+    return outputRange[0] ?? 0;
+  }
 
+  const normalizedInput: number[] = [Number(inputRange[0]) || 0];
+  const normalizedOutput: number[] = [Number(outputRange[0]) ?? 0];
+
+  for (let i = 1; i < inputRange.length; i++) {
+    const prev = normalizedInput[normalizedInput.length - 1];
+    const nextRaw = Number(inputRange[i]);
+    const next = Number.isFinite(nextRaw) && nextRaw > prev ? nextRaw : prev + 1;
+    normalizedInput.push(next);
+    normalizedOutput.push(Number(outputRange[i] ?? outputRange[outputRange.length - 1] ?? 0));
+  }
+
+  return interpolate(frame, normalizedInput, normalizedOutput, {
+    extrapolateLeft,
+    extrapolateRight
+  });
+}
 export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => {
   const frame = useCurrentFrame();
   const scenes = Array.isArray(props.scenes) ? props.scenes : [];
