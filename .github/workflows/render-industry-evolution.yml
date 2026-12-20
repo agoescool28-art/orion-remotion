@@ -39,7 +39,7 @@ jobs:
         run: python -m pip install --upgrade edge-tts
       - name: Generate Indonesian male narration
         run: |
-          edge-tts --voice id-ID-ArdiNeural --rate="+0%" --text-file scripts/industry-evolution-vo.txt --write-media public/industry-evolution-vo.mp3
+          edge-tts --voice id-ID-ArdiNeural --rate="+0%" --file scripts/industry-evolution-vo.txt --write-media public/industry-evolution-vo.mp3
       - name: Generate original industrial-cinematic music
         run: python scripts/create_industry_music.py
       - name: TypeScript validation
