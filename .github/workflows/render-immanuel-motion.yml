@@ -43,6 +43,26 @@ jobs:
           npm install --no-audit --no-fund
           npm install @google/genai --no-save
 
+      - name: Extract Audio Timestamps
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          from faster_whisper import WhisperModel
+          audio = f"public/{sys.argv[1]}"
+          model = WhisperModel("small", compute_type="int8")
+          segments, _ = model.transcribe(audio, language="id", word_timestamps=True)
+          out = []
+          for s in segments:
+          out.append({
+             "start": round(s.start, 2),
+             "end": round(s.end, 2),
+             "text": s.text.strip(),
+             "words": [{"w": w.word.strip(), "t": round(w.start, 2)} for w in (s.words or [])]
+          })
+       with open("public/transcript_timing.json", "w") as f:
+              json.dump(out, f, ensure_ascii=False, indent=2)
+         PY "${{ github.event.inputs.audio_file }}"
+        
       - name: Generate Scene JSON
         env:
           AUDIO_FILE: ${{ github.event.inputs.audio_file }}
