@@ -15,7 +15,8 @@ const RobotArm:React.FC<{x:number;y:number;phase:number;color?:string}> = ({x,y,
  return <g stroke={color} strokeWidth="22" strokeLinecap="round" fill="none"><path d={`M${x} ${y} L${x2} ${y2} L${x3} ${y3}`}/><circle cx={x} cy={y} r="29" fill="#43534D" stroke={color} strokeWidth="12"/><circle cx={x2} cy={y2} r="21" fill="#43534D" stroke={color} strokeWidth="10"/><path d={`M${x3} ${y3} l28 -18 m-28 18 l28 18`} stroke={C.paper} strokeWidth="9"/></g>;
 };
 const FactoryArt:React.FC<{era:number;frame:number}> = ({era,frame})=>{
- const t=frame/FPS;
+ const {fps}=useVideoConfig();
+ const t=frame/fps;
  return <svg viewBox="0 0 1080 900" width="100%" height="100%" style={{overflow:"visible"}}>
   <defs><linearGradient id="floor" x2="0" y2="1"><stop stopColor="#314039"/><stop offset="1" stopColor="#151E19"/></linearGradient><radialGradient id="glow"><stop stopColor={era===3?C.cyan:era===4?C.green:C.gold} stopOpacity=".35"/><stop offset="1" stopColor="#101713" stopOpacity="0"/></radialGradient></defs>
   <ellipse cx="540" cy="475" rx="480" ry="380" fill="url(#glow)"/>
@@ -95,7 +96,7 @@ const EraScene:React.FC<{era:number;name:string;tag:string;desc:string;period:st
   <div style={{position:"absolute",left:80,right:80,bottom:115,height:3,background:"#59665E"}}><div style={{height:"100%",width:`${interpolate(f,[0,270],[0,100],clamp)}%`,background:accent}}/></div>
  </AbsoluteFill>;
 };
-const Outro:React.FC=()=>{const f=useCurrentFrame();return <AbsoluteFill style={{background:C.bg,color:C.paper,justifyContent:"center",padding:88}}>
+const Outro:React.FC=()=>{return <AbsoluteFill style={{background:C.bg,color:C.paper,justifyContent:"center",padding:88}}>
  <div style={{fontSize:22,color:C.gold,letterSpacing:6,fontWeight:800}}>THE NEXT INDUSTRIAL CHAPTER</div>
  <div style={{fontSize:86,lineHeight:.98,fontWeight:950,marginTop:38}}>MESIN<br/>BERKEMBANG.<br/><span style={{color:C.gold}}>MANUSIA</span><br/>TETAP MENJADI<br/>PUSATNYA.</div>
  <div style={{fontSize:32,color:C.muted,marginTop:48,lineHeight:1.3}}>Masa depan manufaktur dibangun melalui teknologi, kreativitas, dan kolaborasi manusia.</div>
