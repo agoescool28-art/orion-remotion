@@ -14,7 +14,7 @@ const calculateDynamicMetadata: CalculateMetadataFunction<DynamicMotionVideoProp
   };
   const scenes = Array.isArray(rawProps.scenes) ? rawProps.scenes : [];
   const fps =
-    typeof rawProps.fps === "number" && rawProps.fps > 0 ? rawProps.fps : FPS;
+    typeof rawProps.fps === "number" && rawProps.fps > 0 ? Math.round(rawProps.fps) : FPS;
 
   const computedFrames = scenes.reduce((acc, scene) => {
     const frames =
@@ -28,12 +28,26 @@ const calculateDynamicMetadata: CalculateMetadataFunction<DynamicMotionVideoProp
     return acc + Math.max(15, Math.round(frames));
   }, 0);
 
+  const maxSceneEndFrame = scenes.reduce((maxEnd, scene, idx) => {
+    const start =
+      typeof scene?.startFrame === "number" && scene.startFrame >= 0
+        ? Math.round(scene.startFrame)
+        : idx * 90;
+    const dur =
+      typeof scene?.durationInFrames === "number" && scene.durationInFrames > 0
+        ? Math.round(scene.durationInFrames)
+        : typeof scene?.endFrame === "number" && scene.endFrame > start
+        ? Math.round(scene.endFrame - start)
+        : 90;
+    return Math.max(maxEnd, start + dur);
+  }, 0);
+
   const audioFrames =
     typeof rawProps.durationSeconds === "number" && rawProps.durationSeconds > 0
       ? Math.round(rawProps.durationSeconds * fps)
       : 0;
 
-  const finalDuration =
+  const baseDuration =
     typeof rawProps.durationInFrames === "number" && rawProps.durationInFrames > 0
       ? Math.round(rawProps.durationInFrames)
       : typeof rawProps.totalDurationInFrames === "number" &&
@@ -41,12 +55,14 @@ const calculateDynamicMetadata: CalculateMetadataFunction<DynamicMotionVideoProp
       ? Math.round(rawProps.totalDurationInFrames)
       : Math.max(computedFrames, audioFrames, 180);
 
+  const finalDuration = Math.max(baseDuration, maxSceneEndFrame, 180);
+
   return {
     durationInFrames: finalDuration,
     fps,
-    width: typeof rawProps.width === "number" && rawProps.width > 0 ? rawProps.width : 1080,
+    width: typeof rawProps.width === "number" && rawProps.width > 0 ? Math.round(rawProps.width) : 1080,
     height:
-      typeof rawProps.height === "number" && rawProps.height > 0 ? rawProps.height : 1920
+      typeof rawProps.height === "number" && rawProps.height > 0 ? Math.round(rawProps.height) : 1920
   };
 };
 
