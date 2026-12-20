@@ -55,8 +55,25 @@ export interface DynamicMotionVideoProps {
   height?: number;
   durationInFrames?: number;
   audioFile?: string;
+  enableAmbientBed?: boolean;
+  ambientAudioFile?: string;
   scenes?: SmartSceneItem[];
 }
+
+const DEFAULT_MONTHLY_BREAKDOWN: MonthlyBarItem[] = [
+  { month: "Jan", days: 18 },
+  { month: "Feb", days: 20.5 },
+  { month: "Mar", days: 21, tag: "SO" },
+  { month: "Apr", days: 20 },
+  { month: "May", days: 19 },
+  { month: "Jun", days: 20, tag: "SO" },
+  { month: "Jul", days: 21, tag: "FD" },
+  { month: "Aug", days: 21 },
+  { month: "Sep", days: 21, tag: "SO" },
+  { month: "Oct", days: 21 },
+  { month: "Nov", days: 21 },
+  { month: "Dec", days: 21, tag: "SO" }
+];
 
 function safeInterpolate(
   frame: number,
@@ -122,15 +139,47 @@ const ClaudeMetricCardGrid: React.FC<{
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 26, width: "100%" }}>
       <div style={{ opacity: headerP, transform: `translateY(${(1 - headerP) * -18}px)` }}>
-        <div style={{ height: 6, borderRadius: 999, backgroundColor: palette.glow, marginBottom: 18 }} />
-        <div style={{ display: "flex", justifyContent: "space-between", color: "#E2E8F0", fontSize: 26, fontWeight: 700, letterSpacing: 1.5 }}>
+        <div
+          style={{
+            height: 6,
+            borderRadius: 999,
+            backgroundColor: palette.glow,
+            marginBottom: 18
+          }}
+        />
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            color: "#E2E8F0",
+            fontSize: 26,
+            fontWeight: 700,
+            letterSpacing: 1.5
+          }}
+        >
           <span>PT AISIN INDONESIA</span>
           <span style={{ color: palette.glow }}>2027</span>
         </div>
-        <div style={{ color: palette.glow, fontSize: 24, fontWeight: 700, letterSpacing: 2, marginTop: 18 }}>
+        <div
+          style={{
+            color: palette.glow,
+            fontSize: 24,
+            fontWeight: 700,
+            letterSpacing: 2,
+            marginTop: 18
+          }}
+        >
           {scene.chapterLabel || "CHAPTER 02"}
         </div>
-        <div style={{ color: "#FFFFFF", fontSize: 54, fontWeight: 800, lineHeight: 1.08, marginTop: 6 }}>
+        <div
+          style={{
+            color: "#FFFFFF",
+            fontSize: 54,
+            fontWeight: 800,
+            lineHeight: 1.08,
+            marginTop: 6
+          }}
+        >
           {scene.title || "365 HARI"}
         </div>
       </div>
@@ -169,10 +218,24 @@ const ClaudeMetricCardGrid: React.FC<{
                 boxShadow: "0 10px 24px rgba(15, 23, 42, 0.08)"
               }}
             >
-              <div style={{ fontSize: 62, fontWeight: 800, lineHeight: 1, color: card.accent || palette.primary }}>
+              <div
+                style={{
+                  fontSize: 62,
+                  fontWeight: 800,
+                  lineHeight: 1,
+                  color: card.accent || palette.primary
+                }}
+              >
                 {card.value}
               </div>
-              <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: 1.4, color: "#0F172A" }}>
+              <div
+                style={{
+                  fontSize: 22,
+                  fontWeight: 700,
+                  letterSpacing: 1.4,
+                  color: "#0F172A"
+                }}
+              >
                 {card.label}
               </div>
             </div>
@@ -199,14 +262,27 @@ const ClaudeMetricCardGrid: React.FC<{
   );
 };
 
-const MonthlyBarStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({ scene, fps }) => {
+const MonthlyBarStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({
+  scene,
+  fps
+}) => {
   const frame = useCurrentFrame();
   const palette = ACCENT_MAP[scene.accentVariant || "cyan"];
-  const items = scene.monthlyBreakdown || [];
+  const items =
+    scene.monthlyBreakdown && scene.monthlyBreakdown.length > 0
+      ? scene.monthlyBreakdown
+      : DEFAULT_MONTHLY_BREAKDOWN;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 22, width: "100%" }}>
-      <div style={{ color: palette.glow, fontSize: 24, fontWeight: 700, letterSpacing: 2 }}>
+      <div
+        style={{
+          color: palette.glow,
+          fontSize: 24,
+          fontWeight: 700,
+          letterSpacing: 2
+        }}
+      >
         {scene.chapterLabel || "DISTRIBUSI BULANAN"}
       </div>
       <div style={{ color: "#FFFFFF", fontSize: 44, fontWeight: 800 }}>
@@ -224,7 +300,11 @@ const MonthlyBarStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({ sce
       >
         {items.map((item, i) => {
           const delay = i * 4;
-          const p = spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 180 } });
+          const p = spring({
+            frame: Math.max(0, frame - delay),
+            fps,
+            config: { damping: 180 }
+          });
           const pct = Math.min(100, (item.days / 23) * 100);
           return (
             <div
@@ -237,13 +317,44 @@ const MonthlyBarStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({ sce
                 opacity: p
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", color: "#CBD5E1", fontSize: 20, fontWeight: 700 }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  color: "#CBD5E1",
+                  fontSize: 20,
+                  fontWeight: 700
+                }}
+              >
                 <span>{item.month}</span>
                 {item.tag ? <span style={{ color: palette.glow }}>{item.tag}</span> : null}
               </div>
-              <div style={{ color: "#FFFFFF", fontSize: 34, fontWeight: 800, marginTop: 8 }}>{item.days}</div>
-              <div style={{ height: 8, backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 999, marginTop: 10, overflow: "hidden" }}>
-                <div style={{ width: `${pct * p}%`, height: "100%", backgroundColor: palette.glow }} />
+              <div
+                style={{
+                  color: "#FFFFFF",
+                  fontSize: 34,
+                  fontWeight: 800,
+                  marginTop: 8
+                }}
+              >
+                {item.days}
+              </div>
+              <div
+                style={{
+                  height: 8,
+                  backgroundColor: "rgba(255,255,255,0.12)",
+                  borderRadius: 999,
+                  marginTop: 10,
+                  overflow: "hidden"
+                }}
+              >
+                <div
+                  style={{
+                    width: `${pct * p}%`,
+                    height: "100%",
+                    backgroundColor: palette.glow
+                  }}
+                />
               </div>
             </div>
           );
@@ -253,7 +364,10 @@ const MonthlyBarStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({ sce
   );
 };
 
-const ShiftMatrixStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({ scene, fps }) => {
+const ShiftMatrixStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({
+  scene,
+  fps
+}) => {
   const frame = useCurrentFrame();
   const palette = ACCENT_MAP[scene.accentVariant || "indigo"];
   const cards = scene.operationalCards || [
@@ -264,7 +378,14 @@ const ShiftMatrixStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({ sc
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 22, width: "100%" }}>
-      <div style={{ color: palette.glow, fontSize: 24, fontWeight: 700, letterSpacing: 2 }}>
+      <div
+        style={{
+          color: palette.glow,
+          fontSize: 24,
+          fontWeight: 700,
+          letterSpacing: 2
+        }}
+      >
         PENGATURAN OPERASIONAL
       </div>
       <div style={{ color: "#FFFFFF", fontSize: 44, fontWeight: 800 }}>
@@ -272,7 +393,11 @@ const ShiftMatrixStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({ sc
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
         {cards.map((c, idx) => {
-          const p = spring({ frame: Math.max(0, frame - idx * 10), fps, config: { damping: 170 } });
+          const p = spring({
+            frame: Math.max(0, frame - idx * 10),
+            fps,
+            config: { damping: 170 }
+          });
           return (
             <div
               key={c.title}
@@ -289,11 +414,28 @@ const ShiftMatrixStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({ sc
               }}
             >
               <div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: palette.primary }}>{c.badge}</div>
+                <div
+                  style={{
+                    fontSize: 20,
+                    fontWeight: 800,
+                    color: palette.primary
+                  }}
+                >
+                  {c.badge}
+                </div>
                 <div style={{ fontSize: 34, fontWeight: 800 }}>{c.title}</div>
-                <div style={{ fontSize: 24, color: "#475569", marginTop: 4 }}>{c.detail}</div>
+                <div style={{ fontSize: 24, color: "#475569", marginTop: 4 }}>
+                  {c.detail}
+                </div>
               </div>
-              <div style={{ width: 14, height: 74, borderRadius: 999, backgroundColor: palette.glow }} />
+              <div
+                style={{
+                  width: 14,
+                  height: 74,
+                  borderRadius: 999,
+                  backgroundColor: palette.glow
+                }}
+              />
             </div>
           );
         })}
@@ -302,7 +444,10 @@ const ShiftMatrixStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({ sc
   );
 };
 
-const SceneBody: React.FC<{ scene: SmartSceneItem; fps: number }> = ({ scene, fps }) => {
+const SceneBody: React.FC<{ scene: SmartSceneItem; fps: number }> = ({
+  scene,
+  fps
+}) => {
   const frame = useCurrentFrame();
   const palette = ACCENT_MAP[scene.accentVariant || "cyan"];
   const arch = scene.archetype || scene.layoutType || "callout-split";
@@ -341,16 +486,41 @@ const SceneBody: React.FC<{ scene: SmartSceneItem; fps: number }> = ({ scene, fp
           <ShiftMatrixStage scene={scene} fps={fps} />
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-            <div style={{ color: palette.glow, fontSize: 24, fontWeight: 700, letterSpacing: 2 }}>
+            <div
+              style={{
+                color: palette.glow,
+                fontSize: 24,
+                fontWeight: 700,
+                letterSpacing: 2
+              }}
+            >
               {scene.chapterLabel || "SMART AUTO"}
             </div>
-            <div style={{ color: "#FFFFFF", fontSize: 58, fontWeight: 800, lineHeight: 1.12 }}>
+            <div
+              style={{
+                color: "#FFFFFF",
+                fontSize: 58,
+                fontWeight: 800,
+                lineHeight: 1.12
+              }}
+            >
               {scene.title || "PT AISIN INDONESIA 2027"}
             </div>
             {Array.isArray(scene.bullets) && scene.bullets.length > 0 ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 12 }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 14,
+                  marginTop: 12
+                }}
+              >
                 {scene.bullets.map((b, i) => {
-                  const p = spring({ frame: Math.max(0, frame - i * 9), fps, config: { damping: 180 } });
+                  const p = spring({
+                    frame: Math.max(0, frame - i * 9),
+                    fps,
+                    config: { damping: 180 }
+                  });
                   return (
                     <div
                       key={`${b}-${i}`}
@@ -395,9 +565,14 @@ const SceneBody: React.FC<{ scene: SmartSceneItem; fps: number }> = ({ scene, fp
 
 export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const totalFrames = Math.max(180, Number(props.durationInFrames) || 180);
+  const { fps, durationInFrames: configDuration } = useVideoConfig();
+  const totalFrames = Math.max(
+    180,
+    Number(props.durationInFrames) || Number(configDuration) || 180
+  );
   const audioFile = (props.audioFile || "").trim();
+  const ambientAudioFile = (props.ambientAudioFile || "sfx/ambient_bed.wav").trim();
+  const enableAmbientBed = Boolean(props.enableAmbientBed);
   const scenes = Array.isArray(props.scenes) ? props.scenes : [];
 
   const fadeInEnd = Math.min(30, Math.max(1, totalFrames - 1));
@@ -414,13 +589,16 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => 
   return (
     <AbsoluteFill
       style={{
-        background: "radial-gradient(circle at 20% 10%, #0E3A54 0%, #061420 65%, #030A11 100%)"
+        background:
+          "radial-gradient(circle at 20% 10%, #0E3A54 0%, #061420 65%, #030A11 100%)"
       }}
     >
       {audioFile ? <Audio src={staticFile(audioFile)} volume={1} /> : null}
-      <Loop durationInFrames={360}>
-        <Audio src={staticFile("sfx/ambient_bed.wav")} volume={ambientVolume} />
-      </Loop>
+      {enableAmbientBed && ambientVolume > 0 ? (
+        <Loop durationInFrames={360}>
+          <Audio src={staticFile(ambientAudioFile)} volume={ambientVolume} />
+        </Loop>
+      ) : null}
 
       {scenes.map((scene, idx) => {
         const from = Math.max(0, Math.round(scene.startFrame ?? idx * 180));
