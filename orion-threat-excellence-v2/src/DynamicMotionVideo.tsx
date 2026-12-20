@@ -1240,12 +1240,24 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = (props) => 
   return baseScenes;
 }, [props.scenes, props.smartBeats]);
     const activePalette = getThemePalette(theme);
-  const ambientVolume = interpolate(
-    frame,
-    [0, 30, Math.max(31, totalFrames - 45), totalFrames],
-    [0, 0.11, 0.11, 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
+  const fadeInEnd = Math.min(30, Math.max(1, totalFrames - 1));
+const fadeOutStart = Math.max(fadeInEnd + 1, totalFrames - 45);
+const ambientVolume =
+  totalFrames <= 2
+    ? 0.11
+    : fadeOutStart < totalFrames
+    ? interpolate(
+        frame,
+        [0, fadeInEnd, fadeOutStart, totalFrames],
+        [0, 0.11, 0.11, 0],
+        { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+      )
+    : interpolate(
+        frame,
+        [0, fadeInEnd, totalFrames],
+        [0, 0.11, 0],
+        { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+      );
 
   return (
     <AbsoluteFill style={{ backgroundColor: activePalette.bgBottom }}>
