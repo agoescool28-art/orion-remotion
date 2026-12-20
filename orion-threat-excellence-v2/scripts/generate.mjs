@@ -175,20 +175,55 @@ function toSmartTitleCase(str = "") {
     .join(" ");
 }
 
+function stripJsonNoise(raw = "") {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return trimmed;
+  try {
+    const parsed = JSON.parse(trimmed);
+    const beats = Array.isArray(parsed?.scenes)
+      ? parsed.scenes
+      : Array.isArray(parsed?.smartBeats)
+      ? parsed.smartBeats
+      : [];
+    const voJoined = beats
+      .map((b) => b?.vo || b?.subtitle || b?.subheadline || "")
+      .filter(Boolean)
+      .join(" ");
+    return cleanText(voJoined || parsed?.title || "");
+  } catch {
+    return cleanText(trimmed.replace(/[{}\[\]"]/g, " "));
+  }
+}
+
 function tryParseDirectJson(raw = "") {
-  const trimmed = raw.trim();
+  const trimmed = String(raw || "").trim();
   if (!trimmed.startsWith("{")) return null;
   try {
     const obj = JSON.parse(trimmed);
-    if (obj && Array.isArray(obj.scenes) && obj.scenes.length > 0) {
-      return obj;
+    if (Array.isArray(obj.scenes) && obj.scenes.length > 0) return obj;
+    if (Array.isArray(obj.smartBeats) && obj.smartBeats.length > 0) {
+      return {
+        ...obj,
+        scenes: obj.smartBeats.map((beat, idx) => ({
+          id: beat.id ?? idx + 1,
+          startSec:
+            typeof beat.startFrame === "number" ? beat.startFrame / FPS : undefined,
+          endSec:
+            typeof beat.endFrame === "number" ? beat.endFrame / FPS : undefined,
+          headline: beat.headline || beat.title || `BAGIAN ${idx + 1}`,
+          headlineAccent: beat.metric || "",
+          kicker: beat.badge || beat.kicker || `SCENE ${idx + 1}`,
+          subtitle: cleanText(beat.vo || beat.subtitle || beat.subheadline || ""),
+          bullets: Array.isArray(beat.screenText) ? beat.screenText : [],
+          visualCue: beat.visualCue || "none"
+        }))
+      };
     }
   } catch {
     return null;
   }
   return null;
 }
-
 function getAudioDurationSeconds(audioPath) {
   try {
     const out = execFileSync(
