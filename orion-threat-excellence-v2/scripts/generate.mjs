@@ -13,9 +13,8 @@ const GEMINI_MODELS = Array.from(
   new Set(
     [
       (process.env.GEMINI_MODEL || "").trim(),
-      "gemini-3.5-flash-lite",
-      "gemini-3-flash-preview",
-      "gemini-2.5-pro"
+      "gemini-2.5-flash",
+      "gemini-2.5-pro",
     ].filter(Boolean)
   )
 );
@@ -27,7 +26,7 @@ const ARCHETYPES = [
   "bar-race",
   "shift-matrix",
   "callout-split",
-  "closing-thesis"
+  "closing-thesis",
 ];
 
 const CAMERA_MOVES = [
@@ -35,24 +34,25 @@ const CAMERA_MOVES = [
   "zoom-in-soft",
   "pan-left-subtle",
   "pan-right-subtle",
-  "breath-center"
+  "breath-center",
 ];
 
 const ACCENT_VARIANTS = ["cyan", "amber", "emerald", "indigo"];
 
+// Rekap resmi Kalender Kerja PT Aisin Indonesia 2027 (total 245 hari kerja; SO di Sep & Des)
 const DEFAULT_AISIN_MONTHLY = [
   { month: "Jan", days: 18 },
   { month: "Feb", days: 20.5 },
-  { month: "Mar", days: 21, tag: "SO" },
-  { month: "Apr", days: 20 },
-  { month: "May", days: 19 },
-  { month: "Jun", days: 20, tag: "SO" },
-  { month: "Jul", days: 21, tag: "FD" },
+  { month: "Mar", days: 13.5 },
+  { month: "Apr", days: 22 },
+  { month: "May", days: 19.5 },
+  { month: "Jun", days: 21.5 },
+  { month: "Jul", days: 22, tag: "FD" },
   { month: "Aug", days: 21 },
-  { month: "Sep", days: 21, tag: "SO" },
+  { month: "Sep", days: 22, tag: "SO" },
   { month: "Oct", days: 21 },
-  { month: "Nov", days: 21 },
-  { month: "Dec", days: 21, tag: "SO" }
+  { month: "Nov", days: 22 },
+  { month: "Dec", days: 22, tag: "SO" },
 ];
 
 function ensureDir(dir) {
@@ -100,7 +100,7 @@ function parseIdeKontenPayload(rawInput = "") {
   const stripped = text
     .replace(/```(?:json)?|```/gi, " ")
     .replace(
-      /"(?:title|theme|enableAmbientBed|ambientAudioFile|smartAutoMode|fps|width|height|audioFile|durationSeconds|durationInFrames|scenes|chapterLabel|startFrame|endFrame|layoutType|archetype|cameraMove|accentVariant|subtitle|bullets|kpiCards|monthlyBreakdown|operationalCards|value|label|month|days|tag|detail|badge|id)"\s*:/gi,
+      /"(?:title|theme|enableAmbientBed|ambientAudioFile|smartAutoMode|fps|width|height|audioFile|durationSeconds|durationInFrames|scenes|chapterLabel|startFrame|endFrame|layoutType|archetype|cameraMove|accentVariant|subtitle|narration|bullets|kpiCards|monthlyBreakdown|operationalCards|imageKeyword|mediaFile|visualData|value|label|month|days|tag|detail|badge|id)"\s*:/gi,
       " "
     )
     .replace(/[{}\[\]"]/g, " ")
@@ -120,6 +120,7 @@ function extractReadableTextFromJson(parsedJson) {
       if (!sc || typeof sc !== "object") continue;
       if (typeof sc.title === "string") parts.push(sc.title);
       if (typeof sc.subtitle === "string") parts.push(sc.subtitle);
+      if (typeof sc.narration === "string") parts.push(sc.narration);
       if (Array.isArray(sc.bullets)) {
         parts.push(...sc.bullets.filter((b) => typeof b === "string"));
       }
@@ -151,7 +152,7 @@ function detectIntentArchetype(text, idx, total, prevArchetype, kpiUsedCount = 0
   ) {
     candidate = "kpi-stagger";
   } else if (
-    /(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|grafik|per bulan|stock opname|family day)/i.test(
+    /(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|grafik|per bulan|stok opname|stock opname|family day)/i.test(
       t
     )
   ) {
@@ -183,7 +184,7 @@ function getAudioDurationSeconds(audioPath) {
         "format=duration",
         "-of",
         "default=noprint_wrappers=1:nokey=1",
-        audioPath
+        audioPath,
       ],
       { encoding: "utf8" }
     ).trim();
@@ -217,7 +218,7 @@ function ensureAmbientBedWav(filePath) {
         "[0:a]volume=0.04,afade=t=in:st=0:d=2,afade=t=out:st=9:d=3[a];[1:a]volume=0.025,afade=t=in:st=0:d=2,afade=t=out:st=9:d=3[b];[a][b]amix=inputs=2:duration=shortest,pan=stereo|c0=c0|c1=c1",
         "-c:a",
         "pcm_s16le",
-        filePath
+        filePath,
       ],
       { stdio: "ignore" }
     );
@@ -234,7 +235,7 @@ function ensureAmbientBedWav(filePath) {
         "12",
         "-c:a",
         "pcm_s16le",
-        filePath
+        filePath,
       ],
       { stdio: "ignore" }
     );
@@ -248,8 +249,20 @@ function buildImprovisedScenes(
   isCorporateCalendar,
   parsedJson
 ) {
-  const totalFrames = Math.max(180, Math.round(durationSec * FPS));
   const jsonScenes = Array.isArray(parsedJson?.scenes) ? parsedJson.scenes : [];
+  const hasExplicitDurations =
+    jsonScenes.length > 0 &&
+    jsonScenes.every(
+      (sc) => typeof sc?.durationInSeconds === "number" && sc.durationInSeconds > 0
+    );
+
+  const totalFrames = hasExplicitDurations
+    ? Math.max(
+        180,
+        jsonScenes.reduce((acc, sc) => acc + Math.max(90, Math.round(sc.durationInSeconds * FPS)), 0)
+      )
+    : Math.max(180, Math.round(durationSec * FPS));
+
   const targetCount =
     jsonScenes.length >= 4
       ? Math.min(14, jsonScenes.length)
@@ -262,25 +275,30 @@ function buildImprovisedScenes(
 
   let prevArchetype = "";
   let kpiUsedCount = 0;
+  let cursorFrame = 0;
   const scenes = [];
 
   for (let i = 0; i < targetCount; i++) {
-    const startFrame = i * baseChunk;
-    const endFrame = i === targetCount - 1 ? totalFrames : (i + 1) * baseChunk;
-    const durationInFrames = Math.max(90, endFrame - startFrame);
+    const hint = jsonScenes[i] || {};
+    const durationInFrames = hasExplicitDurations
+      ? Math.max(90, Math.round(hint.durationInSeconds * FPS))
+      : i === targetCount - 1
+      ? Math.max(90, totalFrames - cursorFrame)
+      : baseChunk;
+    const startFrame = cursorFrame;
+    const endFrame = startFrame + durationInFrames;
+    cursorFrame = endFrame;
 
     const startSec = +(startFrame / FPS).toFixed(2);
     const endSec = +(endFrame / FPS).toFixed(2);
 
-    const segWords = (words || []).filter(
-      (w) => w.start >= startSec && w.start < endSec
-    );
-    const hint = jsonScenes[i] || {};
+    const segWords = (words || []).filter((w) => w.start >= startSec && w.start < endSec);
     const hintText = cleanText(
       [
         hint.title,
         hint.subtitle,
-        Array.isArray(hint.bullets) ? hint.bullets.join(". ") : ""
+        hint.narration,
+        Array.isArray(hint.bullets) ? hint.bullets.join(". ") : "",
       ]
         .filter(Boolean)
         .join(". ")
@@ -292,13 +310,10 @@ function buildImprovisedScenes(
       sentences[i % Math.max(1, sentences.length)] ||
       `Ringkasan kalender kerja segmen ${i + 1}`;
 
-    const archetype = detectIntentArchetype(
-      segText,
-      i,
-      targetCount,
-      prevArchetype,
-      kpiUsedCount
-    );
+    const archetype =
+      typeof hint.archetype === "string" && hint.archetype.trim()
+        ? hint.archetype.trim()
+        : detectIntentArchetype(segText, i, targetCount, prevArchetype, kpiUsedCount);
     if (archetype === "kpi-stagger") kpiUsedCount += 1;
     prevArchetype = archetype;
 
@@ -312,19 +327,25 @@ function buildImprovisedScenes(
         : segText.split(/\s+/).slice(0, 5).join(" ").toUpperCase();
 
     const scene = {
-      id: i + 1,
-      chapterLabel: cleanText(hint.chapterLabel) || `CHAPTER ${String(i + 1).padStart(2, "0")}`,
+      id: hint.id ?? i + 1,
+      chapterLabel: cleanText(hint.chapterLabel || hint.badge) || `CHAPTER ${String(i + 1).padStart(2, "0")}`,
       startFrame,
       endFrame,
       durationInFrames,
+      durationInSeconds: +(durationInFrames / FPS).toFixed(2),
       startSec,
       endSec,
-      layoutType: archetype,
+      layoutType: typeof hint.layoutType === "string" ? hint.layoutType : archetype,
       archetype,
       cameraMove,
       accentVariant,
+      accentColor: typeof hint.accentColor === "string" ? hint.accentColor : undefined,
+      imageKeyword: typeof hint.imageKeyword === "string" ? hint.imageKeyword : undefined,
+      mediaFile: typeof hint.mediaFile === "string" ? hint.mediaFile : undefined,
+      visualData: hint.visualData && typeof hint.visualData === "object" ? hint.visualData : undefined,
       title: cleanText(hint.title) || fallbackTitle || `SEGMEN ${i + 1}`,
-      subtitle: cleanText(hint.subtitle) || segText,
+      subtitle: cleanText(hint.subtitle || hint.narration) || segText,
+      narration: cleanText(hint.narration || hint.subtitle) || segText,
       bullets: Array.isArray(hint.bullets)
         ? hint.bullets.map((b) => cleanText(b)).filter(Boolean).slice(0, 3)
         : undefined,
@@ -336,7 +357,7 @@ function buildImprovisedScenes(
                 { value: "365", label: "HARI" },
                 { value: "18", label: "LIBUR" },
                 { value: "5", label: "CUTI" },
-                { value: "245", label: "HARI KERJA" }
+                { value: "245", label: "HARI KERJA" },
               ]
           : undefined,
       monthlyBreakdown:
@@ -350,11 +371,11 @@ function buildImprovisedScenes(
           ? Array.isArray(hint.operationalCards) && hint.operationalCards.length > 0
             ? hint.operationalCards
             : [
-                { title: "SHIFT 1", detail: "07:15 – 16:00 WIB", badge: "PAGI" },
-                { title: "SHIFT 2", detail: "16:00 – 00:30 WIB", badge: "SORE" },
-                { title: "SHIFT 3", detail: "00:30 – 07:15 WIB", badge: "MALAM" }
+                { title: "SHIFT 1", detail: "Ketentuan per kelompok shift", badge: "PAGI" },
+                { title: "SHIFT 2", detail: "Ketentuan per kelompok shift", badge: "SORE" },
+                { title: "SHIFT 3", detail: "Ketentuan per kelompok shift", badge: "MALAM" },
               ]
-          : undefined
+          : undefined,
     };
 
     scenes.push(scene);
@@ -371,7 +392,7 @@ async function refineScenesWithGemini(transcriptText, scenes, isCorporateCalenda
   const compactInput = scenes.map((s) => ({
     id: s.id,
     archetype: s.archetype,
-    subtitle: s.subtitle
+    subtitle: s.subtitle,
   }));
 
   const prompt = `
@@ -388,7 +409,7 @@ Naskah: ${transcriptText.slice(0, 2500)}
       const resp = await ai.models.generateContent({
         model,
         contents: prompt,
-        config: { responseMimeType: "application/json" }
+        config: { responseMimeType: "application/json" },
       });
       const parsed = JSON.parse(resp.text || "{}");
       if (!Array.isArray(parsed.scenes)) continue;
@@ -406,7 +427,7 @@ Naskah: ${transcriptText.slice(0, 2500)}
           subtitle: nextSubtitle || s.subtitle,
           bullets: Array.isArray(patch.bullets)
             ? patch.bullets.map((b) => cleanText(b)).filter(Boolean).slice(0, 3)
-            : s.bullets
+            : s.bullets,
         };
       });
     } catch (e) {
@@ -422,25 +443,38 @@ async function main() {
   const ambientPath = path.join(PUBLIC_DIR, "sfx", "ambient_bed.wav");
   ensureAmbientBedWav(ambientPath);
 
-  const audioFile = (process.env.AUDIO_FILE || "kalender_aii27.mp3").trim();
-  const audioPath = path.join(PUBLIC_DIR, audioFile);
-  const durationSec = fs.existsSync(audioPath)
-    ? getAudioDurationSeconds(audioPath)
-    : 213.8;
+  const requestedAudio = (process.env.AUDIO_FILE || "").trim();
+  const candidateAudio = requestedAudio || "Kalender_Kerja_AII_2027_v2.mp4";
+  const audioPath = path.join(PUBLIC_DIR, candidateAudio);
+  const hasAudioFile = fs.existsSync(audioPath);
 
   const rawInput =
     process.env.NARRATION_TEXT ||
     process.env.IDE_KONTEN ||
-    "Kalender Kerja PT AISIN INDONESIA 2027 dengan 365 hari, 18 libur nasional, 5 cuti bersama, 245 hari kerja, Stock Opname, Family Day 3 Juli, dan pengaturan shift.";
+    "Kalender Kerja PT AISIN INDONESIA 2027 dengan 365 hari, 18 libur nasional, 5 cuti bersama, 245 hari kerja, Stok Opname, Family Day 3 Juli, dan pengaturan shift.";
 
   const { parsedJson, plainText } = parseIdeKontenPayload(rawInput);
+
+  const jsonDurationSec = Array.isArray(parsedJson?.scenes)
+    ? parsedJson.scenes.reduce(
+        (sum, sc) => sum + (typeof sc?.durationInSeconds === "number" ? sc.durationInSeconds : 0),
+        0
+      )
+    : 0;
+
+  const durationSec = hasAudioFile
+    ? getAudioDurationSeconds(audioPath)
+    : jsonDurationSec > 0
+    ? jsonDurationSec
+    : 213.8;
+
   const rawText =
     cleanText(extractReadableTextFromJson(parsedJson) || plainText) ||
-    "Kalender Kerja PT AISIN INDONESIA 2027 dengan 365 hari, 18 libur nasional, 5 cuti bersama, 245 hari kerja, Stock Opname, Family Day 3 Juli, dan pengaturan shift.";
+    "Kalender Kerja PT AISIN INDONESIA 2027 dengan 365 hari, 18 libur nasional, 5 cuti bersama, 245 hari kerja, Stok Opname, Family Day 3 Juli, dan pengaturan shift.";
 
   const isCorporateCalendar =
-    /(aisin|kalender\s+kerja|cuti\s+bersama|stock\s+opname|family\s+day)/i.test(
-      rawText + " " + audioFile
+    /(aisin|kalender\s+kerja|cuti\s+bersama|stok\s+opname|stock\s+opname|family\s+day)/i.test(
+      rawText + " " + candidateAudio
     );
 
   const baseScenes = buildImprovisedScenes(
@@ -451,28 +485,30 @@ async function main() {
     parsedJson
   );
   const scenes = await refineScenesWithGemini(rawText, baseScenes, isCorporateCalendar);
-  const durationInFrames = Math.max(180, Math.round(durationSec * FPS));
+  const durationInFrames = scenes.reduce((acc, sc) => acc + sc.durationInFrames, 0);
 
   const payload = {
     title: isCorporateCalendar
       ? "Kalender Kerja PT AISIN INDONESIA 2027"
       : "Smart Auto Motion Graphic",
-    theme: "claude-blueprint",
+    theme: "dark-glass",
+    bgColor: typeof parsedJson?.bgColor === "string" ? parsedJson.bgColor : "#0A0F1C",
+    accentColor: typeof parsedJson?.accentColor === "string" ? parsedJson.accentColor : "#38BDF8",
     enableAmbientBed: fs.existsSync(ambientPath),
     ambientAudioFile: "sfx/ambient_bed.wav",
     smartAutoMode: {
       enabled: true,
       antiMonotony: true,
       cameraImprovisation: true,
-      safeCardBinding: true
+      safeCardBinding: true,
     },
     fps: FPS,
     width: 1080,
     height: 1920,
-    audioFile,
-    durationSeconds: +durationSec.toFixed(2),
+    audioFile: hasAudioFile ? candidateAudio : undefined,
+    durationSeconds: +(durationInFrames / FPS).toFixed(2),
     durationInFrames,
-    scenes
+    scenes,
   };
 
   fs.writeFileSync(OUTPUT_JSON, JSON.stringify(payload, null, 2), "utf8");
