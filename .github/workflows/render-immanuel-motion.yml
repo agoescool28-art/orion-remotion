@@ -4,13 +4,16 @@ on:
   workflow_dispatch:
     inputs:
       audio_file:
-        description: "Nama file audio/media di public/ (kosongkan jika pakai TTS otomatis)"
-        required: false
-        default: "Kalender_Kerja_AII_2027_v2.mp4"
+        description: "Nama file audio di public/ (tanpa spasi)"
+        required: true
+        default: "kalender_aii27.mp3"
       ide_konten:
-        description: "Topik / Naskah / JSON (opsional jika sudah ada audio_file)"
+        description: "Ide atau ringkasan konten / narasi"
         required: false
         default: ""
+
+permissions:
+  contents: read
 
 jobs:
   render-remotion:
@@ -27,6 +30,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: "npm"
+          cache-dependency-path: orion-threat-excellence-v2/package-lock.json
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -36,7 +41,7 @@ jobs:
       - name: Install FFmpeg, Whisper & TTS
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install faster-whisper edge-tts gTTS
+          pip install --no-cache-dir faster-whisper edge-tts gTTS
 
       - name: Install Node Dependencies
         run: |
@@ -44,25 +49,42 @@ jobs:
           npm install @google/genai --no-save
 
       - name: Extract Audio Timestamps
+        env:
+          AUDIO_FILE: ${{ github.event.inputs.audio_file }}
         run: |
           python3 - <<'PY'
-          import json, sys
+          import json
+          import os
           from faster_whisper import WhisperModel
-          audio = f"public/{sys.argv[1]}"
+
+          audio_name = (os.environ.get("AUDIO_FILE") or "kalender_aii27.mp3").strip()
+          audio_path = os.path.join("public", audio_name)
+          os.makedirs("public", exist_ok=True)
+
+          if not os.path.exists(audio_path):
+              print(f"Audio not found at {audio_path}, skipping transcript_timing.json")
+              with open("public/transcript_timing.json", "w", encoding="utf-8") as f:
+                  json.dump([], f)
+              raise SystemExit(0)
+
           model = WhisperModel("small", compute_type="int8")
-          segments, _ = model.transcribe(audio, language="id", word_timestamps=True)
+          segments, _ = model.transcribe(audio_path, language="id", word_timestamps=True)
           out = []
           for s in segments:
-          out.append({
-             "start": round(s.start, 2),
-             "end": round(s.end, 2),
-             "text": s.text.strip(),
-             "words": [{"w": w.word.strip(), "t": round(w.start, 2)} for w in (s.words or [])]
-          })
-       with open("public/transcript_timing.json", "w") as f:
+              out.append({
+                  "start": round(s.start, 2),
+                  "end": round(s.end, 2),
+                  "text": s.text.strip(),
+                  "words": [
+                      {"w": w.word.strip(), "t": round(w.start, 2)}
+                      for w in (s.words or [])
+                  ],
+              })
+
+          with open("public/transcript_timing.json", "w", encoding="utf-8") as f:
               json.dump(out, f, ensure_ascii=False, indent=2)
-         PY "${{ github.event.inputs.audio_file }}"
-        
+          PY
+
       - name: Generate Scene JSON
         env:
           AUDIO_FILE: ${{ github.event.inputs.audio_file }}
@@ -83,7 +105,7 @@ jobs:
         run: |
           mkdir -p out
           cp src/materi.json src/input-props.json
-          node -e 'const fs = require("fs"); const d = JSON.parse(fs.readFileSync("./src/materi.json", "utf8")); console.log("PROPS CHECK:", { audioFile: d.audioFile, fps: d.fps, durationInFrames: d.durationInFrames, scenes: d.scenes?.length });'
+          node -e 'const fs = require("fs"); const d = JSON.parse(fs.readFileSync("./src/materi.json", "utf8")); console.log("PROPS CHECK:", { title: d.title, audioFile: d.audioFile, scenes: (d.scenes || []).length });'
           npx remotion render DynamicMotionVideo out/video_1.mp4 \
             --props=./src/materi.json \
             --codec h264 \
@@ -96,31 +118,26 @@ jobs:
           SIZE_MB=$(du -m "$FILE" | cut -f1)
           echo "Ukuran awal video: ${SIZE_MB} MB"
           if [ "$SIZE_MB" -ge 45 ]; then
-            echo "Mengompresi video agar lolos limit 50 MB Telegram..."
+            echo "Mengompres video agar lolos limit 50 MB Telegram..."
             ffmpeg -y -i "$FILE" -c:v libx264 -crf 27 -preset faster -pix_fmt yuv420p -c:a aac -b:a 128k out/video_compressed.mp4
             mv out/video_compressed.mp4 "$FILE"
             echo "Ukuran setelah kompresi: $(du -m "$FILE" | cut -f1) MB"
           fi
 
       - name: Send Video to Telegram
-        if: success()
+        if: success() && env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          AUDIO_FILE: ${{ github.event.inputs.audio_file }}
         run: |
-          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ] && [ -f "out/video_1.mp4" ]; then
-            curl -f -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendVideo" \
-              -F chat_id="${TELEGRAM_CHAT_ID}" \
-              -F video=@"out/video_1.mp4" \
-              -F caption="Render Selesai: ${AUDIO_FILE:-Auto TTS}"
-          else
-            echo "Token/Chat ID Telegram belum diatur atau video_1.mp4 tidak ditemukan."
-          fi
+          curl -sf -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendVideo" \
+            -F chat_id="${TELEGRAM_CHAT_ID}" \
+            -F video=@out/video_1.mp4
 
       - name: Upload Video Artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: remotion-pro-video
-          path: out/video_1.mp4
+          name: remotion-video
+          path: orion-threat-excellence-v2/out/video_1.mp4
+          if-no-files-found: ignore
