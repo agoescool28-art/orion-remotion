@@ -254,7 +254,43 @@ Naskah: ${transcriptText.slice(0, 2500)}
 
   return scenes;
 }
-
+function ensureAmbientBedWav(filePath) {
+  ensureDir(path.dirname(filePath));
+  if (fs.existsSync(filePath) && fs.statSync(filePath).size > 1024) {
+    return;
+  }
+  try {
+    execFileSync(
+      "ffmpeg",
+      [
+        "-y",
+        "-f", "lavfi",
+        "-i", "sine=frequency=110:sample_rate=44100:duration=12",
+        "-f", "lavfi",
+        "-i", "sine=frequency=165:sample_rate=44100:duration=12",
+        "-filter_complex",
+        "[0:a]volume=0.04,afade=t=in:st=0:d=2,afade=t=out:st=9:d=3[a];[1:a]volume=0.025,afade=t=in:st=0:d=2,afade=t=out:st=9:d=3[b];[a][b]amix=inputs=2:duration=shortest,pan=stereo|c0=c0|c1=c1",
+        "-c:a", "pcm_s16le",
+        filePath
+      ],
+      { stdio: "ignore" }
+    );
+  } catch {
+    // Fallback senyap jika filter sine tidak tersedia di build ffmpeg runner
+    execFileSync(
+      "ffmpeg",
+      [
+        "-y",
+        "-f", "lavfi",
+        "-i", "anullsrc=r=44100:cl=stereo",
+        "-t", "12",
+        "-c:a", "pcm_s16le",
+        filePath
+      ],
+      { stdio: "ignore" }
+    );
+  }
+}
 async function main() {
   ensureDir(SRC_DIR);
   const audioFile = (process.env.AUDIO_FILE || "kalender_aii27.mp3").trim();
