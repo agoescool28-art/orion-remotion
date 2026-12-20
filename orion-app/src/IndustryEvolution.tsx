@@ -1,17 +1,9 @@
 import React from "react";
 import {AbsoluteFill, Audio, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from "remotion";
 
-const W=1080,H=1920,FPS=30;
 const C={bg:"#111916",paper:"#F3EFE5",muted:"#A9B2A8",gold:"#D7A85B",orange:"#D77A3D",cyan:"#55C8D1",green:"#91B78B",steel:"#73817D"};
 const clamp={extrapolateLeft:"clamp" as const,extrapolateRight:"clamp" as const};
 
-const IsoBlock:React.FC<{x:number;y:number;w:number;h:number;color:string;depth?:number}> = ({x,y,w,h,color,depth=28})=>(
- <g>
-  <path d={`M${x} ${y} l${depth} -${depth/2} h${w} l-${depth} ${depth/2} z`} fill={color} opacity=".95"/>
-  <path d={`M${x} ${y} v${h} l${depth} ${depth/2} v-${h} z`} fill="#26332E"/>
-  <path d={`M${x+depth} ${y+depth/2} h${w} v${h} h-${w} z`} fill={color} opacity=".72"/>
- </g>
-);
 const Gear:React.FC<{x:number;y:number;r:number;rot:number;color:string}> = ({x,y,r,rot,color})=>{
  const pts=Array.from({length:16},(_,i)=>{const a=i*Math.PI/8;const rr=i%2===0?r:r*.78;return [x+Math.cos(a)*rr,y+Math.sin(a)*rr]});
  return <g transform={`rotate(${rot} ${x} ${y})`}><polygon points={pts.map(p=>p.join(",")).join(" ")} fill={color}/><circle cx={x} cy={y} r={r*.34} fill={C.bg}/><circle cx={x} cy={y} r={r*.13} fill={color}/></g>;
