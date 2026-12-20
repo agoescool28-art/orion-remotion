@@ -2,6 +2,13 @@ name: ORION - Evolusi Industri 1.0 sampai 5.0
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "orion-app/src/IndustryEvolution.tsx"
+      - "orion-app/src/Root.tsx"
+      - "orion-app/scripts/**"
+      - ".github/workflows/render-industry-evolution.yml"
 
 permissions:
   contents: read
