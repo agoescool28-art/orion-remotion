@@ -224,6 +224,7 @@ function tryParseDirectJson(raw = "") {
   }
   return null;
 }
+
 function getAudioDurationSeconds(audioPath) {
   try {
     const out = execFileSync(
@@ -372,52 +373,6 @@ function buildTimestampedTimeline(words) {
   return lines.join("\n");
 }
 
-function normalizePhoneticToken(str = "") {
-  return str
-    .toLowerCase()
-    .replace(/[-']/g, "")
-    .replace(/th/g, "t")
-    .replace(/sh/g, "s")
-    .replace(/kh/g, "k")
-    .replace(/dh/g, "d")
-    .replace(/zh/g, "z")
-    .replace(/[^\w]/g, "");
-}
-
-function findAnchorSec(words, anchorPhrase, fallbackSec) {
-  if (!anchorPhrase || !words || !words.length) return fallbackSec;
-  const tokens = cleanText(anchorPhrase)
-    .split(/[\s\-]+/)
-    .map(normalizePhoneticToken)
-    .filter((t) => t.length >= 2);
-  if (!tokens.length) return fallbackSec;
-
-  const normWords = words.map((w) => normalizePhoneticToken(w.word));
-
-  let bestStart = -1;
-  let bestScore = 0;
-
-  for (let i = 0; i <= normWords.length - tokens.length; i++) {
-    let matched = 0;
-    for (let j = 0; j < tokens.length; j++) {
-      if (
-        normWords[i + j] === tokens[j] ||
-        (tokens[j].length >= 4 &&
-          normWords[i + j].startsWith(tokens[j].slice(0, 4)))
-      ) {
-        matched++;
-      }
-    }
-    const score = matched / tokens.length;
-    if (score >= 0.65 && score > bestScore) {
-      bestScore = score;
-      bestStart = words[i].start;
-    }
-  }
-
-  return bestStart >= 0 ? Math.max(0, bestStart - 0.2) : fallbackSec;
-}
-
 async function prepareAudioAndTranscript(directJson) {
   ensureDir(PUBLIC_DIR);
 
@@ -432,7 +387,8 @@ async function prepareAudioAndTranscript(directJson) {
     ""
   ).trim();
 
-  const narrationInput = directJson ? "" : rawInput;
+  const cleanedRawInput = stripJsonNoise(rawInput);
+  const narrationInput = directJson ? "" : cleanedRawInput;
 
   let activeAudioFilename = "";
   let activeAudioPath = "";
@@ -443,27 +399,19 @@ async function prepareAudioAndTranscript(directJson) {
     if (fs.existsSync(candidate1)) {
       activeAudioFilename = requestedAudio;
       activeAudioPath = candidate1;
-      console.log(
-        `[AUDIO OK] Menggunakan audio eksternal dari public/${requestedAudio}`
-      );
+      console.log(`[AUDIO OK] Menggunakan audio eksternal dari public/${requestedAudio}`);
     } else if (fs.existsSync(candidate2)) {
       activeAudioFilename = `audio/${requestedAudio}`;
       activeAudioPath = candidate2;
-      console.log(
-        `[AUDIO OK] Menggunakan audio eksternal dari public/audio/${requestedAudio}`
-      );
+      console.log(`[AUDIO OK] Menggunakan audio eksternal dari public/audio/${requestedAudio}`);
     } else {
-      console.warn(
-        `[AUDIO WARN] File '${requestedAudio}' tidak ditemukan di public/.`
-      );
+      console.warn(`[AUDIO WARN] File '${requestedAudio}' tidak ditemukan di public/.`);
     }
   }
 
   if (!activeAudioPath) {
     if (!narrationInput) {
-      throw new Error(
-        "Tidak ditemukan file audio di public/ maupun teks narasi."
-      );
+      throw new Error("Tidak ditemukan file audio di public/ maupun teks narasi.");
     }
     activeAudioFilename = "narasi_auto.mp3";
     activeAudioPath = path.join(PUBLIC_DIR, activeAudioFilename);
@@ -477,7 +425,7 @@ async function prepareAudioAndTranscript(directJson) {
   const whisper = runWhisperTimestamps(activeAudioPath);
   const transcriptText = narrationInput
     ? cleanText(narrationInput)
-    : whisper.text;
+    : cleanText(whisper.text);
   const words = narrationInput
     ? alignWordsWithReferenceScript(whisper.words, narrationInput, durationSec)
     : whisper.words;
@@ -491,6 +439,12 @@ async function prepareAudioAndTranscript(directJson) {
 }
 
 function detectTopicCategory(text = "") {
+  const isCorporateCalendar =
+    /(kalender\s+kerja|cuti\s+bersama|libur\s+nasional|stock\s+opname|ganti\s+shift|aisin)/i.test(
+      text
+    );
+  if (isCorporateCalendar) return "corporate-calendar";
+
   const isCalendar =
     /(kalender\s+otomatis|datevalue|sequence\(6|weekday\()/i.test(text);
   const isExcel =
@@ -529,6 +483,8 @@ function detectTopicCategory(text = "") {
 
 function resolveDefaultTheme(category) {
   switch (category) {
+    case "corporate-calendar":
+      return "claude-blueprint";
     case "excel-calendar":
     case "excel-spreadsheet":
       return "excel-light";
@@ -552,10 +508,15 @@ function inferSmartVisualMotif(
 ) {
   const t = segText.toLowerCase();
 
+  if (category === "corporate-calendar") {
+    if (/(grafik|hari\s+kerja|245|18|5|365|bulan|persen)/i.test(t)) {
+      return "chart-growth";
+    }
+    return "gear-system";
+  }
+
   if (category === "biography-history") {
-    if (
-      /(wafat|berpulang|rahmatullah|dimakamkan|akhir\s+hayat|1982)/i.test(t)
-    )
+    if (/(wafat|berpulang|rahmatullah|dimakamkan|akhir\s+hayat|1982)/i.test(t))
       return "farewell";
     if (/(kitab|risalah|karya\s+tulis|karangan|pedoman|buku|menulis)/i.test(t))
       return "kitab";
@@ -571,9 +532,7 @@ function inferSmartVisualMotif(
       )
     )
       return "mosque";
-    if (
-      /(kiai|kh\.|ulama|guru|silsilah|keturunan|penerus|tokoh|lahir)/i.test(t)
-    )
+    if (/(kiai|kh\.|ulama|guru|silsilah|keturunan|penerus|tokoh|lahir)/i.test(t))
       return "scholar";
     return "mosque";
   }
@@ -604,9 +563,7 @@ function inferSmartVisualMotif(
     return "brain-nodes";
   }
 
-  if (
-    /(grafik|tumbuh|persen|data|statistik|keuangan|bisnis|target)/i.test(t)
-  )
+  if (/(grafik|tumbuh|persen|data|statistik|keuangan|bisnis|target)/i.test(t))
     return "chart-growth";
   if (/(sistem|proses|mesin|langkah|mekanisme|alur)/i.test(t))
     return "gear-system";
@@ -617,258 +574,17 @@ function inferSmartVisualMotif(
   return "abstract-waves";
 }
 
-function buildTutorialPresetByTopic(narration = "") {
-  const t = narration.toLowerCase();
-
-  if (
-    t.includes("titik koma") ||
-    t.includes("pemisah") ||
-    t.includes("regional") ||
-    (t.includes("koma") && !t.includes("vlookup"))
-  ) {
-    return {
-      sheetName: "Format_Regional",
-      activeCell: "B2",
-      formulaBar: '=IF(B2>=75;"Lulus";"Remedial")',
-      formulaCard:
-        'Pemisah (;): =IF(B2>=75;"Lulus";"Remedial")  |  Pemisah (,): =IF(B2>=75,"Lulus","Remedial")',
-      proTipBanner:
-        "Sesuaikan pemisah argumen (; atau ,) dengan pengaturan Regional / Locale pada komputer Anda.",
-      headers: ["Regional", "Contoh Rumus", "Hasil"],
-      rows: [
-        ["Indonesia (;)", '=IF(B2>=75;"Lulus";"Remedial")', "Lulus"],
-        ["English (,)", '=IF(B2>=75,"Lulus","Remedial")', "Lulus"],
-        ["Angka Desimal", "1.250,50 vs 1,250.50", "Konsisten"],
-        ["Panduan", "Simpan & praktikkan", "Siap"]
-      ]
-    };
-  }
-
-  if (
-    t.includes("iferror") ||
-    t.includes("#n/a") ||
-    t.includes("error")
-  ) {
-    return {
-      sheetName: "Anti_Error",
-      activeCell: "D2",
-      formulaBar: '=IFERROR(C2;"Tidak Ditemukan")',
-      formulaCard:
-        '=IFERROR(VLOOKUP(C2,$A$2:$B$5,2,FALSE),"Tidak Ditemukan")',
-      proTipBanner:
-        "Bungkus VLOOKUP dengan IFERROR agar nilai yang tidak ditemukan tidak memunculkan #N/A.",
-      headers: ["Kode", "Barang", "Cari Kode", "Hasil"],
-      rows: [
-        ["BRG-01", "Keyboard", "BRG-01", "Keyboard"],
-        ["BRG-02", "Mouse", "BRG-09", "Tidak Ditemukan"],
-        ["BRG-03", "Monitor", "BRG-03", "Monitor"],
-        ["BRG-04", "Headset", "BRG-99", "Tidak Ditemukan"]
-      ]
-    };
-  }
-
-  if (t.includes("vlookup")) {
-    return {
-      sheetName: "VLookup_Master",
-      activeCell: "D2",
-      formulaBar: "=VLOOKUP(C2,$A$2:$B$5,2,FALSE)",
-      formulaCard: "=VLOOKUP(C2,$A$2:$B$5,2,FALSE)",
-      proTipBanner:
-        "Kolom kunci pencarian (C2) harus berada di kolom paling kiri pada tabel referensi ($A$2:$B$5).",
-      headers: ["Kode", "Barang", "Cari Kode", "Hasil"],
-      rows: [
-        ["BRG-01", "Keyboard", "BRG-01", "Keyboard"],
-        ["BRG-02", "Mouse", "BRG-03", "Monitor"],
-        ["BRG-03", "Monitor", "BRG-04", "Headset"],
-        ["BRG-04", "Headset", "BRG-02", "Mouse"]
-      ]
-    };
-  }
-
-  if (t.includes("sumif") || t.includes("countif") || t.includes("kriteria")) {
-    return {
-      sheetName: "Kriteria_Data",
-      activeCell: "C2",
-      formulaBar: '=SUMIF(B2:B5,">=75")',
-      formulaCard:
-        '=SUMIF(B2:B5,">=75")  ·  =COUNTIF(B2:B5,">=75")',
-      proTipBanner:
-        'Gunakan tanda kutip ganda ("...") saat menuliskan kriteria operator seperti ">=75" atau teks.',
-      headers: ["Nama Siswa", "Nilai", "Status"],
-      rows: [
-        ["Aisyah", "88", "Lulus"],
-        ["Bima", "68", "Remedial"],
-        ["Citra", "92", "Lulus"],
-        ["Deni", "74", "Remedial"]
-      ]
-    };
-  }
-
-  if (t.includes("if(") || t.includes("logika") || t.includes("lulus")) {
-    return {
-      sheetName: "Logika_IF",
-      activeCell: "C2",
-      formulaBar: '=IF(B2>=75;"Lulus";"Remedial")',
-      formulaCard: '=IF(B2>=75;"Lulus";"Remedial")',
-      proTipBanner:
-        'Struktur IF: =IF(uji_logika; nilai_jika_benar; nilai_jika_salah). Teks wajib diapit tanda kutip.',
-      headers: ["Nama Siswa", "Nilai", "Status"],
-      rows: [
-        ["Aisyah", "88", "Lulus"],
-        ["Bima", "68", "Remedial"],
-        ["Citra", "92", "Lulus"],
-        ["Deni", "74", "Remedial"]
-      ]
-    };
-  }
-
-  if (t.includes("max") || t.includes("min") || t.includes("count")) {
-    return {
-      sheetName: "Analisis_Data",
-      activeCell: "B6",
-      formulaBar: "=MAX(B2:B5)",
-      formulaCard:
-        "=MAX(B2:B5)  ·  =MIN(B2:B5)  ·  =COUNT(B2:B5)",
-      proTipBanner:
-        "MAX mencari nilai tertinggi, MIN mencari nilai terendah, dan COUNT menghitung jumlah sel angka.",
-      headers: ["Periode", "Penjualan", "Catatan"],
-      rows: [
-        ["Minggu 1", "120", "Target tercapai"],
-        ["Minggu 2", "150", "Naik"],
-        ["Minggu 3", "90", "Evaluasi"],
-        ["Minggu 4", "180", "Tertinggi"]
-      ]
-    };
-  }
-
-  if (t.includes("average") || t.includes("rata-rata")) {
-    return {
-      sheetName: "Statistik",
-      activeCell: "B6",
-      formulaBar: "=AVERAGE(B2:B5)",
-      formulaCard: "=AVERAGE(B2:B5)",
-      proTipBanner:
-        "AVERAGE menjumlahkan nilai lalu membaginya dengan banyaknya sel angka yang terisi.",
-      headers: ["Periode", "Penjualan", "Catatan"],
-      rows: [
-        ["Minggu 1", "120", "Target tercapai"],
-        ["Minggu 2", "150", "Naik"],
-        ["Minggu 3", "90", "Evaluasi"],
-        ["Minggu 4", "180", "Tertinggi"]
-      ]
-    };
-  }
-
-  if (
-    t.includes("sama dengan") ||
-    t.includes("aturan dasar") ||
-    t.includes("teks biasa")
-  ) {
-    return {
-      sheetName: "Aturan_Dasar",
-      activeCell: "B2",
-      formulaBar: "=25+40",
-      formulaCard: "=25+40  (Tanpa tanda = akan dianggap teks biasa)",
-      proTipBanner:
-        "Setiap rumus Excel wajib diawali tanda sama dengan (=) agar dihitung sebagai formula.",
-      headers: ["Item", "Jumlah", "Keterangan"],
-      rows: [
-        ["Produk A", "25", "Terjual"],
-        ["Produk B", "40", "Terjual"],
-        ["Produk C", "15", "Terjual"],
-        ["Produk D", "30", "Terjual"]
-      ]
-    };
-  }
-
-  return {
-    sheetName: "Penjualan_Harian",
-    activeCell: "B6",
-    formulaBar: "=SUM(B2:B5)",
-    formulaCard: "=SUM(B2:B5)",
-    proTipBanner:
-      "SUM menjumlahkan seluruh angka dalam rentang sel dengan cepat dan akurat.",
-    headers: ["Item", "Jumlah", "Keterangan"],
-    rows: [
-      ["Produk A", "25", "Terjual"],
-      ["Produk B", "40", "Terjual"],
-      ["Produk C", "15", "Terjual"],
-      ["Produk D", "30", "Terjual"]
-    ]
-  };
-}
-
 function enrichSceneSmartAuto(scene) {
-  const cleanedTitle = cleanExcelNarration(scene.title);
-  const cleanedSubtitle = cleanExcelNarration(scene.subtitle);
-  const isExcelScene =
-    scene.layoutType === "excel-grid" ||
-    scene.theme === "excel-light" ||
-    scene.excelState?.mode === "spreadsheet" ||
-    scene.excelState?.mode === "calendar" ||
-    ["excel_hook", "excel_shortcut_pro", "excel_recap"].includes(scene.skillId);
-
-  if (!isExcelScene) {
-    return {
-      ...scene,
-      title: cleanedTitle,
-      subtitle: cleanedSubtitle
-    };
-  }
-
-  const combinedText = [
-    cleanedTitle,
-    cleanedSubtitle,
-    extractReadableText(scene.quoteText),
-    extractReadableText(scene.headline)
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const preset = buildTutorialPresetByTopic(combinedText);
-  const existing =
-    scene.excelState && typeof scene.excelState === "object"
-      ? scene.excelState
-      : {};
-  const hasRealRows =
-    Array.isArray(existing.rows) &&
-    existing.rows.length >= 3 &&
-    !String(extractReadableText(existing.rows[0]?.[0]))
-      .toLowerCase()
-      .startsWith("data 1");
-
-  const resolvedFormulaBar = cleanExcelNarration(
-    existing.formulaBar || existing.formula || preset.formulaBar
-  );
-  const resolvedFormulaCard = cleanExcelNarration(
-    existing.formulaCard || resolvedFormulaBar || preset.formulaCard
-  );
-
+  const cleanedTitle = cleanText(scene.title);
+  const cleanedSubtitle = cleanText(scene.subtitle);
+  const motif = VALID_MOTIFS.includes(scene.visualMotif)
+    ? scene.visualMotif
+    : "gear-system";
   return {
     ...scene,
-    title: cleanedTitle || preset.sheetName,
+    title: cleanedTitle,
     subtitle: cleanedSubtitle,
-    excelState: {
-      ...existing,
-      mode: existing.mode || "spreadsheet",
-      sheetName: cleanExcelNarration(existing.sheetName || preset.sheetName),
-      activeCell:
-        cleanExcelNarration(existing.activeCell || preset.activeCell) || "B2",
-      formulaBar: resolvedFormulaBar,
-      formulaCard: resolvedFormulaCard,
-      isTyping: existing.isTyping ?? true,
-      proTipBanner: cleanExcelNarration(
-        existing.proTipBanner || preset.proTipBanner
-      ),
-      headers:
-        Array.isArray(existing.headers) && existing.headers.length >= 2
-          ? existing.headers.map((h) => cleanExcelNarration(h))
-          : preset.headers,
-      rows: hasRealRows
-        ? existing.rows.map((r) =>
-            Array.isArray(r) ? r.map((cell) => cleanExcelNarration(cell)) : r
-          )
-        : preset.rows
-    }
+    visualMotif: motif
   };
 }
 
@@ -903,143 +619,77 @@ function splitTranscriptIntoWindows(transcriptText, words, durationSec) {
 }
 
 function buildLocalFallbackScenes(transcriptText, words, durationSec, category) {
-  console.warn(
-    "[FALLBACK LOKAL] Menyusun adegan otomatis dari timestamp Whisper..."
-  );
-  const fallbackChoreos = [
-    "hero-emblem",
-    "timeline-milestone",
-    "route-network",
-    "trio-pillars",
-    "quote-spotlight",
-    "stat-counter",
-    "numbered-roadmap",
-    "process-flow",
-    "legacy-outro"
-  ];
+  console.warn("[FALLBACK LOKAL] Menyusun adegan otomatis dari timestamp Whisper...");
+  const isCorporateCalendar = category === "corporate-calendar";
+  const fallbackChoreos = isCorporateCalendar
+    ? [
+        "hero-emblem",
+        "stat-counter",
+        "timeline-milestone",
+        "process-flow",
+        "numbered-roadmap",
+        "legacy-outro"
+      ]
+    : [
+        "hero-emblem",
+        "timeline-milestone",
+        "route-network",
+        "trio-pillars",
+        "quote-spotlight",
+        "stat-counter",
+        "numbered-roadmap",
+        "process-flow",
+        "legacy-outro"
+      ];
 
-  const isExcelCat =
-    category === "excel-calendar" || category === "excel-spreadsheet";
   const windows = splitTranscriptIntoWindows(transcriptText, words, durationSec);
-  const targetScenes = windows.length;
   const scenes = [];
 
-  for (let i = 0; i < targetScenes; i++) {
+  for (let i = 0; i < windows.length; i++) {
     const { startSec, endSec, segWords, segText } = windows[i];
+    const isFirst = i === 0;
+    const isLast = i === windows.length - 1;
+    const choreography = isFirst
+      ? "hero-emblem"
+      : isLast
+      ? "legacy-outro"
+      : fallbackChoreos[i % (fallbackChoreos.length - 1) || 1];
 
-    const sentences = segText
-      .split(/[.!?]+/)
-      .map((s) => s.trim())
-      .filter((s) => s.length > 6);
-
+    const visualMotif = inferSmartVisualMotif(segText, category, choreography);
     const headlineWords = segText
       .replace(/[^\w\s'-]/g, "")
       .split(/\s+/)
       .filter((w) => w.length > 3)
       .slice(0, 4);
 
-    const yearMatch = segText.match(/\b(18\d{2}|19\d{2}|20\d{2})\b/);
-    const bigStatMatch = segText.match(/\b(\d+\+|\d+%|\d{2,3})\b/);
-
-    const bullets = sentences.slice(0, 3).map((s) => {
-      const wds = s.split(/\s+/);
-      const trimmed = wds.length > 7 ? `${wds.slice(0, 7).join(" ")}` : s;
-      return toSmartTitleCase(trimmed);
-    });
-
-    const isFirst = i === 0;
-    const isLast = i === targetScenes - 1;
-    let choreography = isFirst
-      ? "hero-emblem"
-      : isLast
-      ? "legacy-outro"
-      : fallbackChoreos[i % (fallbackChoreos.length - 1) || 1];
-
-    if (!isFirst && !isLast && bigStatMatch && !yearMatch) {
-      choreography = "stat-counter";
-    }
-
-    const visualMotif = inferSmartVisualMotif(segText, category, choreography);
-
     scenes.push(
       enrichSceneSmartAuto({
         id: i + 1,
         startSec,
         endSec,
-        startAnchor: segWords
-          .slice(0, 3)
-          .map((w) => w.word)
-          .join(" "),
-        layoutType: isExcelCat ? "excel-grid" : "kinetic-scene",
-        skillId: isExcelCat
-          ? isFirst
-            ? "excel_hook"
-            : isLast
-            ? "excel_recap"
-            : "excel_shortcut_pro"
-          : undefined,
+        startAnchor: segWords.slice(0, 3).map((w) => w.word).join(" "),
+        layoutType: "kinetic-scene",
+        skillId: undefined,
         choreography,
         visualMotif,
-        routeBadgePrefix:
-          /(kota|rihlah|perjalanan|makkah|cirebon|jakarta|rute|cabang)/i.test(
-            segText
-          )
-            ? "ETAPE"
-            : "POIN",
         kicker: `BAGIAN ${i + 1}`,
-        headline: (
-          headlineWords.slice(0, 2).join(" ") || `POIN ${i + 1}`
-        ).toUpperCase(),
-        headlineAccent: (
-          headlineWords.slice(2, 4).join(" ") || ""
-        ).toUpperCase(),
-        subKeyword: bullets[0] || "",
-        statValue: bigStatMatch
-          ? bigStatMatch[1]
-          : yearMatch
-          ? yearMatch[1]
-          : `${i + 1}`,
-        statLabel: bigStatMatch ? "CAPAIAN UTAMA" : "CATATAN UTAMA",
-        quoteText: sentences[0] || segText.slice(0, 110),
-        highlightPhrase: headlineWords.slice(0, 2).join(" "),
-        sourceLabel: "NARASI UTAMA",
-        tableHeaders: ["TOPIK", "URAIAN"],
-        bullets:
-          bullets.length > 0
-            ? bullets
-            : [toSmartTitleCase(segText.slice(0, 60))],
+        headline: (headlineWords.slice(0, 2).join(" ") || `POIN ${i + 1}`).toUpperCase(),
+        headlineAccent: (headlineWords.slice(2, 4).join(" ") || "").toUpperCase(),
         subtitle: segText
       })
     );
   }
 
   return {
-    title: "Video Edukasi Motion Graphic",
+    title: isCorporateCalendar
+      ? "Kalender Kerja PT AISIN INDONESIA 2027"
+      : "Video Edukasi Motion Graphic",
     theme: resolveDefaultTheme(category),
     scenes
   };
 }
 
-const MOTION_SKILL_PROMPT = `
-SMART AUTO MODE — Untuk setiap scene pada array "scenes", WAJIB isi properti "skillId" dengan salah satu ID yang paling sesuai topik narasi:
-- Excel Shortcut Pro: excel_hook, excel_shortcut_pro, excel_recap
-- Angka & Uang: pembagian_uang, struk_modal, tumpukan_uang, perayaan_angka, grafik_pertumbuhan, lini_masa
-- Produk & Aplikasi: kartu_harga, produk_3d, tampilan_aplikasi, demo_layar, produk_terurai, bedah_lapisan
-- Stickman Split: kamar_jam_merah, simulasi_bulan, dua_kamar_bertumpuk, lembur_vs_pulang, timelapse_rumah, dua_ruangan_timer
-- Stickman: sinematik_malam, perumpamaan_gelap, satir_pipa_koin, dua_panel_hitung_hari, sorot_lampu, progres_vs_menunda
-- Konsep & Cerita: gunung_es, berita_utama, obrolan_teks, lukisan_tinta, catatan_riset, rute_peta
-
-Aturan:
-- Jika topik adalah tutorial/shortcut Excel, pecah adegan setiap kali topik/rumus/tips berganti (sekitar 8-12 detik per adegan) dan isi excelState dengan sheetName, activeCell, formulaBar, formulaCard, proTipBanner, headers, dan rows sebagai string sederhana.
-- Jangan mengulang skillId yang sama pada 2 scene berturut-turut (kecuali excel_shortcut_pro untuk langkah berurutan).
-`;
-
-async function generateScenesWithGemini(
-  transcriptText,
-  words,
-  durationSec,
-  category
-) {
+async function generateScenesWithGemini(transcriptText, words, durationSec, category) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return buildLocalFallbackScenes(transcriptText, words, durationSec, category);
@@ -1047,279 +697,107 @@ async function generateScenesWithGemini(
 
   const ai = new GoogleGenAI({ apiKey });
   const timelineGuide = buildTimestampedTimeline(words);
-
-  const sceneCountInstruction =
-    category === "excel-calendar" || category === "excel-spreadsheet"
-      ? "9 sampai 13 adegan pendek (8-12 detik per adegan) mengikuti setiap rumus, sub-topik, dan tips"
-      : durationSec > 140
-      ? "12 sampai 15 adegan berkesinambungan (satu ide per beat, pecah jika ada 2 topik berbeda dalam satu paragraf)"
-      : durationSec > 70
-      ? "9 sampai 11 adegan berkesinambungan"
-      : "6 sampai 8 adegan rapat (perubahan visual tiap 4-7 detik)";
-
-  let categoryPrompt = "";
-  if (category === "excel-calendar") {
-    categoryPrompt = `
-MODE: TUTORIAL KALENDER EXCEL
-- theme: "excel-light", layoutType: "excel-grid", excelState.mode: "calendar"
-- stage progresif: "dropdown-demo" -> "select-d11" -> "formula-datevalue" -> "result-datevalue" -> "formula-sequence" -> "serial-numbers" -> "format-custom" -> "calendar-dates" -> "conditional-rule" -> "dimmed-final".
-`;
-  } else if (category === "excel-spreadsheet") {
-    categoryPrompt = `
-MODE: TUTORIAL EXCEL DINAMIS
-- theme: "excel-light", layoutType: "excel-grid", excelState.mode: "spreadsheet"
-- activeCell WAJIB baris 2 ke bawah (misal B2, C2, D2, B6), DILARANG baris 1.
-- formulaCard WAJIB berupa string teks rumus, bukan objek.
-`;
-  } else {
-    const defaultTheme = resolveDefaultTheme(category);
-    categoryPrompt = `
-MODE: SMART STUDIO MOTION GRAPHIC (VERTICAL 9:16 REELS/TIKTOK/SHORTS STANDARD)
-- Gunakan theme: "${defaultTheme}".
-- PRINSIP TIPOGRAFI LAYAR: "headline" dan "headlineAccent" WAJIB ringkas (3–6 kata total, maksimal 2 baris). Gunakan Title Case yang rapi untuk judul karya/kitab di dalam bullets (misal: "Risalah Salat Tarawih").
-- WAJIB isi "startAnchor" dengan 2-4 kata PERTAMA yang persis diucapkan narator saat topik adegan itu mulai dibahas.
-- WAJIB pilih "visualMotif" (ilustrasi siluet/vektor minimalis yang selaras dengan topik adegan tersebut, HINDARI siluet ulama/masjid jika topik bukan religi/sejarah!):
-  - "scholar" -> Siluet tokoh ulama/ilmuwan/guru (khusus saat menyebut nama tokoh/kiai/ulama/penerus).
-  - "mosque" -> Siluet kubah masjid/madrasah/rihlah kota suci.
-  - "struggle" -> Siluet tiga figur pejuang/perlawanan sejarah.
-  - "kitab" -> Siluet kitab terbuka & pena qalam (saat bahas buku/karya tulis/literatur).
-  - "farewell" -> Siluet kubah masjid senja & bulan sabit (saat wafat/penutup).
-  - "chart-growth" -> Grafik batang & panah pertumbuhan (untuk bisnis, ekonomi, statistik, efisiensi).
-  - "gear-system" -> Roda gigi & alur mekanisme (untuk manufaktur, otomotif, sistem kerja, SOP).
-  - "balance-scale" -> Timbangan keadilan/regulasi (untuk hukum, UU, kebijakan, hak pekerja).
-  - "brain-nodes" -> Jaringan saraf/otak (untuk psikologi, sains, perilaku, kesehatan).
-  - "document-shield" -> Dokumen & perisai perlindungan (untuk legalitas, kontrak, perlindungan dana).
-  - "abstract-waves" -> Gelombang geometris elegan (untuk konsep umum/transisi).
-  - "none" -> Tanpa siluet tambahan.
-- WAJIB pilih "choreography" yang PALING RELEVAN (DILARANG mengulang koreografi yang sama berturut-turut, dan PISAHKAN statistik angka dengan daftar karya tulis menjadi 2 adegan berbeda!):
-  1. "hero-emblem" -> Hook pembuka (1-3 detik pertama).
-  2. "timeline-milestone" -> Peristiwa bersejarah / tahun: "statValue" = tahun utama (misal "1913"), "bullets" = 2-3 fakta singkat.
-  3. "route-network" -> Perjalanan antar lokasi ATAU daftar berurutan: isi "routeBadgePrefix": "ETAPE" jika rute perjalanan kota, atau "POIN" jika urutan non-perjalanan!
-  4. "trio-pillars" -> 3 tokoh serangkai / 3 pilar utama: "bullets" = tepat 3 item singkat.
-  5. "quote-spotlight" -> Kutipan ikonik / pesan tokoh / dalil: "quoteText" = kutipan lengkap bersih, "highlightPhrase" = 2-4 kata kunci yang PERSIS ADA di dalam quoteText, "sourceLabel" = penuturnya.
-  6. "stat-counter" -> WAJIB dipakai setiap kali narasi menyebut angka capaian/kuantitas (misal "60+", "85%", "100"): "statValue" = angka target akhir langsung (misal "60+"), "statLabel" = satuannya (misal "CABANG MADRASAH"), "bullets" = 2 detail pendukung.
-  7. "comparison-matrix" -> Perbandingan 2 hal: "tableHeaders" (2 kolom) dan "bullets" = format "Sisi Kiri | Sisi Kanan".
-  8. "process-flow" -> Alur tahapan kerja / sanad keilmuan: "bullets" = 3 tahapan berurutan.
-  9. "numbered-roadmap" -> Daftar karya tulis / langkah aksi: "bullets" = 3 poin ringkas TANPA awalan nomor (JANGAN tulis "1. ") dan gunakan Title Case yang rapi.
-  10. "legacy-outro" -> Adegan penutup video.
-`;
-  }
+  const defaultTheme = resolveDefaultTheme(category);
 
   const prompt = `
-Anda adalah Senior Motion Graphic Director untuk video vertikal Remotion 9:16 (1080x1920, 30 FPS).
-Durasi total audio adalah ${durationSec.toFixed(2)} detik.
+Susun JSON adegan motion graphic vertikal 9:16 untuk narasi berikut.
+Kategori: ${category}
+Theme wajib: "${defaultTheme}"
+Durasi total: ${durationSec.toFixed(2)} detik (${FPS} fps)
+${category === "corporate-calendar" ? "LARANGAN: Jangan gunakan skillId tumpukan_uang, pembagian_uang, struk_modal, atau rute_peta." : ""}
 
-TIMELINE NARASI DENGAN DETIK PRESISI:
-"""
+Timeline Whisper:
 ${timelineGuide}
-"""
 
-${categoryPrompt}
+Naskah:
+${transcriptText}
 
-${MOTION_SKILL_PROMPT}
-ATURAN TEKNIS WAJIB:
-1. Buat ${sceneCountInstruction} dari detik 0.00 sampai ${durationSec.toFixed(2)}.
-2. Pastikan "startSec" dan "startAnchor" setiap adegan TEPAT sesuai detik ketika kalimat tersebut mulai diucapkan pada TIMELINE di atas!
-3. Pastikan "visualMotif" 100% sesuai topik kalimat narasi pada segmen tersebut.
-4. Jangan pernah memakai simbol ligatur Unicode ﷺ (tulis "SAW") dan pastikan tidak ada spasi sebelum tanda baca koma/titik.
-5. Kembalikan HANYA JSON valid:
-{
-  "title": "Judul Utama Video",
-  "theme": "${resolveDefaultTheme(category)}",
-  "scenes": [
-    {
-      "id": 1,
-      "startSec": 0.0,
-      "endSec": 12.0,
-      "startAnchor": "Di balik hiruk",
-      "layoutType": "kinetic-scene",
-      "choreography": "hero-emblem",
-      "visualMotif": "scholar",
-      "routeBadgePrefix": "ETAPE",
-      "kicker": "JEJAK ULAMA BETAWI",
-      "headline": "KH. HASBIYALLAH",
-      "headlineAccent": "DAN AL-WATHONIYAH",
-      "subKeyword": "ULAMA • PEJUANG • PENDIDIK",
-      "statValue": "",
-      "statLabel": "",
-      "quoteText": "",
-      "highlightPhrase": "",
-      "sourceLabel": "",
-      "tableHeaders": ["ASPEK", "KETERANGAN"],
-      "bullets": [],
-      "subtitle": "Potongan narasi pada segmen ini"
-    }
-  ]
-}
+Kembalikan JSON valid dengan struktur {"title": string, "theme": string, "scenes": [...]}.
 `;
 
   for (const model of GEMINI_MODELS) {
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      try {
-        console.log(
-          `[GEMINI] Merancang Smart Choreography (${category}) dengan ${model} (percobaan ${attempt}/3)...`
-        );
-        const response = await ai.models.generateContent({
-          model,
-          contents: prompt,
-          config: {
-            responseMimeType: "application/json",
-            temperature: 0.18
-          }
-        });
-        const parsed = JSON.parse(response.text || "");
-        if (parsed && Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
-          console.log(
-            `[GEMINI OK] Berhasil menyusun ${parsed.scenes.length} adegan menggunakan ${model}.`
-          );
-          return parsed;
-        }
-      } catch (err) {
-        const msg = String(err?.message || "");
-        console.warn(
-          `[GEMINI WARN] ${model} (percobaan ${attempt}/3) gagal:`,
-          msg
-        );
-        if (msg.includes("404") || msg.includes("NOT_FOUND")) {
-          break;
-        }
-        if (attempt < 3) {
-          const waitMs = attempt * 6000;
-          console.log(
-            `[RETRY] Server sibuk, menunggu ${waitMs / 1000} detik sebelum mencoba ulang...`
-          );
-          await sleep(waitMs);
-        }
+    try {
+      const resp = await ai.models.generateContent({
+        model,
+        contents: prompt,
+        config: { responseMimeType: "application/json" }
+      });
+      const parsed = JSON.parse(resp.text || "{}");
+      if (Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
+        return {
+          title: cleanText(parsed.title || "Video Motion Graphic"),
+          theme: defaultTheme,
+          scenes: parsed.scenes.map((s, idx) =>
+            enrichSceneSmartAuto({
+              ...s,
+              id: s.id ?? idx + 1,
+              visualMotif:
+                s.visualMotif ||
+                inferSmartVisualMotif(
+                  `${s.headline || ""} ${s.subtitle || ""}`,
+                  category,
+                  s.choreography || ""
+                )
+            })
+          )
+        };
       }
+    } catch (err) {
+      console.warn(`[GEMINI WARN] Model ${model} gagal:`, err.message);
+      await sleep(500);
     }
   }
 
   return buildLocalFallbackScenes(transcriptText, words, durationSec, category);
 }
 
-function finalizeScenesOutput(rawPlan, words, durationSec, category) {
-  const rawScenes = Array.isArray(rawPlan?.scenes) ? rawPlan.scenes : [];
-  const totalFrames = Math.max(30, Math.round(durationSec * FPS));
-  const theme = rawPlan?.theme || resolveDefaultTheme(category);
+function normalizeAndWriteOutput(directJson, audioMeta, category, generated) {
+  ensureDir(SRC_DIR);
+  const durationInFrames = Math.max(30, Math.round(audioMeta.durationSec * FPS));
 
-  const normalized = rawScenes.map((s, idx) => {
-    const fallbackStart = +(
-      idx *
-      (durationSec / Math.max(1, rawScenes.length))
-    ).toFixed(2);
-    const fallbackEnd =
-      idx === rawScenes.length - 1
-        ? +durationSec.toFixed(2)
-        : +((idx + 1) * (durationSec / Math.max(1, rawScenes.length))).toFixed(
-            2
-          );
-
-    const startSec =
-      typeof s.startSec === "number"
-        ? s.startSec
-        : findAnchorSec(words, s.startAnchor, fallbackStart);
-    const endSec =
-      typeof s.endSec === "number" && s.endSec > startSec
-        ? s.endSec
-        : fallbackEnd;
-
-    const startFrame = Math.max(
-      0,
-      Math.min(totalFrames - 15, Math.round(startSec * FPS))
-    );
-    const nextStartSec =
-      idx < rawScenes.length - 1 &&
-      typeof rawScenes[idx + 1]?.startSec === "number"
-        ? rawScenes[idx + 1].startSec
-        : endSec;
-    const effectiveEndSec = Math.max(
-      startSec + 0.5,
-      Math.min(durationSec, nextStartSec || endSec)
-    );
-    const endFrame = Math.max(
-      startFrame + 15,
-      Math.min(totalFrames, Math.round(effectiveEndSec * FPS))
-    );
-
-    const sceneWords = (words || []).filter(
-      (w) => w.end >= startSec && w.start <= effectiveEndSec
-    );
-
-    const visualMotif = VALID_MOTIFS.includes(s.visualMotif)
-      ? s.visualMotif
-      : inferSmartVisualMotif(
-          s.subtitle || s.title || "",
-          category,
-          s.choreography
-        );
-
-    return enrichSceneSmartAuto({
-      ...s,
-      id: s.id || idx + 1,
-      theme,
-      startSec: +startSec.toFixed(2),
-      endSec: +effectiveEndSec.toFixed(2),
-      startFrame,
-      endFrame,
-      durationInFrames: Math.max(15, endFrame - startFrame),
-      visualMotif,
-      words: sceneWords
-    });
-  });
-
-  return {
-    title: cleanText(rawPlan?.title || "Video Edukasi Motion Graphic"),
-    theme,
+  const payload = {
+    ...(directJson && typeof directJson === "object" ? directJson : {}),
+    title: generated.title,
+    theme: directJson?.theme === "claude-blueprint" ? "claude-blueprint" : generated.theme,
+    audioFile: audioMeta.audioFile,
     fps: FPS,
-    width: 1080,
-    height: 1920,
-    durationInFrames: totalFrames,
-    scenes: normalized
+    durationSeconds: +audioMeta.durationSec.toFixed(2),
+    durationInFrames,
+    category,
+    scenes: generated.scenes
   };
+
+  fs.writeFileSync(OUTPUT_JSON, JSON.stringify(payload, null, 2), "utf8");
+  console.log(`[OUTPUT OK] Menulis ${OUTPUT_JSON} (${durationInFrames} frames).`);
 }
 
 async function main() {
-  console.log(
-    "=== ORION SMART MOTION GRAPHIC ENGINE V14 (ADAPTIVE MULTI-TOPIC VISUAL MOTIFS) START ==="
-  );
-  ensureDir(SRC_DIR);
   ensureStudioSfx();
-
-  const rawIde = (
-    process.env.IDE_KONTEN ||
-    process.env.NARRATION_TEXT ||
-    ""
-  ).trim();
+  const rawIde = (process.env.IDE_KONTEN || process.env.NARRATION_TEXT || "").trim();
   const directJson = tryParseDirectJson(rawIde);
-
-  const { audioFile, durationSec, transcriptText, words } =
-    await prepareAudioAndTranscript(directJson);
-  const category = directJson
-    ? "direct-json"
-    : detectTopicCategory(transcriptText);
-  console.log(`[MODE] Kategori terdeteksi: ${category}`);
-
-  const plan = directJson
-    ? directJson
+  const audioMeta = await prepareAudioAndTranscript(directJson);
+  const category = detectTopicCategory(
+    `${rawIde} ${audioMeta.transcriptText} ${directJson?.title || ""}`
+  );
+  const generated = directJson
+    ? {
+        title: cleanText(directJson.title || "Kalender Kerja PT AISIN INDONESIA 2027"),
+        theme: resolveDefaultTheme(category),
+        scenes: directJson.scenes.map((s, idx) =>
+          enrichSceneSmartAuto({ ...s, id: s.id ?? idx + 1 })
+        )
+      }
     : await generateScenesWithGemini(
-        transcriptText,
-        words,
-        durationSec,
+        audioMeta.transcriptText,
+        audioMeta.words,
+        audioMeta.durationSec,
         category
       );
 
-  const output = {
-    ...finalizeScenesOutput(plan, words, durationSec, category),
-    audioFile
-  };
-
-  fs.writeFileSync(OUTPUT_JSON, JSON.stringify(output, null, 2), "utf8");
-  console.log(
-    `[DONE] ${OUTPUT_JSON} tersimpan (${output.scenes.length} adegan, ${output.durationInFrames} frame).`
-  );
+  normalizeAndWriteOutput(directJson, audioMeta, category, generated);
 }
 
 main().catch((err) => {
-  console.error("[FATAL]", err);
+  console.error("[FATAL] generate.mjs gagal:", err);
   process.exit(1);
 });
