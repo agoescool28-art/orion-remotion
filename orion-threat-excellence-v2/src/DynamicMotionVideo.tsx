@@ -99,8 +99,13 @@ function safeInterpolate(
 }
 
 function sanitizeCaption(raw = "") {
-  return String(raw)
-    .replace(/\b0\s+0\b/g, "")
+  const s = String(raw ?? "");
+  if (/^\s*[\{\[]\s*"(?:title|scenes)"/.test(s)) return "";
+  return s
+    .replace(/\{[\s\S]*?"(?:title|scenes|kpiCards|monthlyBreakdown|operationalCards)"[\s\S]*?\}/g, " ")
+    .replace(/\b0\s+0\b/g, " ")
+    .replace(/["{}\[\]]/g, " ")
+    .replace(/,\s*\d+\s*\.?$/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -136,6 +141,9 @@ const ClaudeMetricCardGrid: React.FC<{
     config: { damping: 180, stiffness: 140 }
   });
 
+  const safeTitle = sanitizeCaption(scene.title || "") || "365 HARI";
+  const safeChapter = sanitizeCaption(scene.chapterLabel || "") || "CHAPTER 02";
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 26, width: "100%" }}>
       <div style={{ opacity: headerP, transform: `translateY(${(1 - headerP) * -18}px)` }}>
@@ -169,7 +177,7 @@ const ClaudeMetricCardGrid: React.FC<{
             marginTop: 18
           }}
         >
-          {scene.chapterLabel || "CHAPTER 02"}
+          {safeChapter}
         </div>
         <div
           style={{
@@ -180,7 +188,7 @@ const ClaudeMetricCardGrid: React.FC<{
             marginTop: 6
           }}
         >
-          {scene.title || "365 HARI"}
+          {safeTitle}
         </div>
       </div>
 
@@ -226,7 +234,7 @@ const ClaudeMetricCardGrid: React.FC<{
                   color: card.accent || palette.primary
                 }}
               >
-                {card.value}
+                {sanitizeCaption(card.value)}
               </div>
               <div
                 style={{
@@ -236,7 +244,7 @@ const ClaudeMetricCardGrid: React.FC<{
                   color: "#0F172A"
                 }}
               >
-                {card.label}
+                {sanitizeCaption(card.label)}
               </div>
             </div>
           );
@@ -283,7 +291,7 @@ const MonthlyBarStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({
           letterSpacing: 2
         }}
       >
-        {scene.chapterLabel || "DISTRIBUSI BULANAN"}
+        {sanitizeCaption(scene.chapterLabel || "") || "DISTRIBUSI BULANAN"}
       </div>
       <div style={{ color: "#FFFFFF", fontSize: 44, fontWeight: 800 }}>
         HARI KERJA PER BULAN · 2027
@@ -421,11 +429,11 @@ const ShiftMatrixStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({
                     color: palette.primary
                   }}
                 >
-                  {c.badge}
+                  {sanitizeCaption(c.badge)}
                 </div>
-                <div style={{ fontSize: 34, fontWeight: 800 }}>{c.title}</div>
+                <div style={{ fontSize: 34, fontWeight: 800 }}>{sanitizeCaption(c.title)}</div>
                 <div style={{ fontSize: 24, color: "#475569", marginTop: 4 }}>
-                  {c.detail}
+                  {sanitizeCaption(c.detail)}
                 </div>
               </div>
               <div
@@ -466,6 +474,11 @@ const SceneBody: React.FC<{ scene: SmartSceneItem; fps: number }> = ({
       ? safeInterpolate(frame, [0, 180], [-14, 14])
       : 0;
 
+  const title = sanitizeCaption(scene.title || "") || "PT AISIN INDONESIA 2027";
+  const chapter = sanitizeCaption(scene.chapterLabel || "") || "SMART AUTO";
+  const bullets = Array.isArray(scene.bullets)
+    ? scene.bullets.map((b) => sanitizeCaption(b)).filter(Boolean)
+    : [];
   const caption = sanitizeCaption(scene.subtitle || "");
   const showCaption = frame >= 4 && caption.length > 0;
 
@@ -494,7 +507,7 @@ const SceneBody: React.FC<{ scene: SmartSceneItem; fps: number }> = ({
                 letterSpacing: 2
               }}
             >
-              {scene.chapterLabel || "SMART AUTO"}
+              {chapter}
             </div>
             <div
               style={{
@@ -504,9 +517,9 @@ const SceneBody: React.FC<{ scene: SmartSceneItem; fps: number }> = ({
                 lineHeight: 1.12
               }}
             >
-              {scene.title || "PT AISIN INDONESIA 2027"}
+              {title}
             </div>
-            {Array.isArray(scene.bullets) && scene.bullets.length > 0 ? (
+            {bullets.length > 0 ? (
               <div
                 style={{
                   display: "flex",
@@ -515,7 +528,7 @@ const SceneBody: React.FC<{ scene: SmartSceneItem; fps: number }> = ({
                   marginTop: 12
                 }}
               >
-                {scene.bullets.map((b, i) => {
+                {bullets.map((b, i) => {
                   const p = spring({
                     frame: Math.max(0, frame - i * 9),
                     fps,
