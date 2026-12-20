@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       audio_file:
-        description: "Nama file audio di public/ (kosongkan jika pakai TTS otomatis)"
+        description: "Nama file audio/media di public/ (kosongkan jika pakai TTS otomatis)"
         required: false
-        default: "hak_pensi.mp3"
+        default: "Kalender_Kerja_AII_2027_v2.mp4"
       ide_konten:
         description: "Topik / Naskah / JSON (opsional jika sudah ada audio_file)"
         required: false
@@ -40,8 +40,8 @@ jobs:
 
       - name: Install Node Dependencies
         run: |
-          npm install
-          npm install @google/genai
+          npm ci
+          npm install @google/genai --no-save
 
       - name: Generate Scene JSON
         env:
@@ -63,7 +63,7 @@ jobs:
         run: |
           mkdir -p out
           cp src/materi.json src/input-props.json
-          node -e 'const d = require("./src/materi.json"); console.log("PROPS CHECK:", { audioFile: d.audioFile, fps: d.fps, durationInFrames: d.durationInFrames, scenes: d.scenes?.length });'
+          node -e 'const fs = require("fs"); const d = JSON.parse(fs.readFileSync("./src/materi.json", "utf8")); console.log("PROPS CHECK:", { audioFile: d.audioFile, fps: d.fps, durationInFrames: d.durationInFrames, scenes: d.scenes?.length });'
           npx remotion render DynamicMotionVideo out/video_1.mp4 \
             --props=./src/materi.json \
             --codec h264 \
@@ -99,7 +99,8 @@ jobs:
           fi
 
       - name: Upload Video Artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: remotion-pro-video
-          path: orion-threat-excellence-v2/out/video_1.mp4
+          path: out/video_1.mp4
