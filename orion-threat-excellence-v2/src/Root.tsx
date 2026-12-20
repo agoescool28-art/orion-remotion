@@ -1,92 +1,121 @@
 import React from "react";
-import { Composition, CalculateMetadataFunction } from "remotion";
-import { DynamicMotionVideo, DynamicMotionVideoProps } from "./DynamicMotionVideo";
+import { CalculateMetadataFunction, Composition } from "remotion";
+import {
+  DynamicMotionVideo,
+  DynamicMotionVideoProps,
+  SmartSceneItem,
+} from "./DynamicMotionVideo";
 import defaultInputProps from "./input-props.json";
 
-const FPS = 30;
+const DEFAULT_FPS = 30;
+const DEFAULT_WIDTH = 1080;
+const DEFAULT_HEIGHT = 1920;
+const MIN_DURATION_FRAMES = 180;
+
+type ExtendedProps = DynamicMotionVideoProps & {
+  totalDurationInFrames?: number;
+  durationSeconds?: number;
+};
+
+function getSceneFrames(scene: SmartSceneItem, fps: number, fallbackIndex: number) {
+  if (typeof scene?.durationInFrames === "number" && scene.durationInFrames > 0) {
+    return Math.max(15, Math.round(scene.durationInFrames));
+  }
+  if (typeof scene?.durationInSeconds === "number" && scene.durationInSeconds > 0) {
+    return Math.max(15, Math.round(scene.durationInSeconds * fps));
+  }
+  if (
+    typeof scene?.startFrame === "number" &&
+    typeof scene?.endFrame === "number" &&
+    scene.endFrame > scene.startFrame
+  ) {
+    return Math.max(15, Math.round(scene.endFrame - scene.startFrame));
+  }
+  return Math.max(15, fallbackIndex >= 0 ? 90 : 90);
+}
 
 const calculateDynamicMetadata: CalculateMetadataFunction<DynamicMotionVideoProps> = ({
-  props
+  props,
 }) => {
-  const rawProps = props as DynamicMotionVideoProps & {
-    totalDurationInFrames?: number;
-    durationSeconds?: number;
-  };
-  const scenes = Array.isArray(rawProps.scenes) ? rawProps.scenes : [];
+  const rawProps = props as ExtendedProps;
   const fps =
-    typeof rawProps.fps === "number" && rawProps.fps > 0 ? Math.round(rawProps.fps) : FPS;
+    typeof rawProps.fps === "number" && Number.isFinite(rawProps.fps) && rawProps.fps > 0
+      ? Math.round(rawProps.fps)
+      : DEFAULT_FPS;
 
-  const computedFrames = scenes.reduce((acc, scene) => {
-    const frames =
-      typeof scene?.durationInFrames === "number" && scene.durationInFrames > 0
-        ? scene.durationInFrames
-        : typeof scene?.startFrame === "number" &&
-          typeof scene?.endFrame === "number" &&
-          scene.endFrame > scene.startFrame
-        ? scene.endFrame - scene.startFrame
-        : 90;
-    return acc + Math.max(15, Math.round(frames));
-  }, 0);
+  const width =
+    typeof rawProps.width === "number" && Number.isFinite(rawProps.width) && rawProps.width > 0
+      ? Math.round(rawProps.width)
+      : DEFAULT_WIDTH;
 
-  const maxSceneEndFrame = scenes.reduce((maxEnd, scene, idx) => {
-    const start =
-      typeof scene?.startFrame === "number" && scene.startFrame >= 0
-        ? Math.round(scene.startFrame)
-        : idx * 90;
-    const dur =
-      typeof scene?.durationInFrames === "number" && scene.durationInFrames > 0
-        ? Math.round(scene.durationInFrames)
-        : typeof scene?.endFrame === "number" && scene.endFrame > start
-        ? Math.round(scene.endFrame - start)
-        : 90;
-    return Math.max(maxEnd, start + dur);
-  }, 0);
+  const height =
+    typeof rawProps.height === "number" && Number.isFinite(rawProps.height) && rawProps.height > 0
+      ? Math.round(rawProps.height)
+      : DEFAULT_HEIGHT;
+
+  const scenes = Array.isArray(rawProps.scenes) ? rawProps.scenes : [];
+  const summedSceneFrames = scenes.reduce(
+    (sum, scene, idx) => sum + getSceneFrames(scene, fps, idx),
+    0
+  );
+
+  const explicitFrames =
+    typeof rawProps.durationInFrames === "number" && rawProps.durationInFrames > 0
+      ? Math.round(rawProps.durationInFrames)
+      : typeof rawProps.totalDurationInFrames === "number" &&
+        rawProps.totalDurationInFrames > 0
+      ? Math.round(rawProps.totalDurationInFrames)
+      : 0;
 
   const audioFrames =
     typeof rawProps.durationSeconds === "number" && rawProps.durationSeconds > 0
       ? Math.round(rawProps.durationSeconds * fps)
       : 0;
 
-  const baseDuration =
-    typeof rawProps.durationInFrames === "number" && rawProps.durationInFrames > 0
-      ? Math.round(rawProps.durationInFrames)
-      : typeof rawProps.totalDurationInFrames === "number" &&
-        rawProps.totalDurationInFrames > 0
-      ? Math.round(rawProps.totalDurationInFrames)
-      : Math.max(computedFrames, audioFrames, 180);
-
-  const finalDuration = Math.max(baseDuration, maxSceneEndFrame, 180);
+  const finalDuration = Math.max(
+    explicitFrames || audioFrames || summedSceneFrames || MIN_DURATION_FRAMES,
+    MIN_DURATION_FRAMES
+  );
 
   return {
     durationInFrames: finalDuration,
     fps,
-    width: typeof rawProps.width === "number" && rawProps.width > 0 ? Math.round(rawProps.width) : 1080,
-    height:
-      typeof rawProps.height === "number" && rawProps.height > 0 ? Math.round(rawProps.height) : 1920
+    width,
+    height,
   };
 };
 
 export const RemotionRoot: React.FC = () => {
-  const initialProps = defaultInputProps as unknown as DynamicMotionVideoProps;
+  const initialProps = (defaultInputProps || {}) as unknown as ExtendedProps;
+  const initialFps =
+    typeof initialProps.fps === "number" && initialProps.fps > 0
+      ? Math.round(initialProps.fps)
+      : DEFAULT_FPS;
+  const initialWidth =
+    typeof initialProps.width === "number" && initialProps.width > 0
+      ? Math.round(initialProps.width)
+      : DEFAULT_WIDTH;
+  const initialHeight =
+    typeof initialProps.height === "number" && initialProps.height > 0
+      ? Math.round(initialProps.height)
+      : DEFAULT_HEIGHT;
   const initialDuration =
     typeof initialProps.durationInFrames === "number" &&
     initialProps.durationInFrames > 0
-      ? Math.round(initialProps.durationInFrames)
-      : 180;
+      ? Math.max(MIN_DURATION_FRAMES, Math.round(initialProps.durationInFrames))
+      : MIN_DURATION_FRAMES;
 
   return (
-    <>
-      <Composition
-        id="DynamicMotionVideo"
-        component={DynamicMotionVideo}
-        durationInFrames={initialDuration}
-        fps={FPS}
-        width={1080}
-        height={1920}
-        defaultProps={initialProps}
-        calculateMetadata={calculateDynamicMetadata}
-      />
-    </>
+    <Composition
+      id="DynamicMotionVideo"
+      component={DynamicMotionVideo}
+      durationInFrames={initialDuration}
+      fps={initialFps}
+      width={initialWidth}
+      height={initialHeight}
+      defaultProps={initialProps}
+      calculateMetadata={calculateDynamicMetadata}
+    />
   );
 };
 
