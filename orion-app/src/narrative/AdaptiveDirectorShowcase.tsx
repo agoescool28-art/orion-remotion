@@ -8,6 +8,7 @@ const examples: VisualDirectorInput[] = [
     narration: "Prabowo Subianto lahir di Jakarta pada 17 Oktober 1951. Ia kemudian menempuh pendidikan militer.",
     durationFrames: 150,
     focalSubject: "Tokoh dan perjalanan hidupnya",
+    cardCount: 2,
     cues: [
       { id: "birth", text: "lahir di Jakarta", startFrame: 12, endFrame: 55 },
       { id: "education", text: "pendidikan militer", startFrame: 62, endFrame: 135 },
@@ -18,24 +19,28 @@ const examples: VisualDirectorInput[] = [
     narration: "Proses dimulai dari pemeriksaan bahan, dilanjutkan perakitan, kemudian inspeksi akhir.",
     durationFrames: 150,
     focalSubject: "Alur produksi",
+    cardCount: 3,
   },
   {
     title: "Dampak perbaikan",
     narration: "Waktu proses turun 24 persen sehingga kapasitas produksi meningkat.",
     durationFrames: 150,
     focalSubject: "Perubahan kinerja produksi",
+    cardCount: 3,
   },
   {
     title: "Perjalanan menuju lokasi",
     narration: "Perjalanan dimulai dari Cikarang menuju pusat distribusi di Jakarta.",
     durationFrames: 150,
     focalSubject: "Rute Cikarang ke Jakarta",
+    cardCount: 2,
   },
   {
     title: "Makna kerja sama",
     narration: "Kerja sama ibarat beberapa roda yang saling terhubung untuk menggerakkan satu sistem.",
     durationFrames: 150,
     focalSubject: "Metafora roda yang saling terhubung",
+    cardCount: 4,
   },
 ];
 
@@ -98,6 +103,15 @@ const DirectorCard: React.FC<{
           </div>
           <div style={{ marginTop: 28, color: COLORS.muted, fontSize: 18, fontWeight: 800 }}>CAMERA / {plan.spec.camera.replace(/_/g, " ").toUpperCase()}</div>
           <div style={{ marginTop: 10, color: COLORS.white, fontSize: 25, lineHeight: 1.25 }}>{plan.spec.actionSummary}</div>
+          <div style={{ marginTop: 24, padding: 22, background: "rgba(233,189,84,.09)", border: "1px solid rgba(233,189,84,.25)" }}>
+            <div style={{ color: COLORS.gold, fontSize: 17, fontWeight: 900, letterSpacing: 2 }}>ADAPTIVE MOTION DECISION</div>
+            <div style={{ marginTop: 12, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+              <div style={{ padding: "10px 14px", background: "rgba(233,189,84,.18)", color: COLORS.gold, fontSize: 22, fontWeight: 900 }}>{plan.motionPlan.preset.toUpperCase()}</div>
+              <div style={{ color: COLORS.white, fontSize: 18 }}>CARD: {plan.motionPlan.card.entrance} · {plan.motionPlan.card.layout}</div>
+            </div>
+            <div style={{ marginTop: 10, color: COLORS.muted, fontSize: 17, lineHeight: 1.3 }}>{plan.motionPlan.presetReason}</div>
+            <div style={{ marginTop: 8, color: COLORS.green, fontSize: 16 }}>STAGGER {plan.motionPlan.card.staggerFrames}f · EXIT {plan.motionPlan.card.exitFrames}f · {plan.motionPlan.card.intensity.toUpperCase()}</div>
+          </div>
         </div>
 
         <div style={{ marginTop: 32, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>

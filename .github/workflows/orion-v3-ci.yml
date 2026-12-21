@@ -1,16 +1,20 @@
 name: ORION V3 Adaptive Card Quality Gate
+# V3.4 trigger: rerun quality gate after adaptive preset inference fixes.
+# V3.4 trigger: validate key-term precedence over generic hook language.
 
 on:
   workflow_dispatch:
   push:
     branches:
       - orion-v3-adaptive-dynamic-cards
+      - orion-v3-4-motion-intelligence
     paths:
       - "orion-app/**"
       - ".github/workflows/orion-v3-ci.yml"
   pull_request:
     branches:
       - orion-v3-adaptive-dynamic-cards
+      - orion-v3-4-motion-intelligence
     paths:
       - "orion-app/**"
       - ".github/workflows/orion-v3-ci.yml"
