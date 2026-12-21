@@ -50,6 +50,8 @@ jobs:
         run: npx remotion render src/index.ts ORION-V3-ADAPTIVE-CARD-SHOWCASE out/orion-v3-adaptive-cards.mp4 --codec=h264 --audio-codec=aac --concurrency=2
       - name: Render ten-preset typography showcase
         run: npx remotion render src/index.ts ORION-V3-2-KINETIC-TYPOGRAPHY-SHOWCASE out/orion-v3-2-kinetic-typography.mp4 --codec=h264 --audio-codec=aac --concurrency=2
+      - name: Render character-to-card interaction showcase
+        run: npx remotion render src/index.ts ORION-V3-2-CHARACTER-CARD-INTERACTION out/orion-v3-2-character-card-interaction.mp4 --codec=h264 --audio-codec=aac --concurrency=2
       - name: Upload showcase MP4s
         uses: actions/upload-artifact@v4
         with:
@@ -57,5 +59,6 @@ jobs:
           path: |
             orion-app/out/orion-v3-adaptive-cards.mp4
             orion-app/out/orion-v3-2-kinetic-typography.mp4
+            orion-app/out/orion-v3-2-character-card-interaction.mp4
           if-no-files-found: error
           retention-days: 7
