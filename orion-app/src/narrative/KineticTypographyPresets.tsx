@@ -47,7 +47,7 @@ export const KineticTypography: React.FC<KineticTypographyProps> = ({
   const { fps } = useVideoConfig();
   const local = frame - startFrame;
   const progress = interpolate(local, [0, Math.max(1, durationFrames)], [0, 1], clamp);
-  const pop = spring({ frame: Math.max(0, local), fps, config: { damping: 20, stiffness: 105, mass: 0.78 } });
+  const pop = spring({ frame: Math.max(0, local), fps, config: { damping: 25, stiffness: 82, mass: 0.95 } });
   const base: React.CSSProperties = {
     position: "relative", display: "inline-block", maxWidth: "100%",
     color, fontSize, fontWeight, lineHeight: 1.04, textAlign: align,
@@ -65,7 +65,7 @@ export const KineticTypography: React.FC<KineticTypographyProps> = ({
   if (preset === "typewriter") {
     const chars = Array.from(text);
     const visible = Math.min(chars.length, Math.floor(progress * (chars.length + 1)));
-    return <div style={{ ...base, whiteSpace: "pre-wrap" }}>{chars.slice(0, visible).join("")}<span style={{ color: accent, opacity: local % 16 < 8 ? 1 : 0 }}>|</span></div>;
+    return <div style={{ ...base, whiteSpace: "pre-wrap" }}>{chars.slice(0, visible).join("")}{progress < 1 ? <span style={{ color: accent, opacity: local % 16 < 8 ? 1 : 0 }}>|</span> : null}</div>;
   }
 
   if (preset === "tracking") {
