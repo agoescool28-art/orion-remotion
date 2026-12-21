@@ -128,7 +128,7 @@ const MONTH_META_2027: { days: number; startOffset: number }[] = [
 
 // Diselaraskan dengan VO Kalender Kerja PT Aisin Indonesia 2027
 const KEY_DATES_2027: Record<number, { days: number[]; label: string; tag: string }> = {
-  1: { days: [1], label: "Tahun Baru Masehi", tag: "LN" },
+  1: { days: [1, 4, 5], label: "Tahun Baru, Cuti Bersama & Isra Mikraj", tag: "LN" },
   2: { days: [6], label: "Libur Imlek & Stabilisasi", tag: "LN" },
   3: {
     days: [8, 10, 11, 12, 16, 17, 26, 28],
