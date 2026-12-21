@@ -1,4 +1,6 @@
 import { selectSmartMode, type SmartContentType, type SmartModeDirection } from "./smartMode";
+import { createAdaptiveMotionPlan, type AdaptiveMotionPlan, type MotionIntensity, type TypographyRole } from "./AdaptiveMotionDirector";
+import type { MotionPreset } from "./KineticTypographyPresets";
 import {
   VISUAL_ARCHETYPES_BY_INTENT,
   type CameraBehavior,
@@ -236,7 +238,7 @@ export const directNarrativeScene = (input: VisualDirectorInput): VisualDirector
     ? "high"
     : top.score === 0 ? "low" : top.score > (second?.score ?? 0) ? "high" : "medium";
 
-  return { spec, confidence, scores, rationale, warnings };
+  const motionPlan = createAdaptiveMotionPlan({\n    title: input.title,\n    text: input.narration,\n    intent,\n    role: input.typographyRole,\n    cardCount: input.cardCount,\n    durationFrames: input.durationFrames,\n    intensity: input.motionIntensity,\n    presetOverride: input.motionPresetOverride,\n  });\n  warnings.push(...motionPlan.warnings);\n\n  return { spec, confidence, scores, rationale, warnings, motionPlan };
 };
 
 /**
