@@ -48,6 +48,15 @@ jobs:
           npm install --no-audit --no-fund
           npm install @google/genai --no-save
 
+       - name: Refine Pacing To Transcript
+        run: node scripts/refine-pacing.mjs
+
+      - name: Lock Release Manifest
+        run: node scripts/lock-manifest.mjs
+
+      - name: Validate Release Gate
+        run: node scripts/validate-release.mjs      
+
       - name: Extract Audio Timestamps
         env:
           AUDIO_FILE: ${{ github.event.inputs.audio_file }}
