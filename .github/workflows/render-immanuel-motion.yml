@@ -94,7 +94,7 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: node scripts/generate.mjs
         
-       - name: Refine Pacing To Transcript
+      - name: Refine Pacing To Transcript
         run: node scripts/refine-pacing.mjs
 
       - name: Lock Release Manifest
