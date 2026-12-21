@@ -48,8 +48,8 @@ const inferRole = (text: string, title = ""): TypographyRole => {
   if (/\b(?:0x[\da-f]+|[A-Z]{2,}\d{2,}|kode|serial number|nomor seri|id:)\b/i.test(value)) return "key-term";
   if (/["“”‘’«»]/.test(text) || /\b(?:kutipan|pepatah|mahfuzhat|hadis|ayat)\b/i.test(value)) return "quote";
   if (/\b(?:sebelum|sesudah|berubah menjadi|bertransformasi|kemudian|selanjutnya|tahap|proses)\b/i.test(value)) return "transition";
-  if (/\b(?:penting|ingat|perhatikan|fakta|ternyata|jangan lupa|kunci utama)\b/i.test(value)) return "hook";
   if (/\b(?:karena|sebab|akibat|dampak|makna|prinsip|inti|gagasan)\b/i.test(value)) return "key-term";
+  if (/\b(?:ingat|perhatikan|fakta|ternyata|jangan lupa|kunci utama)\b/i.test(value)) return "hook";
   return title.trim() ? "heading" : "body";
 };
 
