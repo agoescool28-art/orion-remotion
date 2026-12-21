@@ -103,6 +103,44 @@ const MONTHS = [
   "JUL", "AGU", "SEP", "OKT", "NOV", "DES",
 ];
 
+const MONTHS_FULL = [
+  "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
+  "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER",
+];
+
+const WEEKDAYS = ["SEN", "SEL", "RAB", "KAM", "JUM", "SAB", "MIN"];
+
+// Kalender 2027 (1 Jan 2027 = Jumat -> offset index 4 pada grid SEN=0)
+const MONTH_META_2027: { days: number; startOffset: number }[] = [
+  { days: 31, startOffset: 4 }, // Jan
+  { days: 28, startOffset: 0 }, // Feb
+  { days: 31, startOffset: 0 }, // Mar
+  { days: 30, startOffset: 3 }, // Apr
+  { days: 31, startOffset: 5 }, // Mei
+  { days: 30, startOffset: 1 }, // Jun
+  { days: 31, startOffset: 3 }, // Jul
+  { days: 31, startOffset: 6 }, // Agu
+  { days: 30, startOffset: 2 }, // Sep
+  { days: 31, startOffset: 4 }, // Okt
+  { days: 30, startOffset: 0 }, // Nov
+  { days: 31, startOffset: 2 }, // Des
+];
+
+const KEY_DATES_2027: Record<number, { days: number[]; label: string; tag: string }> = {
+  1: { days: [1], label: "Tahun Baru Masehi", tag: "LN" },
+  2: { days: [6], label: "Libur Imlek & Stabilisasi", tag: "LN" },
+  3: { days: [9, 10, 11], label: "Nyepi, Idul Fitri & Cuti Bersama", tag: "CB" },
+  4: { days: [], label: "Ritme Penuh 22 Hari Kerja", tag: "OK" },
+  5: { days: [1, 2], label: "Penyesuaian Libur & Shift", tag: "LN" },
+  6: { days: [1], label: "Target Output Semester 1", tag: "OK" },
+  7: { days: [3], label: "Family Day PT Aisin Indonesia", tag: "FD" },
+  8: { days: [17], label: "HUT RI ke-82", tag: "LN" },
+  9: { days: [29, 30], label: "Pelaksanaan Stock Opname", tag: "SO" },
+  10: { days: [], label: "Kapasitas Optimal 21 Hari Kerja", tag: "OK" },
+  11: { days: [], label: "Target Puncak 22 Hari Kerja", tag: "OK" },
+  12: { days: [25, 29, 30], label: "Libur Natal & Stock Opname", tag: "SO" },
+};
+
 const DEFAULT_MONTHLY_DAYS = [
   18, 20.5, 13.5, 22, 19.5, 21.5, 22, 21, 22, 21, 22, 22,
 ];
@@ -173,7 +211,7 @@ function getCardMotionStyle(
     case "scale-pop":
       return {
         opacity: p,
-        transform: `scale(${interpolate(p, [0, 1], [0.78, 1])})`,
+        transform: `scale(${interpolate(p, [0, 1], [0.8, 1])})`,
       };
     case "stagger-reveal":
       return {
@@ -181,29 +219,29 @@ function getCardMotionStyle(
         transform: `translateY(${(1 - p) * 28}px) scale(${interpolate(p, [0, 1], [0.96, 1])})`,
       };
     case "flip-card": {
-      const deg = interpolate(p, [0, 1], [58, 0]);
+      const deg = interpolate(p, [0, 1], [54, 0]);
       return {
         opacity: p,
         transform: `perspective(1200px) rotateY(${deg}deg)`,
       };
     }
     case "floating-card": {
-      const floatY = Math.sin(t * 2.1 + index * 0.85) * 5;
+      const floatY = Math.sin(t * 2.1 + index * 0.85) * 4;
       return {
         opacity: p,
-        transform: `translateY(${(1 - p) * 20 + floatY}px)`,
+        transform: `translateY(${(1 - p) * 18 + floatY}px)`,
       };
     }
     case "stack-build": {
       const depth = Math.max(0, 2 - (index % 3));
       return {
         opacity: interpolate(p, [0, 1], [0.4, 1]),
-        transform: `translateY(${(1 - p) * 34 - depth * 4}px) scale(${1 - depth * 0.025 + p * 0.025})`,
+        transform: `translateY(${(1 - p) * 30 - depth * 3}px) scale(${1 - depth * 0.02 + p * 0.02})`,
         zIndex: 10 + index,
       };
     }
     case "split-reveal": {
-      const insetPct = interpolate(p, [0, 1], [36, 0]);
+      const insetPct = interpolate(p, [0, 1], [32, 0]);
       return {
         opacity: p,
         clipPath: `inset(0% ${insetPct}% 0% ${insetPct}% round 20px)`,
@@ -211,30 +249,184 @@ function getCardMotionStyle(
     }
     case "orbit-card": {
       const angle = t * 1.2 + index * 1.05;
-      const r = (1 - p) * 24 + 3;
+      const r = (1 - p) * 20 + 2.5;
       return {
         opacity: p,
         transform: `translate(${Math.cos(angle) * r}px, ${Math.sin(angle) * r}px)`,
       };
     }
     case "morph-card": {
-      const radius = interpolate(p, [0, 1], [56, 20]);
+      const radius = interpolate(p, [0, 1], [48, 20]);
       return {
         opacity: p,
         borderRadius: radius,
-        transform: `scale(${interpolate(p, [0, 1], [0.9, 1])})`,
+        transform: `scale(${interpolate(p, [0, 1], [0.92, 1])})`,
       };
     }
     case "parallax-card":
     default: {
-      const layerOffset = (index % 3 - 1) * 14 * (progress - 0.5);
+      const layerOffset = ((index % 3) - 1) * 12 * (progress - 0.5);
       return {
         opacity: p,
-        transform: `translateY(${(1 - p) * 24 + layerOffset}px)`,
+        transform: `translateY(${(1 - p) * 22 + layerOffset}px)`,
       };
     }
   }
 }
+
+const MiniMonthCalendar: React.FC<{
+  month: number;
+  workDays: number;
+  accentColor: string;
+  cardBg: string;
+  borderStyle: string;
+  textColor: string;
+  subTextColor: string;
+  frame: number;
+  fps: number;
+}> = ({
+  month,
+  workDays,
+  accentColor,
+  cardBg,
+  borderStyle,
+  textColor,
+  subTextColor,
+  frame,
+  fps,
+}) => {
+  const safeMonth = Math.min(12, Math.max(1, month));
+  const meta = MONTH_META_2027[safeMonth - 1];
+  const keyInfo = KEY_DATES_2027[safeMonth] || { days: [], label: "Operasional Normal", tag: "OK" };
+  const pulse = 0.92 + 0.08 * Math.sin((frame / Math.max(1, fps)) * 5.2);
+
+  const cells: (number | null)[] = [];
+  for (let i = 0; i < meta.startOffset; i++) cells.push(null);
+  for (let d = 1; d <= meta.days; d++) cells.push(d);
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  return (
+    <div
+      style={{
+        background: cardBg,
+        border: borderStyle,
+        borderRadius: 24,
+        padding: "18px 20px 20px 20px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 12,
+        flex: 1,
+        justifyContent: "space-between",
+      }}
+    >
+      {/* Ring spiral jilid kalender */}
+      <div style={{ display: "flex", justifyContent: "space-around", marginTop: -6 }}>
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div
+            key={i}
+            style={{
+              width: 12,
+              height: 20,
+              borderRadius: 999,
+              background: "rgba(148,163,184,0.45)",
+              border: "2px solid rgba(15,23,42,0.8)",
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Header bulan aktif */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div>
+          <div style={{ fontSize: 28, fontWeight: 900, color: textColor, letterSpacing: 1 }}>
+            {MONTHS_FULL[safeMonth - 1]} 2027
+          </div>
+          <div style={{ fontSize: 19, fontWeight: 600, color: subTextColor }}>
+            {keyInfo.label}
+          </div>
+        </div>
+        <div
+          style={{
+            background: accentColor,
+            color: "#0F172A",
+            borderRadius: 14,
+            padding: "8px 16px",
+            textAlign: "right",
+          }}
+        >
+          <div style={{ fontSize: 24, fontWeight: 900, lineHeight: 1 }}>{workDays}</div>
+          <div style={{ fontSize: 13, fontWeight: 800 }}>HARI KERJA</div>
+        </div>
+      </div>
+
+      {/* Baris nama hari */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6 }}>
+        {WEEKDAYS.map((wd, idx) => (
+          <div
+            key={wd}
+            style={{
+              textAlign: "center",
+              fontSize: 15,
+              fontWeight: 800,
+              color: idx >= 5 ? "#F87171" : subTextColor,
+              paddingBottom: 2,
+            }}
+          >
+            {wd}
+          </div>
+        ))}
+      </div>
+
+      {/* Grid tanggal */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6, flex: 1 }}>
+        {cells.map((day, idx) => {
+          if (day === null) {
+            return <div key={`empty-${idx}`} />;
+          }
+          const isWeekend = idx % 7 >= 5;
+          const isHighlighted = keyInfo.days.includes(day);
+          const bg = isHighlighted
+            ? "#FACC15"
+            : isWeekend
+            ? "rgba(248,113,113,0.14)"
+            : "rgba(148,163,184,0.10)";
+          const fg = isHighlighted
+            ? "#0F172A"
+            : isWeekend
+            ? "#FCA5A5"
+            : textColor;
+          return (
+            <div
+              key={day}
+              style={{
+                borderRadius: 10,
+                background: bg,
+                color: fg,
+                border: isHighlighted ? "2px solid #FFFFFF" : "1px solid rgba(148,163,184,0.12)",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 20,
+                fontWeight: isHighlighted ? 900 : 700,
+                minHeight: 40,
+                transform: isHighlighted ? `scale(${pulse})` : "scale(1)",
+                boxShadow: isHighlighted ? "0 0 14px rgba(250,204,21,0.5)" : "none",
+              }}
+            >
+              <span>{day}</span>
+              {isHighlighted && keyInfo.tag !== "OK" && (
+                <span style={{ fontSize: 10, fontWeight: 900, lineHeight: 1 }}>
+                  {keyInfo.tag}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
 export const VisualStage: React.FC<VisualStageProps> = ({
   layoutType,
@@ -268,7 +460,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     ? "8px 8px 0px #0F172A"
     : "0 18px 40px rgba(0, 0, 0, 0.45)";
 
-  // Resolve cue aktif berdasarkan detik narasi
   const cues = visualData?.cues || [];
   const activeCue = cues
     .slice()
@@ -276,11 +467,13 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     .find((c) => currentSec >= Number(c.atSec || 0));
 
   const cueMonth =
-    activeCue?.type === "month" && Number(activeCue.target) >= 1 && Number(activeCue.target) <= 12
+    (activeCue?.type === "month" || activeCue?.type === "bar") &&
+    Number(activeCue.target) >= 1 &&
+    Number(activeCue.target) <= 12
       ? Number(activeCue.target)
       : undefined;
 
-  const activeMonth = cueMonth ?? visualData?.activeMonth;
+  const activeMonth = cueMonth ?? visualData?.activeMonth ?? 1;
 
   const activeBeat =
     activeCue?.label ||
@@ -310,16 +503,15 @@ export const VisualStage: React.FC<VisualStageProps> = ({
 
   const renderConveyorFooter = () => {
     if (!visualData?.enableConveyor) return null;
-    const offset = -((frame * 2.4) % 240);
+    const offset = -((frame * 2.4) % 260);
     return (
       <div
         style={{
-          height: 54,
-          borderRadius: 14,
-          background: "rgba(2, 6, 23, 0.72)",
+          height: 46,
+          borderRadius: 12,
+          background: "rgba(2, 6, 23, 0.78)",
           border: "1px solid rgba(148, 163, 184, 0.25)",
           overflow: "hidden",
-          position: "relative",
           display: "flex",
           alignItems: "center",
         }}
@@ -330,7 +522,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
             gap: 28,
             transform: `translateX(${offset}px)`,
             whiteSpace: "nowrap",
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: 800,
             color: accentColor,
             letterSpacing: 1.5,
@@ -351,27 +543,21 @@ export const VisualStage: React.FC<VisualStageProps> = ({
       100,
       Math.max(0, (frame / Math.max(1, sceneDurationInFrames)) * 100)
     );
-    const pulse = 0.85 + 0.15 * Math.sin((frame / Math.max(1, fps)) * 5);
+    const pulse = 0.88 + 0.12 * Math.sin((frame / Math.max(1, fps)) * 5);
 
     return (
       <div
         style={{
           marginTop: "auto",
-          paddingTop: 12,
+          paddingTop: 10,
           borderTop: "1px solid rgba(148,163,184,0.22)",
           display: "flex",
           flexDirection: "column",
-          gap: 10,
+          gap: 8,
         }}
       >
         {renderConveyorFooter()}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(12, 1fr)",
-            gap: 6,
-          }}
-        >
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: 5 }}>
           {MONTHS.map((label, i) => {
             const active = activeMonth === i + 1;
             return (
@@ -379,13 +565,11 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                 key={label}
                 style={{
                   textAlign: "center",
-                  fontSize: 16,
+                  fontSize: 15,
                   fontWeight: active ? 900 : 600,
                   padding: "6px 0",
                   borderRadius: 8,
-                  background: active
-                    ? accentColor
-                    : "rgba(148,163,184,0.12)",
+                  background: active ? accentColor : "rgba(148,163,184,0.12)",
                   color: active ? "#0F172A" : subTextColor,
                   transform: active ? `scale(${pulse})` : "scale(1)",
                 }}
@@ -404,13 +588,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
             overflow: "hidden",
           }}
         >
-          <div
-            style={{
-              width: `${progressPct}%`,
-              height: "100%",
-              background: accentColor,
-            }}
-          />
+          <div style={{ width: `${progressPct}%`, height: "100%", background: accentColor }} />
         </div>
       </div>
     );
@@ -421,21 +599,21 @@ export const VisualStage: React.FC<VisualStageProps> = ({
       style={{
         width: "100%",
         flex: 1,
-        minHeight: 860,
+        minHeight: 0,
         borderRadius: 28,
         overflow: "hidden",
         position: "relative",
         border: borderStyle,
         boxShadow: shadowStyle,
         background: isPaper ? "#F8FAFC" : "#0B1222",
-        padding: 28,
+        padding: 24,
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
       }}
     >
       {(resolvedVideo || resolvedImage) && (
-        <div style={{ position: "absolute", inset: 0, opacity: 0.2 }}>
+        <div style={{ position: "absolute", inset: 0, opacity: 0.18 }}>
           {resolvedVideo ? (
             <Video
               src={resolvedVideo}
@@ -469,7 +647,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           minHeight: 0,
           display: "flex",
           flexDirection: "column",
-          gap: 18,
+          gap: 14,
         }}
       >
         {children}
@@ -478,29 +656,24 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     </div>
   );
 
-  // 1. DotMatrix365 + KPI + Radial Progress
+  // 1. DOT-MATRIX 365 PENUH + RADIAL RING + 4 KPI
   if (layoutType === "metric-chart" && visualData?.metrics?.length) {
     const totalDots = visualData.calendarData?.totalDays || 365;
     const targetWorking = visualData.calendarData?.workingDays || 245;
     const filledDots = Math.round(
       interpolate(
         frame,
-        [0, Math.min(sceneDurationInFrames, fps * 3.5)],
+        [0, Math.min(sceneDurationInFrames, fps * 4)],
         [0, targetWorking],
         { extrapolateRight: "clamp" }
       )
     );
     const ringPct = Math.round((filledDots / Math.max(1, totalDots)) * 100);
+    const ringAngle = Math.round((filledDots / Math.max(1, totalDots)) * 360);
 
     return renderBackdropStage(
       <>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-            gap: 16,
-          }}
-        >
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 14 }}>
           {visualData.metrics.map((m, idx) => {
             const motionStyle = getCardMotionStyle(
               resolvePreset(idx),
@@ -516,7 +689,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                   background: cardBg,
                   border: borderStyle,
                   borderRadius: 20,
-                  padding: "22px 24px",
+                  padding: "20px 22px",
                   ...motionStyle,
                 }}
               >
@@ -531,14 +704,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                 >
                   {m.value}
                 </div>
-                <div
-                  style={{
-                    fontSize: 24,
-                    fontWeight: 700,
-                    color: textColor,
-                    marginTop: 8,
-                  }}
-                >
+                <div style={{ fontSize: 22, fontWeight: 700, color: textColor, marginTop: 6 }}>
                   {m.label}
                 </div>
               </div>
@@ -546,45 +712,69 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           })}
         </div>
 
+        {/* Kartu Dot-Matrix diperbesar + Radial Gauge */}
         <div
           style={{
             background: cardBg,
             border: borderStyle,
-            borderRadius: 22,
-            padding: 22,
+            borderRadius: 24,
+            padding: 20,
             flex: 1,
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
-            ...getCardMotionStyle(
-              resolvePreset(4),
-              4,
-              frame,
-              fps,
-              sceneDurationInFrames
-            ),
+            gap: 16,
+            ...getCardMotionStyle(resolvePreset(4), 4, frame, fps, sceneDurationInFrames),
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <span style={{ fontSize: 24, fontWeight: 800, color: textColor }}>
-              DOT MATRIX {totalDots} HARI • {ringPct}%
-            </span>
-            <span style={{ fontSize: 22, fontWeight: 800, color: accentColor }}>
-              {activeBeat || visualData.highlightStat || "245 EFEKTIF"}
-            </span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
+            <div>
+              <div style={{ fontSize: 24, fontWeight: 900, color: textColor }}>
+                DOT MATRIX {totalDots} HARI
+              </div>
+              <div style={{ fontSize: 18, fontWeight: 600, color: subTextColor, marginTop: 4 }}>
+                Biru: {filledDots} Hari Kerja • Merah: 18 Libur Nasional
+              </div>
+            </div>
+            <div
+              style={{
+                width: 96,
+                height: 96,
+                borderRadius: "50%",
+                background: `conic-gradient(${accentColor} ${ringAngle}deg, rgba(148,163,184,0.2) 0deg)`,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <div
+                style={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: "50%",
+                  background: "#0B1222",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <span style={{ fontSize: 22, fontWeight: 900, color: textColor, lineHeight: 1 }}>
+                  {ringPct}%
+                </span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: subTextColor }}>EFEKTIF</span>
+              </div>
+            </div>
           </div>
+
           <div
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(25, 1fr)",
-              gap: 5,
-              marginTop: 14,
+              gap: 6,
+              flex: 1,
+              alignContent: "stretch",
             }}
           >
             {Array.from({ length: totalDots }).map((_, i) => {
@@ -593,13 +783,13 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                 <div
                   key={i}
                   style={{
-                    height: 11,
-                    borderRadius: 4,
+                    borderRadius: 5,
+                    minHeight: 18,
                     background: isHoliday
                       ? "#F87171"
                       : i < filledDots
                       ? accentColor
-                      : "rgba(148,163,184,0.22)",
+                      : "rgba(148,163,184,0.20)",
                   }}
                 />
               );
@@ -610,37 +800,18 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // 2. GhostBarRace12M + YearGridSummary
+  // 2. REKAP 12 BULAN + GHOST BAR RACE + CLOSING LOCKUP
   if (layoutType === "cycle-loop") {
     const maxVal = Math.max(...monthlyDays, 24);
-    const activeBarIdx =
-      activeCue?.type === "bar" && Number(activeCue.target) >= 1 && Number(activeCue.target) <= 12
-        ? Number(activeCue.target) - 1
-        : typeof activeMonth === "number"
-        ? activeMonth - 1
-        : 11;
+    const activeBarIdx = Math.max(0, Math.min(11, activeMonth - 1));
+    const showClosingLockup = currentSec >= Math.max(0, sceneDurationInFrames / fps - 5.2);
 
     return renderBackdropStage(
       <>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-            gap: 12,
-          }}
-        >
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10 }}>
           {monthlyDays.map((days, idx) => {
             const isActive = idx === activeBarIdx;
-            const hl = visualData?.calendarData?.highlights?.find(
-              (h) => h.month === idx + 1
-            );
-            const motionStyle = getCardMotionStyle(
-              resolvePreset(idx),
-              idx,
-              frame,
-              fps,
-              sceneDurationInFrames
-            );
+            const hl = visualData?.calendarData?.highlights?.find((h) => h.month === idx + 1);
             return (
               <div
                 key={MONTHS[idx]}
@@ -649,28 +820,15 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                   color: isActive ? "#0F172A" : textColor,
                   border: borderStyle,
                   borderRadius: 16,
-                  padding: "14px 16px",
-                  ...motionStyle,
+                  padding: "12px 14px",
+                  ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, sceneDurationInFrames),
                 }}
               >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    fontSize: 18,
-                    fontWeight: 800,
-                  }}
-                >
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 17, fontWeight: 800 }}>
                   <span>{MONTHS[idx]}</span>
                   {hl?.tag ? <span>{hl.tag}</span> : null}
                 </div>
-                <div
-                  style={{
-                    fontSize: 34,
-                    fontWeight: 900,
-                    fontVariantNumeric: "tabular-nums",
-                  }}
-                >
+                <div style={{ fontSize: 32, fontWeight: 900, fontVariantNumeric: "tabular-nums" }}>
                   {days}
                 </div>
               </div>
@@ -678,13 +836,49 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           })}
         </div>
 
+        {/* Highlight Banner penutup ruang tengah */}
+        <div
+          style={{
+            background: showClosingLockup
+              ? "linear-gradient(90deg, rgba(14,165,233,0.28), rgba(52,211,153,0.28))"
+              : "rgba(15,23,42,0.92)",
+            border: `1.5px solid ${accentColor}`,
+            borderRadius: 18,
+            padding: "14px 20px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          {showClosingLockup ? (
+            <div style={{ width: "100%", textAlign: "center" }}>
+              <div style={{ fontSize: 24, fontWeight: 900, color: "#FFFFFF", letterSpacing: 1.4 }}>
+                SATU TAHUN • SATU RITME • SATU TUJUAN
+              </div>
+              <div style={{ fontSize: 17, fontWeight: 700, color: accentColor, marginTop: 2 }}>
+                PT AISIN INDONESIA • KALENDER KERJA 2027
+              </div>
+            </div>
+          ) : (
+            <>
+              <span style={{ fontSize: 20, fontWeight: 800, color: textColor }}>
+                FOKUS BULAN: {MONTHS_FULL[activeBarIdx]}
+              </span>
+              <span style={{ fontSize: 22, fontWeight: 900, color: "#FACC15" }}>
+                {monthlyDays[activeBarIdx]} HARI KERJA
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* Ghost Bar Race 12 Bulan tinggi penuh */}
         <div
           style={{
             background: cardBg,
             border: borderStyle,
             borderRadius: 22,
-            padding: 22,
-            height: 290,
+            padding: "22px 18px 18px 18px",
+            flex: 1,
             display: "flex",
             alignItems: "flex-end",
             gap: 10,
@@ -712,7 +906,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                   gap: 6,
                 }}
               >
-                <span style={{ fontSize: 17, fontWeight: 800, color: textColor }}>
+                <span style={{ fontSize: 16, fontWeight: 800, color: isActive ? "#FACC15" : textColor }}>
                   {days}
                 </span>
                 <div
@@ -724,6 +918,9 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                     boxShadow: isActive ? "0 0 18px rgba(250,204,21,0.65)" : "none",
                   }}
                 />
+                <span style={{ fontSize: 13, fontWeight: 700, color: subTextColor }}>
+                  {MONTHS[idx]}
+                </span>
               </div>
             );
           })}
@@ -732,12 +929,18 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // 3. ShiftRuleMatrix / Split Comparison
+  // 3. OPERASIONAL SHIFT + LEGENDA KODE KALENDER (06)
   if (layoutType === "split-comparison" && visualData) {
     const shiftRules = visualData.calendarData?.shiftRules;
     if (shiftRules?.length) {
+      const legends = [
+        { code: "LN", color: "#F87171", title: "Libur Nasional", desc: "18 hari resmi pemerintah" },
+        { code: "CB", color: "#FB923C", title: "Cuti Bersama", desc: "5 hari ketetapan bersama" },
+        { code: "FD", color: "#38BDF8", title: "Family Day", desc: "3 Juli 2027 (kebersamaan)" },
+        { code: "SO", color: "#FACC15", title: "Stock Opname", desc: "Akhir Sep & Des 2027" },
+      ];
       return renderBackdropStage(
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1 }}>
           {shiftRules.map((rule, idx) => (
             <div
               key={`${rule.group}-${idx}`}
@@ -745,26 +948,20 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                 background: cardBg,
                 border: borderStyle,
                 borderRadius: 22,
-                padding: "24px 26px",
+                padding: "20px 24px",
                 display: "flex",
                 flexDirection: "column",
-                gap: 8,
-                ...getCardMotionStyle(
-                  resolvePreset(idx),
-                  idx,
-                  frame,
-                  fps,
-                  sceneDurationInFrames
-                ),
+                gap: 6,
+                ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, sceneDurationInFrames),
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: 32, fontWeight: 900, color: accentColor }}>
+                <span style={{ fontSize: 30, fontWeight: 900, color: accentColor }}>
                   {rule.group}
                 </span>
                 <span
                   style={{
-                    fontSize: 20,
+                    fontSize: 18,
                     fontWeight: 800,
                     padding: "6px 14px",
                     borderRadius: 999,
@@ -775,18 +972,72 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                   {rule.window}
                 </span>
               </div>
-              <div style={{ fontSize: 26, fontWeight: 600, color: textColor }}>
-                {rule.note}
-              </div>
+              <div style={{ fontSize: 23, fontWeight: 600, color: textColor }}>{rule.note}</div>
             </div>
           ))}
+
+          {/* Panel Legenda & Kode Pengisi Ruang Bawah */}
+          <div
+            style={{
+              background: "rgba(15,23,42,0.92)",
+              border: borderStyle,
+              borderRadius: 22,
+              padding: 20,
+              flex: 1,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: 12,
+            }}
+          >
+            <div style={{ fontSize: 20, fontWeight: 900, color: accentColor, letterSpacing: 1.2 }}>
+              LEGENDA & ACUAN OPERASIONAL 2027
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12, flex: 1 }}>
+              {legends.map((item) => (
+                <div
+                  key={item.code}
+                  style={{
+                    background: "rgba(30,41,59,0.72)",
+                    borderRadius: 16,
+                    padding: "14px 16px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 14,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 52,
+                      height: 52,
+                      borderRadius: 14,
+                      background: item.color,
+                      color: "#0F172A",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 20,
+                      fontWeight: 900,
+                      flexShrink: 0,
+                    }}
+                  >
+                    {item.code}
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 20, fontWeight: 800, color: textColor }}>{item.title}</div>
+                    <div style={{ fontSize: 16, fontWeight: 600, color: subTextColor }}>{item.desc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       );
     }
 
     const sides = [visualData.leftSide, visualData.rightSide].filter(Boolean);
     return renderBackdropStage(
-      <div style={{ display: "flex", flexDirection: "column", gap: 20, flex: 1 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 18, flex: 1 }}>
         {sides.map((side, idx) => (
           <div
             key={idx}
@@ -795,18 +1046,12 @@ export const VisualStage: React.FC<VisualStageProps> = ({
               background: cardBg,
               border: borderStyle,
               borderRadius: 24,
-              padding: 28,
+              padding: 24,
               display: "flex",
               flexDirection: "column",
               justifyContent: "center",
-              gap: 14,
-              ...getCardMotionStyle(
-                resolvePreset(idx + 1),
-                idx,
-                frame,
-                fps,
-                sceneDurationInFrames
-              ),
+              gap: 12,
+              ...getCardMotionStyle(resolvePreset(idx + 1), idx, frame, fps, sceneDurationInFrames),
             }}
           >
             <div
@@ -814,19 +1059,16 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                 alignSelf: "flex-start",
                 background: side!.isPositive ? "#16A34A" : "#DC2626",
                 color: "#FFFFFF",
-                fontSize: 24,
+                fontSize: 22,
                 fontWeight: 900,
-                padding: "8px 18px",
+                padding: "8px 16px",
                 borderRadius: 12,
               }}
             >
               {side!.label}
             </div>
             {side!.points.map((pt, i) => (
-              <div
-                key={i}
-                style={{ fontSize: 32, fontWeight: 800, color: textColor, lineHeight: 1.25 }}
-              >
+              <div key={i} style={{ fontSize: 28, fontWeight: 800, color: textColor, lineHeight: 1.25 }}>
                 • {pt}
               </div>
             ))}
@@ -836,13 +1078,13 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // 4. MonthCalendarStage / Callout Dates & Steps
+  // 4. KUARTAL 1–4 (02–05): 3 KARTU ATAS + MINI MONTH CALENDAR 2027 DI RUANG BAWAH
   const steps = visualData?.steps || [];
   const highlights = visualData?.calendarData?.highlights || [];
 
   return renderBackdropStage(
     <>
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         {(visualData?.calloutDates || highlights.map((h) => `${MONTHS[h.month - 1]} • ${h.label}`)).map(
           (d, i) => {
             const isCueMatch =
@@ -854,8 +1096,8 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                   background: isCueMatch ? "#FACC15" : accentColor,
                   color: "#0F172A",
                   fontWeight: 900,
-                  fontSize: 22,
-                  padding: "8px 16px",
+                  fontSize: 19,
+                  padding: "7px 14px",
                   borderRadius: 999,
                 }}
               >
@@ -866,7 +1108,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
         )}
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {steps.map((step, index) => {
           const isHighlighted =
             (step.month && activeMonth === step.month) ||
@@ -879,31 +1121,25 @@ export const VisualStage: React.FC<VisualStageProps> = ({
               style={{
                 background: isHighlighted ? "rgba(30, 41, 59, 0.98)" : cardBg,
                 border: isHighlighted ? `2.5px solid ${accentColor}` : borderStyle,
-                borderRadius: 22,
-                padding: "24px 26px",
+                borderRadius: 20,
+                padding: "16px 20px",
                 display: "flex",
                 alignItems: "center",
-                gap: 20,
-                ...getCardMotionStyle(
-                  resolvePreset(index),
-                  index,
-                  frame,
-                  fps,
-                  sceneDurationInFrames
-                ),
+                gap: 16,
+                ...getCardMotionStyle(resolvePreset(index), index, frame, fps, sceneDurationInFrames),
               }}
             >
               <div
                 style={{
-                  width: 54,
-                  height: 54,
-                  borderRadius: 16,
+                  width: 48,
+                  height: 48,
+                  borderRadius: 14,
                   background: accentColor,
                   color: "#0F172A",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontSize: 26,
+                  fontSize: 24,
                   fontWeight: 900,
                   flexShrink: 0,
                 }}
@@ -913,7 +1149,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
               <div style={{ flex: 1 }}>
                 <div
                   style={{
-                    fontSize: 34,
+                    fontSize: 28,
                     fontWeight: 900,
                     color: textColor,
                     textDecoration: step.strike ? "line-through #DC2626 4px" : "none",
@@ -922,7 +1158,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                   {step.title}
                 </div>
                 {step.detail && (
-                  <div style={{ fontSize: 25, fontWeight: 600, color: subTextColor, marginTop: 6 }}>
+                  <div style={{ fontSize: 21, fontWeight: 600, color: subTextColor, marginTop: 2 }}>
                     {step.detail}
                   </div>
                 )}
@@ -931,6 +1167,19 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           );
         })}
       </div>
+
+      {/* MiniMonthCalendar mengisi ruang bawah babak Q1–Q4 */}
+      <MiniMonthCalendar
+        month={activeMonth}
+        workDays={monthlyDays[Math.max(0, Math.min(11, activeMonth - 1))] ?? 20}
+        accentColor={accentColor}
+        cardBg={cardBg}
+        borderStyle={borderStyle}
+        textColor={textColor}
+        subTextColor={subTextColor}
+        frame={frame}
+        fps={fps}
+      />
     </>
   );
 };
