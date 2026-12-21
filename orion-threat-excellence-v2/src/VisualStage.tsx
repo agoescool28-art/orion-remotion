@@ -126,19 +126,32 @@ const MONTH_META_2027: { days: number; startOffset: number }[] = [
   { days: 31, startOffset: 2 }, // Des
 ];
 
+// Diselaraskan dengan VO Kalender Kerja PT Aisin Indonesia 2027
 const KEY_DATES_2027: Record<number, { days: number[]; label: string; tag: string }> = {
   1: { days: [1], label: "Tahun Baru Masehi", tag: "LN" },
   2: { days: [6], label: "Libur Imlek & Stabilisasi", tag: "LN" },
-  3: { days: [9, 10, 11], label: "Nyepi, Idul Fitri & Cuti Bersama", tag: "CB" },
+  3: {
+    days: [8, 10, 11, 12, 16, 17, 26, 28],
+    label: "Nyepi, Idul Fitri, Cuti Bersama & Paskah",
+    tag: "CB",
+  },
   4: { days: [], label: "Ritme Penuh 22 Hari Kerja", tag: "OK" },
-  5: { days: [1, 2], label: "Penyesuaian Libur & Shift", tag: "LN" },
-  6: { days: [1], label: "Target Output Semester 1", tag: "OK" },
+  5: {
+    days: [1, 6, 17, 20],
+    label: "Hari Buruh, Kenaikan Yesus & Waisak",
+    tag: "LN",
+  },
+  6: { days: [1, 6], label: "Hari Lahir Pancasila & Target Semester 1", tag: "LN" },
   7: { days: [3], label: "Family Day PT Aisin Indonesia", tag: "FD" },
-  8: { days: [17], label: "HUT RI ke-82", tag: "LN" },
+  8: { days: [15, 17], label: "Maulid Nabi & HUT RI", tag: "LN" },
   9: { days: [29, 30], label: "Pelaksanaan Stock Opname", tag: "SO" },
   10: { days: [], label: "Kapasitas Optimal 21 Hari Kerja", tag: "OK" },
   11: { days: [], label: "Target Puncak 22 Hari Kerja", tag: "OK" },
-  12: { days: [25, 29, 30], label: "Libur Natal & Stock Opname", tag: "SO" },
+  12: {
+    days: [20, 25, 26, 31],
+    label: "SO (20), Natal (25), Isra Mikraj (26) & CB (31)",
+    tag: "SO",
+  },
 };
 
 const DEFAULT_MONTHLY_DAYS = [
@@ -336,12 +349,12 @@ const MiniMonthCalendar: React.FC<{
       </div>
 
       {/* Header bulan aktif */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 28, fontWeight: 900, color: textColor, letterSpacing: 1 }}>
             {MONTHS_FULL[safeMonth - 1]} 2027
           </div>
-          <div style={{ fontSize: 19, fontWeight: 600, color: subTextColor }}>
+          <div style={{ fontSize: 18, fontWeight: 600, color: subTextColor }}>
             {keyInfo.label}
           </div>
         </div>
@@ -352,6 +365,7 @@ const MiniMonthCalendar: React.FC<{
             borderRadius: 14,
             padding: "8px 16px",
             textAlign: "right",
+            flexShrink: 0,
           }}
         >
           <div style={{ fontSize: 24, fontWeight: 900, lineHeight: 1 }}>{workDays}</div>
@@ -474,13 +488,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
       : undefined;
 
   const activeMonth = cueMonth ?? visualData?.activeMonth ?? 1;
-
-  const activeBeat =
-    activeCue?.label ||
-    visualData?.beats
-      ?.slice()
-      .reverse()
-      .find((b) => currentSec >= b.atSec)?.focus;
 
   const monthlyDays =
     visualData?.calendarData?.monthlyDays?.length === 12
@@ -712,7 +719,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           })}
         </div>
 
-        {/* Kartu Dot-Matrix diperbesar + Radial Gauge */}
         <div
           style={{
             background: cardBg,
@@ -836,7 +842,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           })}
         </div>
 
-        {/* Highlight Banner penutup ruang tengah */}
         <div
           style={{
             background: showClosingLockup
@@ -871,7 +876,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           )}
         </div>
 
-        {/* Ghost Bar Race 12 Bulan tinggi penuh */}
         <div
           style={{
             background: cardBg,
@@ -929,7 +933,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // 3. OPERASIONAL SHIFT + LEGENDA KODE KALENDER (06)
+  // 3. OPERASIONAL SHIFT + LEGENDA KODE KALENDER DIPADATKAN (06)
   if (layoutType === "split-comparison" && visualData) {
     const shiftRules = visualData.calendarData?.shiftRules;
     if (shiftRules?.length) {
@@ -937,10 +941,10 @@ export const VisualStage: React.FC<VisualStageProps> = ({
         { code: "LN", color: "#F87171", title: "Libur Nasional", desc: "18 hari resmi pemerintah" },
         { code: "CB", color: "#FB923C", title: "Cuti Bersama", desc: "5 hari ketetapan bersama" },
         { code: "FD", color: "#38BDF8", title: "Family Day", desc: "3 Juli 2027 (kebersamaan)" },
-        { code: "SO", color: "#FACC15", title: "Stock Opname", desc: "Akhir Sep & Des 2027" },
+        { code: "SO", color: "#FACC15", title: "Stock Opname", desc: "29–30 Sep & 20 Des 2027" },
       ];
       return renderBackdropStage(
-        <div style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
           {shiftRules.map((rule, idx) => (
             <div
               key={`${rule.group}-${idx}`}
@@ -948,22 +952,22 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                 background: cardBg,
                 border: borderStyle,
                 borderRadius: 22,
-                padding: "20px 24px",
+                padding: "22px 24px",
                 display: "flex",
                 flexDirection: "column",
-                gap: 6,
+                gap: 8,
                 ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, sceneDurationInFrames),
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: 30, fontWeight: 900, color: accentColor }}>
+                <span style={{ fontSize: 32, fontWeight: 900, color: accentColor }}>
                   {rule.group}
                 </span>
                 <span
                   style={{
-                    fontSize: 18,
+                    fontSize: 19,
                     fontWeight: 800,
-                    padding: "6px 14px",
+                    padding: "6px 16px",
                     borderRadius: 999,
                     background: "rgba(148,163,184,0.18)",
                     color: textColor,
@@ -972,51 +976,51 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                   {rule.window}
                 </span>
               </div>
-              <div style={{ fontSize: 23, fontWeight: 600, color: textColor }}>{rule.note}</div>
+              <div style={{ fontSize: 24, fontWeight: 600, color: textColor }}>{rule.note}</div>
             </div>
           ))}
 
-          {/* Panel Legenda & Kode Pengisi Ruang Bawah */}
+          {/* Panel Legenda & Kode: padat, tanpa ruang kosong tinggi */}
           <div
             style={{
               background: "rgba(15,23,42,0.92)",
               border: borderStyle,
               borderRadius: 22,
-              padding: 20,
-              flex: 1,
+              padding: 22,
+              marginTop: "auto",
               display: "flex",
               flexDirection: "column",
-              justifyContent: "space-between",
-              gap: 12,
+              gap: 16,
             }}
           >
-            <div style={{ fontSize: 20, fontWeight: 900, color: accentColor, letterSpacing: 1.2 }}>
+            <div style={{ fontSize: 21, fontWeight: 900, color: accentColor, letterSpacing: 1.2 }}>
               LEGENDA & ACUAN OPERASIONAL 2027
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12, flex: 1 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 14 }}>
               {legends.map((item) => (
                 <div
                   key={item.code}
                   style={{
-                    background: "rgba(30,41,59,0.72)",
-                    borderRadius: 16,
-                    padding: "14px 16px",
+                    background: "rgba(30,41,59,0.82)",
+                    borderRadius: 18,
+                    padding: "18px 18px",
                     display: "flex",
                     alignItems: "center",
                     gap: 14,
+                    border: "1px solid rgba(148,163,184,0.18)",
                   }}
                 >
                   <div
                     style={{
-                      width: 52,
-                      height: 52,
-                      borderRadius: 14,
+                      width: 58,
+                      height: 58,
+                      borderRadius: 16,
                       background: item.color,
                       color: "#0F172A",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      fontSize: 20,
+                      fontSize: 22,
                       fontWeight: 900,
                       flexShrink: 0,
                     }}
@@ -1024,11 +1028,23 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                     {item.code}
                   </div>
                   <div>
-                    <div style={{ fontSize: 20, fontWeight: 800, color: textColor }}>{item.title}</div>
-                    <div style={{ fontSize: 16, fontWeight: 600, color: subTextColor }}>{item.desc}</div>
+                    <div style={{ fontSize: 22, fontWeight: 800, color: textColor }}>{item.title}</div>
+                    <div style={{ fontSize: 17, fontWeight: 600, color: subTextColor }}>{item.desc}</div>
                   </div>
                 </div>
               ))}
+            </div>
+            <div
+              style={{
+                borderTop: "1px solid rgba(148,163,184,0.22)",
+                paddingTop: 12,
+                textAlign: "center",
+                fontSize: 18,
+                fontWeight: 700,
+                color: "#FACC15",
+              }}
+            >
+              Wajib cek jadwal shift & cut-off masing-masing grup sebelum penutupan bulan
             </div>
           </div>
         </div>
@@ -1078,7 +1094,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // 4. KUARTAL 1–4 (02–05): 3 KARTU ATAS + MINI MONTH CALENDAR 2027 DI RUANG BAWAH
+  // 4. KUARTAL 1–4 (02–05): 3 KARTU ATAS + MINI MONTH CALENDAR 2027
   const steps = visualData?.steps || [];
   const highlights = visualData?.calendarData?.highlights || [];
 
@@ -1168,7 +1184,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
         })}
       </div>
 
-      {/* MiniMonthCalendar mengisi ruang bawah babak Q1–Q4 */}
       <MiniMonthCalendar
         month={activeMonth}
         workDays={monthlyDays[Math.max(0, Math.min(11, activeMonth - 1))] ?? 20}
