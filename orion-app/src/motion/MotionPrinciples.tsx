@@ -12,17 +12,17 @@ export const MotionVisual: React.FC<{
   trail?: boolean;
   squash?: boolean;
   style?: React.CSSProperties;
-}> = ({ children, delay = 0, floatAmplitude = 7, floatPeriod = 72, trail = true, squash = true, style }) => {
+}> = ({ children, delay = 0, floatAmplitude = 3, floatPeriod = 112, trail = true, squash = true, style }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const local = Math.max(0, frame - delay);
   const eased = interpolate(local, [0, 24], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const pop = spring({ frame: local, fps, config: { damping: 13, stiffness: 150, mass: 0.55 } });
+  const pop = spring({ frame: local, fps, config: { damping: 22, stiffness: 92, mass: 0.85 } });
   const floatY = Math.sin((frame / floatPeriod) * Math.PI * 2) * floatAmplitude;
-  const impact = Math.exp(-Math.max(0, local - 18) / 8) * Math.sin(Math.max(0, local - 18) * 0.72);
-  const sx = squash ? 1 + impact * 0.055 : 1;
-  const sy = squash ? 1 - impact * 0.075 : 1;
-  const scale = 0.94 + eased * 0.06 + Math.max(0, pop - 1) * 0.025;
+  const impact = Math.exp(-Math.max(0, local - 18) / 11) * Math.sin(Math.max(0, local - 18) * 0.48);
+  const sx = squash ? 1 + impact * 0.025 : 1;
+  const sy = squash ? 1 - impact * 0.03 : 1;
+  const scale = 0.97 + eased * 0.03;
   const transform = `translate3d(0,${floatY + (1 - eased) * 38}px,0) scale(${scale * sx},${scale * sy})`;
   return (
     <div style={{ position: "relative", width: "100%", height: "100%", transform, transformOrigin: "50% 60%", willChange: "transform, opacity", opacity: eased, ...style }}>
@@ -47,7 +47,7 @@ export const MotionStagger: React.FC<{
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const local = frame - index * step;
-  const value = spring({ frame: Math.max(0, local), fps, config: { damping: 16, stiffness: 175, mass: 0.48 } });
+  const value = spring({ frame: Math.max(0, local), fps, config: { damping: 22, stiffness: 105, mass: 0.78 } });
   const opacity = interpolate(local, [0, 7], [0, 1], clamp);
   return <div style={{ opacity, transform: `translate3d(0,${(1 - value) * distance}px,0) scale(${0.96 + value * 0.04})` }}>{children}</div>;
 };
@@ -73,7 +73,7 @@ export const MotionFollowThrough: React.FC<{
 }> = ({ children, delay = 5, distance = 12 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const settle = spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 9, stiffness: 85, mass: 0.7 } });
+  const settle = spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 18, stiffness: 92, mass: 0.9 } });
   const sway = Math.sin(Math.max(0, frame - delay) * 0.22) * (1 - Math.min(1, settle)) * distance;
   return <div style={{ position: "absolute", inset: 0, transform: `translate3d(${sway}px,0,0) rotate(${sway * 0.035}deg)`, transformOrigin: "center", pointerEvents: "none" }}>{children}</div>;
 };
