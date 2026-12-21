@@ -47,7 +47,7 @@ export const KineticTypography: React.FC<KineticTypographyProps> = ({
   const { fps } = useVideoConfig();
   const local = frame - startFrame;
   const progress = interpolate(local, [0, Math.max(1, durationFrames)], [0, 1], clamp);
-  const pop = spring({ frame: Math.max(0, local), fps, config: { damping: 13, stiffness: 155, mass: 0.48 } });
+  const pop = spring({ frame: Math.max(0, local), fps, config: { damping: 20, stiffness: 105, mass: 0.78 } });
   const base: React.CSSProperties = {
     position: "relative", display: "inline-block", maxWidth: "100%",
     color, fontSize, fontWeight, lineHeight: 1.04, textAlign: align,
@@ -77,8 +77,8 @@ export const KineticTypography: React.FC<KineticTypographyProps> = ({
     return <div style={{ ...base, display: "inline-flex", flexWrap: "wrap", justifyContent: align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center" }}>
       {Array.from(text).map((char, index) => {
         const phase = Math.max(0, local - index * 1.6);
-        const y = Math.sin(phase * 0.32) * 11 * (1 - Math.min(1, phase / 18));
-        const enter = spring({ frame: Math.max(0, local - index * 1.4), fps, config: { damping: 12, stiffness: 170 } });
+        const y = Math.sin(phase * 0.24) * 6 * (1 - Math.min(1, phase / 14));
+        const enter = spring({ frame: Math.max(0, local - index * 1.4), fps, config: { damping: 19, stiffness: 105, mass: 0.72 } });
         return <span key={index} style={{ display: "inline-block", opacity: enter, transform: `translateY(${y + (1-enter)*26}px)` }}>{char === " " ? "\u00a0" : char}</span>;
       })}
     </div>;
@@ -111,8 +111,9 @@ export const KineticTypography: React.FC<KineticTypographyProps> = ({
 
   if (preset === "scramble") {
     const chars = Array.from(text);
-    const settled = Math.floor(progress * (chars.length + 1));
-    const tick = Math.floor(Math.max(0, local) / 2);
+    const settleProgress = Math.min(1, progress / 0.72);
+    const settled = Math.min(chars.length, Math.floor(settleProgress * (chars.length + 1)));
+    const tick = Math.floor(Math.max(0, local) / 3);
     return <div style={{ ...base, fontVariantNumeric: "tabular-nums" }}>{chars.map((char, index) => <span key={index} style={{ color: index < settled ? color : accent }}>{index < settled || char === " " ? char : deterministicGlyph(index, tick)}</span>)}</div>;
   }
 
