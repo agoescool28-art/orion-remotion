@@ -12,7 +12,7 @@ export type CopyIssue = {
 };
 
 const PLACEHOLDERS = /(?:lorem ipsum|undefined|null|NaN|\[object Object\])/i;
-const SUSPICIOUS_LATIN_RUN = /[A-Z0-9]{5,}/;
+const SUSPICIOUS_LATIN_RUN = /(?=.*[A-Z])(?=.*\\d)[A-Z0-9]{5,}/;
 const ARABIC_BLOCK = /[\u0600-\u06FF]/;
 
 export const validateCopyFields = (fields: CopyField[]): CopyIssue[] => {
