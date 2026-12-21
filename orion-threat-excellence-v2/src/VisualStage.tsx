@@ -9,6 +9,18 @@ import {
   useVideoConfig,
 } from "remotion";
 
+export type CardAnimationPreset =
+  | "slide-in"
+  | "scale-pop"
+  | "stagger-reveal"
+  | "flip-card"
+  | "floating-card"
+  | "stack-build"
+  | "split-reveal"
+  | "orbit-card"
+  | "morph-card"
+  | "parallax-card";
+
 export interface VisualStep {
   title: string;
   detail?: string;
@@ -36,6 +48,7 @@ export interface VisualData {
   calloutDates?: string[];
   monthlyDays?: number[];
   beats?: { atSec: number; focus: string }[];
+  cardAnimation?: CardAnimationPreset;
 }
 
 interface VisualStageProps {
@@ -47,12 +60,39 @@ interface VisualStageProps {
   mediaFile?: string;
   visualData?: VisualData;
   sceneDurationInFrames: number;
+  cardAnimation?: CardAnimationPreset;
 }
 
 const MONTHS = [
   "JAN", "FEB", "MAR", "APR", "MEI", "JUN",
   "JUL", "AGU", "SEP", "OKT", "NOV", "DES",
 ];
+
+const DEFAULT_PRESET_CYCLE: CardAnimationPreset[] = [
+  "scale-pop",
+  "slide-in",
+  "flip-card",
+  "split-reveal",
+  "stack-build",
+  "parallax-card",
+  "floating-card",
+  "stagger-reveal",
+  "orbit-card",
+  "morph-card",
+];
+
+const ICONS: Record<string, string> = {
+  shield: "🛡️",
+  bolt: "⚡",
+  check: "✅",
+  alert: "⚠️",
+  chart: "📊",
+  gear: "⚙️",
+  book: "📖",
+  fire: "🔥",
+  brain: "🧠",
+  moon: "🌙",
+};
 
 const isVideoAsset = (src?: string) =>
   Boolean(src && /\.(mp4|webm|mov)(\?.*)?$/i.test(src));
@@ -67,6 +107,97 @@ const safeStaticFile = (file?: string) => {
   }
 };
 
+function getCardMotionStyle(
+  preset: CardAnimationPreset,
+  index: number,
+  frame: number,
+  fps: number,
+  sceneDurationInFrames: number
+): React.CSSProperties {
+  const delay = index * 6;
+  const f = Math.max(0, frame - delay);
+  const p = spring({ frame: f, fps, config: { damping: 14, stiffness: 140 } });
+  const t = frame / Math.max(1, fps);
+  const progress = Math.min(
+    1,
+    Math.max(0, frame / Math.max(1, sceneDurationInFrames))
+  );
+
+  switch (preset) {
+    case "slide-in": {
+      const dir = index % 2 === 0 ? -1 : 1;
+      return {
+        opacity: p,
+        transform: `translateX(${(1 - p) * 90 * dir}px)`,
+      };
+    }
+    case "scale-pop":
+      return {
+        opacity: p,
+        transform: `scale(${interpolate(p, [0, 1], [0.72, 1])})`,
+      };
+    case "stagger-reveal":
+      return {
+        opacity: p,
+        transform: `translateY(${(1 - p) * 36}px) scale(${interpolate(p, [0, 1], [0.96, 1])})`,
+      };
+    case "flip-card": {
+      const deg = interpolate(p, [0, 1], [75, 0]);
+      return {
+        opacity: p,
+        transform: `perspective(1200px) rotateY(${deg}deg)`,
+        transformOrigin: "center center",
+      };
+    }
+    case "floating-card": {
+      const floatY = Math.sin(t * 2.2 + index * 0.9) * 8;
+      return {
+        opacity: p,
+        transform: `translateY(${(1 - p) * 24 + floatY}px)`,
+      };
+    }
+    case "stack-build": {
+      const depth = Math.max(0, 2 - (index % 3));
+      return {
+        opacity: interpolate(p, [0, 1], [0.35, 1]),
+        transform: `translateY(${(1 - p) * 44 - depth * 6}px) scale(${1 - depth * 0.03 + p * 0.03})`,
+        zIndex: 10 + index,
+      };
+    }
+    case "split-reveal": {
+      const insetPct = interpolate(p, [0, 1], [42, 0]);
+      return {
+        opacity: p,
+        clipPath: `inset(0% ${insetPct}% 0% ${insetPct}% round 22px)`,
+      };
+    }
+    case "orbit-card": {
+      const angle = t * 1.4 + index * 1.1;
+      const r = (1 - p) * 36 + 5;
+      return {
+        opacity: p,
+        transform: `translate(${Math.cos(angle) * r}px, ${Math.sin(angle) * r}px)`,
+      };
+    }
+    case "morph-card": {
+      const radius = interpolate(p, [0, 1], [64, 22]);
+      return {
+        opacity: p,
+        borderRadius: radius,
+        transform: `scale(${interpolate(p, [0, 1], [0.88, 1])})`,
+      };
+    }
+    case "parallax-card":
+    default: {
+      const layerOffset = (index % 3 - 1) * 18 * (progress - 0.5);
+      return {
+        opacity: p,
+        transform: `translateY(${(1 - p) * 28 + layerOffset}px)`,
+      };
+    }
+  }
+}
+
 export const VisualStage: React.FC<VisualStageProps> = ({
   layoutType,
   theme = "dark-glass",
@@ -76,6 +207,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
   mediaFile,
   visualData,
   sceneDurationInFrames,
+  cardAnimation,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -87,7 +219,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     imageUrl || (!isVideoAsset(mediaFile) ? resolvedMedia : undefined);
 
   const isPaper = theme === "editorial-paper";
-  const cardBg = isPaper ? "#FFFFFF" : "rgba(15, 23, 42, 0.86)";
+  const cardBg = isPaper ? "#FFFFFF" : "rgba(15, 23, 42, 0.88)";
   const textColor = isPaper ? "#0F172A" : "#F8FAFC";
   const subTextColor = isPaper ? "#475569" : "#CBD5E1";
   const borderStyle = isPaper
@@ -109,6 +241,77 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     [1.02, 1.12],
     { extrapolateRight: "clamp" }
   );
+
+  const resolvePreset = (index: number): CardAnimationPreset =>
+    cardAnimation ||
+    visualData?.cardAnimation ||
+    DEFAULT_PRESET_CYCLE[index % DEFAULT_PRESET_CYCLE.length];
+
+  const renderBottomStrip = () => {
+    const progressPct = Math.min(
+      100,
+      Math.max(0, (frame / Math.max(1, sceneDurationInFrames)) * 100)
+    );
+    return (
+      <div
+        style={{
+          marginTop: "auto",
+          paddingTop: 14,
+          borderTop: "1px solid rgba(148,163,184,0.22)",
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+        }}
+      >
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(12, 1fr)",
+            gap: 6,
+          }}
+        >
+          {MONTHS.map((label, i) => {
+            const active = visualData?.activeMonth === i + 1;
+            return (
+              <div
+                key={label}
+                style={{
+                  textAlign: "center",
+                  fontSize: 16,
+                  fontWeight: active ? 900 : 600,
+                  padding: "6px 0",
+                  borderRadius: 8,
+                  background: active
+                    ? accentColor
+                    : "rgba(148,163,184,0.12)",
+                  color: active ? "#0F172A" : subTextColor,
+                }}
+              >
+                {label}
+              </div>
+            );
+          })}
+        </div>
+        <div
+          style={{
+            width: "100%",
+            height: 6,
+            borderRadius: 999,
+            background: "rgba(148,163,184,0.2)",
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              width: `${progressPct}%`,
+              height: "100%",
+              background: accentColor,
+            }}
+          />
+        </div>
+      </div>
+    );
+  };
 
   const renderBackdropStage = (children: React.ReactNode) => (
     <div
@@ -154,19 +357,33 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           )}
         </div>
       )}
-      <div style={{ position: "relative", zIndex: 2, height: "100%", display: "flex", flexDirection: "column", gap: 24 }}>
+      <div
+        style={{
+          position: "relative",
+          zIndex: 2,
+          height: "100%",
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          gap: 22,
+        }}
+      >
         {children}
+        {renderBottomStrip()}
       </div>
     </div>
   );
 
-  // 1. KPI + Dot-Matrix 365 Hari (mengisi tengah secara padat)
+  // 1. KPI + Dot-Matrix 365 Hari
   if (layoutType === "metric-chart" && visualData?.metrics?.length) {
     const totalDots = 365;
     const filledDots = Math.round(
-      interpolate(frame, [0, Math.min(sceneDurationInFrames, fps * 3)], [0, 245], {
-        extrapolateRight: "clamp",
-      })
+      interpolate(
+        frame,
+        [0, Math.min(sceneDurationInFrames, fps * 3)],
+        [0, 245],
+        { extrapolateRight: "clamp" }
+      )
     );
 
     return renderBackdropStage(
@@ -179,7 +396,13 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           }}
         >
           {visualData.metrics.map((m, idx) => {
-            const p = spring({ frame: Math.max(0, frame - idx * 6), fps, config: { damping: 14 } });
+            const motionStyle = getCardMotionStyle(
+              resolvePreset(idx),
+              idx,
+              frame,
+              fps,
+              sceneDurationInFrames
+            );
             return (
               <div
                 key={`${m.label}-${idx}`}
@@ -188,14 +411,28 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                   border: borderStyle,
                   borderRadius: 22,
                   padding: "28px 26px",
-                  opacity: p,
-                  transform: `translateY(${(1 - p) * 18}px)`,
+                  ...motionStyle,
                 }}
               >
-                <div style={{ fontSize: 72, fontWeight: 900, color: accentColor, fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>
+                <div
+                  style={{
+                    fontSize: 72,
+                    fontWeight: 900,
+                    color: accentColor,
+                    fontVariantNumeric: "tabular-nums",
+                    lineHeight: 1,
+                  }}
+                >
                   {m.value}
                 </div>
-                <div style={{ fontSize: 28, fontWeight: 700, color: textColor, marginTop: 10 }}>
+                <div
+                  style={{
+                    fontSize: 28,
+                    fontWeight: 700,
+                    color: textColor,
+                    marginTop: 10,
+                  }}
+                >
                   {m.label}
                 </div>
               </div>
@@ -213,13 +450,28 @@ export const VisualStage: React.FC<VisualStageProps> = ({
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
+            ...getCardMotionStyle(
+              resolvePreset(4),
+              4,
+              frame,
+              fps,
+              sceneDurationInFrames
+            ),
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "baseline",
+            }}
+          >
             <span style={{ fontSize: 28, fontWeight: 800, color: textColor }}>
               PETA 365 HARI • 245 EFEKTIF
             </span>
-            <span style={{ fontSize: 24, fontWeight: 700, color: accentColor }}>
+            <span
+              style={{ fontSize: 24, fontWeight: 700, color: accentColor }}
+            >
               {activeBeat?.focus || visualData.highlightStat || "2027"}
             </span>
           </div>
@@ -237,7 +489,10 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                 style={{
                   height: 12,
                   borderRadius: 4,
-                  background: i < filledDots ? accentColor : "rgba(148,163,184,0.22)",
+                  background:
+                    i < filledDots
+                      ? accentColor
+                      : "rgba(148,163,184,0.22)",
                 }}
               />
             ))}
@@ -262,6 +517,13 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           {visualData.monthlyDays.map((days, idx) => {
             const monthNum = idx + 1;
             const isActive = visualData.activeMonth === monthNum;
+            const motionStyle = getCardMotionStyle(
+              resolvePreset(idx),
+              idx,
+              frame,
+              fps,
+              sceneDurationInFrames
+            );
             return (
               <div
                 key={MONTHS[idx]}
@@ -271,10 +533,19 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                   border: borderStyle,
                   borderRadius: 18,
                   padding: "18px 20px",
+                  ...motionStyle,
                 }}
               >
-                <div style={{ fontSize: 22, fontWeight: 800, opacity: 0.85 }}>{MONTHS[idx]}</div>
-                <div style={{ fontSize: 44, fontWeight: 900, fontVariantNumeric: "tabular-nums" }}>
+                <div style={{ fontSize: 22, fontWeight: 800, opacity: 0.85 }}>
+                  {MONTHS[idx]}
+                </div>
+                <div
+                  style={{
+                    fontSize: 44,
+                    fontWeight: 900,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
                   {days}
                 </div>
               </div>
@@ -298,8 +569,23 @@ export const VisualStage: React.FC<VisualStageProps> = ({
             const isActive = visualData.activeMonth === idx + 1;
             const hPct = (days / maxVal) * 100;
             return (
-              <div key={idx} style={{ flex: 1, height: "100%", display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: 20, fontWeight: 800, color: textColor }}>{days}</span>
+              <div
+                key={idx}
+                style={{
+                  flex: 1,
+                  height: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "flex-end",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                <span
+                  style={{ fontSize: 20, fontWeight: 800, color: textColor }}
+                >
+                  {days}
+                </span>
                 <div
                   style={{
                     width: "100%",
@@ -318,45 +604,69 @@ export const VisualStage: React.FC<VisualStageProps> = ({
 
   // 3. Split Shift / Aturan Operasional
   if (layoutType === "split-comparison" && visualData) {
-    const left = visualData.leftSide;
-    const right = visualData.rightSide;
+    const sides = [visualData.leftSide, visualData.rightSide].filter(Boolean);
     return renderBackdropStage(
-      <div style={{ display: "flex", flexDirection: "column", gap: 22, height: "100%" }}>
-        {[left, right].filter(Boolean).map((side, idx) => (
-          <div
-            key={idx}
-            style={{
-              flex: 1,
-              background: cardBg,
-              border: borderStyle,
-              borderRadius: 24,
-              padding: 30,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              gap: 16,
-            }}
-          >
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 22,
+          flex: 1,
+        }}
+      >
+        {sides.map((side, idx) => {
+          const motionStyle = getCardMotionStyle(
+            resolvePreset(idx + 1),
+            idx,
+            frame,
+            fps,
+            sceneDurationInFrames
+          );
+          return (
             <div
+              key={idx}
               style={{
-                alignSelf: "flex-start",
-                background: side!.isPositive ? "#16A34A" : "#DC2626",
-                color: "#FFFFFF",
-                fontSize: 26,
-                fontWeight: 900,
-                padding: "8px 18px",
-                borderRadius: 12,
+                flex: 1,
+                background: cardBg,
+                border: borderStyle,
+                borderRadius: 24,
+                padding: 30,
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                gap: 16,
+                ...motionStyle,
               }}
             >
-              {side!.label}
-            </div>
-            {side!.points.map((pt, i) => (
-              <div key={i} style={{ fontSize: 36, fontWeight: 800, color: textColor, lineHeight: 1.25 }}>
-                • {pt}
+              <div
+                style={{
+                  alignSelf: "flex-start",
+                  background: side!.isPositive ? "#16A34A" : "#DC2626",
+                  color: "#FFFFFF",
+                  fontSize: 26,
+                  fontWeight: 900,
+                  padding: "8px 18px",
+                  borderRadius: 12,
+                }}
+              >
+                {side!.label}
               </div>
-            ))}
-          </div>
-        ))}
+              {side!.points.map((pt, i) => (
+                <div
+                  key={i}
+                  style={{
+                    fontSize: 36,
+                    fontWeight: 800,
+                    color: textColor,
+                    lineHeight: 1.25,
+                  }}
+                >
+                  • {pt}
+                </div>
+              ))}
+            </div>
+          );
+        })}
       </div>
     );
   }
@@ -384,9 +694,23 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           ))}
         </div>
       ) : null}
-      <div style={{ display: "flex", flexDirection: "column", gap: 18, flex: 1 }}>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 18,
+          flex: 1,
+        }}
+      >
         {steps.map((step, index) => {
-          const pop = spring({ frame: Math.max(0, frame - index * 8), fps, config: { damping: 13 } });
+          const motionStyle = getCardMotionStyle(
+            resolvePreset(index),
+            index,
+            frame,
+            fps,
+            sceneDurationInFrames
+          );
+          const iconChar = ICONS[step.icon || "check"] || "✦";
           return (
             <div
               key={index}
@@ -395,25 +719,55 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                 border: borderStyle,
                 borderRadius: 22,
                 padding: "26px 28px",
-                opacity: pop,
-                transform: `translateY(${(1 - pop) * 20}px)`,
+                display: "flex",
+                alignItems: "center",
+                gap: 20,
+                ...motionStyle,
               }}
             >
               <div
                 style={{
-                  fontSize: 38,
+                  width: 58,
+                  height: 58,
+                  borderRadius: 16,
+                  background: accentColor,
+                  color: "#0F172A",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 28,
                   fontWeight: 900,
-                  color: textColor,
-                  textDecoration: step.strike ? "line-through #DC2626 4px" : "none",
+                  flexShrink: 0,
                 }}
               >
-                {step.title}
+                {iconChar}
               </div>
-              {step.detail && (
-                <div style={{ fontSize: 28, fontWeight: 600, color: subTextColor, marginTop: 8 }}>
-                  {step.detail}
+              <div style={{ flex: 1 }}>
+                <div
+                  style={{
+                    fontSize: 38,
+                    fontWeight: 900,
+                    color: textColor,
+                    textDecoration: step.strike
+                      ? "line-through #DC2626 4px"
+                      : "none",
+                  }}
+                >
+                  {step.title}
                 </div>
-              )}
+                {step.detail && (
+                  <div
+                    style={{
+                      fontSize: 28,
+                      fontWeight: 600,
+                      color: subTextColor,
+                      marginTop: 8,
+                    }}
+                  >
+                    {step.detail}
+                  </div>
+                )}
+              </div>
             </div>
           );
         })}
