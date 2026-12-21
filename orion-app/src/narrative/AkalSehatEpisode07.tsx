@@ -42,7 +42,8 @@ const copy = (id: string) => {
   return value;
 };
 
-type CardData = { id: string; titleId: string; detailId?: string; accent?: string };
+type CardEntrance = "left" | "right" | "bottom" | "orbit" | "stack";
+type CardData = { id: string; titleId: string; detailId?: string; accent?: string; entrance?: CardEntrance };
 type SceneData = {
   number: string;
   titleId: string;
@@ -141,15 +142,20 @@ const Book: React.FC<{ frame: number; compact?: boolean }> = ({ frame, compact =
 };
 
 const InfoCard: React.FC<{ data: CardData; index: number; frame: number; count: number; duration: number; lower?: boolean }> = ({ data, index, frame, count, duration, lower = false }) => {
-  const start = 18 + index * (count > 2 ? 9 : 15);
-  const p = spring({ frame: Math.max(0, frame - start), fps: FPS, config: { damping: 25, stiffness: 76, mass: 0.95 } });
-  const fadeOut = interpolate(frame, [duration - 18, duration - 2], [1, 0], clamp);
+  const start = 14 + index * (count > 2 ? 8 : 13);
+  const p = spring({ frame: Math.max(0, frame - start), fps: FPS, config: { damping: 27, stiffness: 82, mass: 1.05 } });
+  const fadeOut = interpolate(frame, [duration - 16, duration - 2], [1, 0], clamp);
   const accent = data.accent ?? C.gold;
   const title = copy(data.titleId);
   const isArabic = data.titleId.startsWith("quote-arabic");
+  const entrance = data.entrance ?? (index % 4 === 0 ? "left" : index % 4 === 1 ? "right" : index % 4 === 2 ? "bottom" : "orbit");
+  const remaining = 1 - p;
+  const offset = entrance === "left" ? [-72, 14] : entrance === "right" ? [72, 14] : entrance === "bottom" ? [0, 58] : entrance === "orbit" ? [Math.cos(index * 1.3) * 64, Math.sin(index * 1.3) * 44] : [index * 10, 34];
+  const rotation = entrance === "orbit" ? (index % 2 ? 5 : -5) : entrance === "stack" ? -2.5 : 0;
+  const left = count > 2 ? 430 + (index % 2) * 285 : 430;
+  const top = lower ? (count > 2 ? 1080 + Math.floor(index / 2) * 170 : 1080 + index * 165) : (count > 2 ? 840 + Math.floor(index / 2) * 190 : 890 + index * 170);
   return <div style={{
-    position: "absolute", left: count > 2 ? 430 + (index % 2) * 285 : 430,
-    top: lower ? (count > 2 ? 1080 + Math.floor(index / 2) * 170 : 1080 + index * 165) : (count > 2 ? 840 + Math.floor(index / 2) * 190 : 890 + index * 170),
+    position: "absolute", left, top,
     width: count > 2 ? 260 : 560, minHeight: count > 2 ? 145 : 118,
     boxSizing: "border-box", padding: count > 2 ? "24px 22px" : "27px 30px",
     borderRadius: 22, border: "1px solid rgba(255,255,255,.22)",
@@ -157,8 +163,10 @@ const InfoCard: React.FC<{ data: CardData; index: number; frame: number; count: 
     background: "linear-gradient(145deg,rgba(255,252,245,.97),rgba(235,229,215,.94))",
     color: C.ink, boxShadow: "0 22px 48px rgba(0,0,0,.22)",
     opacity: p * fadeOut,
-    transform: `translate3d(0,${(1-p)*55}px,0) scale(${0.96+p*0.04}) rotate(${(index%2 ? 1 : -1)*(1-p)*1.5}deg)`,
-    willChange: "transform,opacity",
+    filter: `blur(${remaining * 5}px)`,
+    transform: `translate3d(${offset[0] * remaining}px,${offset[1] * remaining}px,0) scale(${0.94+p*0.06}) rotate(${rotation*remaining}deg)`,
+    transformOrigin: "center center",
+    willChange: "transform,opacity,filter",
   }}>
     <div style={{ fontSize: isArabic ? 34 : count > 2 ? 27 : 31, fontWeight: 850, lineHeight: 1.28, textAlign: isArabic ? "right" : "left", direction: isArabic ? "rtl" : "ltr", fontFamily: isArabic ? "Noto Naskh Arabic, serif" : "Arial, sans-serif" }}>{title}</div>
     {data.detailId ? <div style={{ marginTop: 12, fontSize: 19, color: "#65716B", lineHeight: 1.25 }}>{copy(data.detailId)}</div> : null}
@@ -166,13 +174,19 @@ const InfoCard: React.FC<{ data: CardData; index: number; frame: number; count: 
   </div>;
 };
 
+const CardConnectorNetwork: React.FC<{ frame: number; paths: string[]; accent?: string; delay?: number }> = ({ frame, paths, accent = C.gold, delay = 20 }) => {
+  const progress = ease(frame, delay, delay + 34);
+  return <svg viewBox="0 0 1080 1920" width="100%" height="100%" style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "visible" }}>
+    {paths.map((d, index) => <path key={index} d={d} fill="none" stroke={accent} strokeWidth="3" strokeLinecap="round" strokeDasharray="620" strokeDashoffset={620 * (1-progress)} opacity={0.55}/>)}
+  </svg>;
+};
 const Scene: React.FC<{ data: SceneData; index: number }> = ({ data, index }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const inP = spring({ frame: Math.max(0, frame - 4), fps, config: { damping: 24, stiffness: 80, mass: 1 } });
   const outP = interpolate(frame, [data.duration - 14, data.duration], [0, 1], clamp);
   const title = copy(data.titleId);
-  return <AbsoluteFill style={{ overflow: "hidden", color: C.white }}>
+  return <AbsoluteFill style={{ overflow: "hidden", color: C.white, opacity: interpolate(frame, [0, 8, data.duration - 10, data.duration], [0, 1, 1, 0], clamp) }}>
     <Background frame={frame} scene={index}/>
     <div style={{ position: "absolute", left: 72, top: 105, right: 72, display: "flex", justifyContent: "space-between", alignItems: "center", opacity: inP }}>
       <div style={{ color: C.gold, fontSize: 19, fontWeight: 900, letterSpacing: 3 }}>ORION CREATIVE / {data.kicker}</div>
@@ -204,6 +218,11 @@ const Scene: React.FC<{ data: SceneData; index: number }> = ({ data, index }) =>
     </> : null}
     {data.visual === "activity" ? <>
       <Character frame={frame} action="walk"/>
+      <CardConnectorNetwork frame={frame} delay={24} paths={[
+        "M340 900 C420 820 445 820 500 900",
+        "M340 900 C500 920 590 900 780 900",
+        "M340 900 C430 1120 450 1240 500 1280",
+      ]}/>
       {data.cards?.map((card, i) => <InfoCard key={card.id} data={card} index={i} frame={frame} count={3} duration={data.duration}/>)}
       <div style={{ position: "absolute", left: 80, top: 1510, color: C.muted, fontSize: 20, letterSpacing: 2 }}>TUBUH AKTIF  /  PERAN  /  BELAJAR</div>
     </> : null}
@@ -225,10 +244,13 @@ const Scene: React.FC<{ data: SceneData; index: number }> = ({ data, index }) =>
     {data.visual === "knowledge" ? <>
       <Book frame={frame} compact/>
       <div style={{ position: "absolute", left: 80, top: 820, width: 280, color: C.gold, fontSize: 22, fontWeight: 900, letterSpacing: 3 }}>DARI SATU BUKU</div>
+      <CardConnectorNetwork frame={frame} delay={34} paths={[
+        "M600 900 C650 920 700 980 760 1080",
+        "M600 900 C680 940 820 980 920 1080",
+        "M600 900 C650 1020 700 1150 760 1250",
+        "M600 900 C730 1040 850 1160 920 1250",
+      ]}/>
       {data.cards?.map((card, i) => <InfoCard key={card.id} data={card} index={i} frame={frame} count={4} duration={data.duration} lower/>)}
-      <svg style={{ position: "absolute", inset: 0, pointerEvents: "none" }} viewBox="0 0 1080 1920">
-        {[0,1,2,3].map((i) => <path key={i} d={`M540 950 Q${600 + (i%2)*160} 900 ${565 + (i%2)*300} ${900 + Math.floor(i/2)*190}`} fill="none" stroke={C.gold} strokeWidth="3" strokeDasharray="8 12" opacity={ease(frame,35+i*8,65+i*8) * .55}/>)}
-      </svg>
     </> : null}
     {data.visual === "closing" ? <>
       <Character frame={frame} action="read"/>
