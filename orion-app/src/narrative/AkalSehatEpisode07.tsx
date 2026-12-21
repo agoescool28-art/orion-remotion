@@ -219,9 +219,9 @@ const Scene: React.FC<{ data: SceneData; index: number }> = ({ data, index }) =>
     {data.visual === "activity" ? <>
       <Character frame={frame} action="walk"/>
       <CardConnectorNetwork frame={frame} delay={24} paths={[
-        "M340 900 C420 820 445 820 500 900",
-        "M340 900 C500 920 590 900 780 900",
-        "M340 900 C430 1120 450 1240 500 1280",
+        "M340 1440 C420 1260 470 1040 560 912",
+        "M340 1440 C500 1230 680 1050 845 912",
+        "M340 1440 C420 1340 470 1190 560 1102",
       ]}/>
       {data.cards?.map((card, i) => <InfoCard key={card.id} data={card} index={i} frame={frame} count={3} duration={data.duration}/>)}
       <div style={{ position: "absolute", left: 80, top: 1510, color: C.muted, fontSize: 20, letterSpacing: 2 }}>TUBUH AKTIF  /  PERAN  /  BELAJAR</div>
@@ -245,10 +245,10 @@ const Scene: React.FC<{ data: SceneData; index: number }> = ({ data, index }) =>
       <Book frame={frame} compact/>
       <div style={{ position: "absolute", left: 80, top: 820, width: 280, color: C.gold, fontSize: 22, fontWeight: 900, letterSpacing: 3 }}>DARI SATU BUKU</div>
       <CardConnectorNetwork frame={frame} delay={34} paths={[
-        "M600 900 C650 920 700 980 760 1080",
-        "M600 900 C680 940 820 980 920 1080",
-        "M600 900 C650 1020 700 1150 760 1250",
-        "M600 900 C730 1040 850 1160 920 1250",
+        "M600 900 C570 980 560 1050 560 1152",
+        "M600 900 C700 980 780 1050 845 1152",
+        "M600 900 C570 1080 560 1190 560 1322",
+        "M600 900 C730 1080 800 1190 845 1322",
       ]}/>
       {data.cards?.map((card, i) => <InfoCard key={card.id} data={card} index={i} frame={frame} count={4} duration={data.duration} lower/>)}
     </> : null}
