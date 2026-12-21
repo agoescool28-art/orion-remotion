@@ -8,6 +8,7 @@ on:
     branches:
       - orion-v3-adaptive-dynamic-cards
       - orion-v3-4-motion-intelligence
+      - orion-v3-5-intelligent-motion
     paths:
       - "orion-app/**"
       - ".github/workflows/orion-v3-ci.yml"
@@ -58,7 +59,7 @@ jobs:
           ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 public/audio/teman_baik.mp3 > /tmp/akal-vo-duration.txt
           python3 -c 'import pathlib,sys; d=float(pathlib.Path("/tmp/akal-vo-duration.txt").read_text()); target=1180/24; print(f"Original VO: {d:.3f}s; composition: {target:.3f}s"); sys.exit(0 if abs(d-target)<=0.45 else 1)'
       - name: Render full Bab 07 episode
-        run: npx remotion render src/index.ts ORION-AKAL-SEHAT-BAB-07 out/ORION_Bab07_Akal_Sehat_V3_3.mp4 --codec=h264 --audio-codec=aac --concurrency=2 --crf=18
+        run: npx remotion render src/index.ts ORION-AKAL-SEHAT-BAB-07 out/ORION_Bab07_Akal_Sehat_V3_5.mp4 --codec=h264 --audio-codec=aac --concurrency=2 --crf=18
       - name: Capture seven scene QC frames
         run: |
           mkdir -p out/qc
@@ -78,7 +79,7 @@ jobs:
       - name: Upload showcase MP4s
         uses: actions/upload-artifact@v4
         with:
-          name: orion-v3-3-bab07-production-and-motion-showcases
+          name: orion-v3-5-bab07-intelligent-motion-showcases
           path: |
             orion-app/out/ORION_Bab07_Akal_Sehat_V3_3.mp4
             orion-app/out/qc/*.png
