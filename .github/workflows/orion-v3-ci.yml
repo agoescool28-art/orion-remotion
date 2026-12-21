@@ -40,12 +40,32 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: orion-app/package-lock.json
+      - name: Install FFmpeg for media QC
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Install dependencies
         run: npm ci
+      - name: Stage Bab 07 source voice-over
+        run: |
+          test -s ../orion-threat-excellence-v2/public/audio/vo-akal.mp3
+          cp ../orion-threat-excellence-v2/public/audio/vo-akal.mp3 public/vo-akal.mp3
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 public/vo-akal.mp3 > /tmp/akal-vo-duration.txt
+          python3 -c 'import pathlib,sys; d=float(pathlib.Path("/tmp/akal-vo-duration.txt").read_text()); target=1180/24; print(f"VO duration: {d:.3f}s; composition: {target:.3f}s"); sys.exit(0 if abs(d-target)<=0.45 else 1)'
       - name: ESLint and TypeScript
         run: npm run lint
       - name: Verify Remotion compositions
         run: npx remotion compositions src/index.ts
+      - name: Render full Bab 07 episode
+        run: npx remotion render src/index.ts ORION-AKAL-SEHAT-BAB-07 out/ORION_Bab07_Akal_Sehat_V3_3.mp4 --codec=h264 --audio-codec=aac --concurrency=2 --crf=18
+      - name: Capture seven scene QC frames
+        run: |
+          mkdir -p out/qc
+          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-01.png --frame=84
+          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-02.png --frame=240
+          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-03.png --frame=420
+          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-04.png --frame=600
+          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-05.png --frame=732
+          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-06.png --frame=900
+          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-07.png --frame=1094
       - name: Render adaptive card showcase
         run: npx remotion render src/index.ts ORION-V3-ADAPTIVE-CARD-SHOWCASE out/orion-v3-adaptive-cards.mp4 --codec=h264 --audio-codec=aac --concurrency=2
       - name: Render ten-preset typography showcase
@@ -55,8 +75,10 @@ jobs:
       - name: Upload showcase MP4s
         uses: actions/upload-artifact@v4
         with:
-          name: orion-v3-adaptive-motion-showcases
+          name: orion-v3-3-bab07-production-and-motion-showcases
           path: |
+            orion-app/out/ORION_Bab07_Akal_Sehat_V3_3.mp4
+            orion-app/out/qc/*.png
             orion-app/out/orion-v3-adaptive-cards.mp4
             orion-app/out/orion-v3-2-kinetic-typography.mp4
             orion-app/out/orion-v3-2-character-card-interaction.mp4
