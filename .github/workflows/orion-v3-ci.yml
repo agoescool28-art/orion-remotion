@@ -1,6 +1,7 @@
 name: ORION V3 Adaptive Card Quality Gate
 # V3.4 trigger: rerun quality gate after adaptive preset inference fixes.
 # V3.8: editorial character performance and narrative card-focus choreography.
+# V3.9: isolated advanced character + object-interaction performance demo; original VO/cue timing preserved.
 
 on:
   workflow_dispatch:
@@ -60,6 +61,8 @@ jobs:
           test -s public/audio/teman_baik.mp3 || { echo "::error::Upload the original teman_baik.mp3 to orion-app/public/audio/teman_baik.mp3 on this branch."; exit 1; }
           ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 public/audio/teman_baik.mp3 > /tmp/akal-vo-duration.txt
           python3 -c 'import pathlib,sys; d=float(pathlib.Path("/tmp/akal-vo-duration.txt").read_text()); target=1180/24; print(f"Original VO: {d:.3f}s; composition: {target:.3f}s"); sys.exit(0 if abs(d-target)<=0.45 else 1)'
+      - name: Render ORION V3.9 12-second performance demo
+        run: npx remotion render src/index.ts ORION-V3-9-PERFORMANCE-DEMO out/ORION_V3_9_Performance_Demo.mp4 --codec=h264 --audio-codec=aac --concurrency=2 --crf=18
       - name: Render full Bab 07 episode
         run: npx remotion render src/index.ts ORION-AKAL-SEHAT-BAB-07 out/ORION_Bab07_Akal_Sehat_V3_8.mp4 --codec=h264 --audio-codec=aac --concurrency=2 --crf=18
       - name: Capture seven scene QC frames
@@ -81,8 +84,9 @@ jobs:
       - name: Upload showcase MP4s
         uses: actions/upload-artifact@v4
         with:
-          name: orion-v3-8-editorial-character-motion
+          name: orion-v3-9-advanced-performance-demo
           path: |
+            orion-app/out/ORION_V3_9_Performance_Demo.mp4
             orion-app/out/ORION_Bab07_Akal_Sehat_V3_8.mp4
             orion-app/out/qc/*.png
             orion-app/out/orion-v3-adaptive-cards.mp4
