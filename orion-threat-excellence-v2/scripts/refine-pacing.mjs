@@ -31,7 +31,33 @@ function findAnchorSec(segments, regex, fallbackSec) {
   const hit = segments.find((seg) => regex.test(String(seg?.text || "")));
   return hit && Number.isFinite(Number(hit.start)) ? Number(hit.start) : fallbackSec;
 }
+function ensureMinimumScenes(scenes, minCount = 7) {
+  const list = [...scenes];
+  const fallbackPlan = [
+    { archetype: "hero-kinetic", layoutType: "bullet-cards", chapterLabel: "CHAPTER 01" },
+    { archetype: "kpi-stagger", layoutType: "metric-chart", chapterLabel: "CHAPTER 02" },
+    { archetype: "calendar-spotlight", layoutType: "bullet-cards", chapterLabel: "CHAPTER 03" },
+    { archetype: "callout-split", layoutType: "bullet-cards", chapterLabel: "CHAPTER 04" },
+    { archetype: "shift-matrix", layoutType: "split-comparison", chapterLabel: "CHAPTER 05" },
+    { archetype: "bar-race", layoutType: "cycle-loop", chapterLabel: "CHAPTER 06" },
+    { archetype: "closing-thesis", layoutType: "cycle-loop", chapterLabel: "CHAPTER 07" },
+  ];
 
+  let i = 0;
+  while (list.length < minCount) {
+    const base = list[i % list.length] || {};
+    const plan = fallbackPlan[list.length % fallbackPlan.length];
+    list.push({
+      ...base,
+      id: list.length + 1,
+      chapterLabel: plan.chapterLabel,
+      archetype: plan.archetype,
+      layoutType: plan.layoutType,
+    });
+    i += 1;
+  }
+  return list;
+}
 function main() {
   if (!fs.existsSync(SRC_MANIFEST)) {
     console.error("[PACING FAIL] src/materi.json tidak ditemukan.");
