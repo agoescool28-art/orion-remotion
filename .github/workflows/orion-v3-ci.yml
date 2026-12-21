@@ -1,6 +1,7 @@
 name: ORION V3 Adaptive Card Quality Gate
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - orion-v3-adaptive-dynamic-cards
