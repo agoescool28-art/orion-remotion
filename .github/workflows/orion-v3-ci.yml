@@ -1,0 +1,52 @@
+name: ORION V3 Adaptive Card Quality Gate
+
+on:
+  push:
+    branches:
+      - orion-v3-adaptive-dynamic-cards
+    paths:
+      - "orion-app/**"
+      - ".github/workflows/orion-v3-ci.yml"
+  pull_request:
+    branches:
+      - orion-v3-adaptive-dynamic-cards
+    paths:
+      - "orion-app/**"
+      - ".github/workflows/orion-v3-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: orion-app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: orion-app/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: ESLint and TypeScript
+        run: npm run lint
+      - name: Verify Remotion compositions
+        run: npx remotion compositions src/index.ts
+      - name: Render adaptive card showcase
+        run: npx remotion render src/index.ts ORION-V3-ADAPTIVE-CARD-SHOWCASE out/orion-v3-adaptive-cards.mp4 --codec=h264 --audio-codec=aac --concurrency=2
+      - name: Upload showcase MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: orion-v3-adaptive-card-showcase
+          path: orion-app/out/orion-v3-adaptive-cards.mp4
+          if-no-files-found: error
+          retention-days: 7
