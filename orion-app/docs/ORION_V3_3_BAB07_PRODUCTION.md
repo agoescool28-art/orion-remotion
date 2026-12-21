@@ -4,8 +4,8 @@
 - Composition ID: `ORION-AKAL-SEHAT-BAB-07`
 - Canvas: 1080×1920, 24fps
 - Duration: 1,180 frames / 49.1667 seconds
-- Voice-over asset: `orion-threat-excellence-v2/public/audio/vo-akal.mp3`, copied to `orion-app/public/vo-akal.mp3` during CI.
-- Seven scene sequence: 168, 144, 216, 144, 120, 216, 172 frames.
+- Voice-over asset: `orion-app/public/audio/teman_baik.mp3` (the original 49.189s conversation attachment; the 20.193s legacy `vo-akal.mp3` is explicitly rejected).
+- Seven scene sequence scaled proportionally from the approved 6/8/9/7/9/10/10-second storyboard: 120, 160, 180, 140, 180, 200, 200 frames (total 1,180 frames).
 
 ## Stability changes
 - One canonical copy manifest drives all displayed copy; no scene retypes approved copy.
@@ -14,7 +14,7 @@
 - Card entrances use damped springs with small travel, low rotation and consistent stagger.
 - Typography has explicit reveal and hold time; scramble is intentionally not used for the educational Arabic/Indonesian quotations.
 - Character, book, card and title motion share the scene-local frame timeline.
-- Audio is rendered from the project voice asset; CI checks source duration against the 49.17s composition before rendering.
+- Audio is rendered from the project voice asset; CI checks the original source duration against the 49.17s composition before rendering. The source MP3 must be present at `orion-app/public/audio/teman_baik.mp3`; the legacy 20.19s audio is not an acceptable substitute.
 
 ## Scene plan
 1. Opening hook and book reveal.
