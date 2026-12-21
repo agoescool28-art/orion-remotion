@@ -136,7 +136,15 @@ const Book: React.FC<{ frame: number; compact?: boolean }> = ({ frame, compact =
   const open = ease(frame, 10, 44);
   const turn = ease(frame, 44, 66);
   const scale = compact ? 0.78 : 1;
-  return <div style={{ position: "absolute", left: compact ? 390 : 330, top: compact ? 730 : 650, width: 430, height: 280, transform: `scale(${scale}) translateY(${Math.sin(frame / 16) * 4}px)`, transformOrigin: "center" }}>
+  const pageLift = Math.sin(turn * Math.PI) * 5;
+  const focus = ease(frame, 8, 34);
+  return <div style={{
+    position: "absolute", left: compact ? 390 : 330, top: compact ? 730 : 650,
+    width: 430, height: 280,
+    transform: `perspective(1100px) scale(${scale}) translateY(${Math.sin(frame / 16) * 4 - pageLift}px) rotateX(${(1-focus) * 3}deg) rotateZ(${Math.sin(frame / 38) * 0.65}deg)` ,
+    transformOrigin: "center",
+    filter: `drop-shadow(0 18px 24px rgba(0,0,0,${0.12 + focus * 0.12}))`,
+  }}>
     <svg viewBox="0 0 430 280" width="100%" height="100%">
       <ellipse cx="215" cy="242" rx="190" ry="24" fill="#000" opacity=".24"/>
       <path d="M215 65 Q125 20 30 58 L30 218 Q125 183 215 232Z" fill="#FFF9EA" stroke="#D8B878" strokeWidth="7"/>
@@ -148,6 +156,8 @@ const Book: React.FC<{ frame: number; compact?: boolean }> = ({ frame, compact =
         <line x1="250" y1={105+i*35} x2="368" y2={105+i*35} stroke="#B8AA92" strokeWidth="5" strokeLinecap="round"/>
       </g>)}
       <path d="M216 67 Q245 85 250 220" stroke="#D8B878" strokeWidth="4" fill="none" opacity={turn}/>
+      <path d="M215 68 Q250 78 250 218" stroke="#C77D5D" strokeWidth="3" fill="none" opacity={turn * 0.75}
+        transform={`translate(${Math.sin(turn * Math.PI) * 7},0)`}/>
     </svg>
   </div>;
 };
@@ -158,6 +168,8 @@ const InfoCard: React.FC<{ data: CardData; index: number; frame: number; count: 
   const fadeOut = interpolate(frame, [duration - 16, duration - 2], [1, 0], clamp);
   const accent = data.accent ?? C.gold;
   const title = copy(data.titleId);
+  const signal = 0.5 + 0.5 * Math.sin((frame - start) * 0.16);
+  const activeGlow = p * (0.35 + signal * 0.35);
   const isArabic = data.titleId.startsWith("quote-arabic");
   const entrance = data.entrance ?? (index % 4 === 0 ? "left" : index % 4 === 1 ? "right" : index % 4 === 2 ? "bottom" : "orbit");
   const remaining = 1 - p;
@@ -172,7 +184,8 @@ const InfoCard: React.FC<{ data: CardData; index: number; frame: number; count: 
     borderRadius: 22, border: "1px solid rgba(255,255,255,.22)",
     borderTop: `5px solid ${accent}`,
     background: "linear-gradient(145deg,rgba(255,252,245,.97),rgba(235,229,215,.94))",
-    color: C.ink, boxShadow: "0 22px 48px rgba(0,0,0,.22)",
+    color: C.ink,
+    boxShadow: `0 22px 48px rgba(0,0,0,.22), 0 0 ${10 + signal * 14}px ${accent}${Math.round(activeGlow * 99).toString(16).padStart(2,"0")}` ,
     opacity: p * fadeOut,
     filter: `blur(${remaining * 5}px)`,
     transform: `translate3d(${offset[0] * remaining}px,${offset[1] * remaining}px,0) scale(${0.94+p*0.06}) rotate(${rotation*remaining}deg)`,
