@@ -5,6 +5,7 @@ import { AKAL_SEHAT_COPY } from "./narrative/akalSehatCopy";
 import { validateAkalSehatEpisode07 } from "./narrative/validateAkalSehatEpisode07";
 import { AkalSehatEpisode07, AKAL_SEHAT_EPISODE_07_DURATION } from "./narrative/AkalSehatEpisode07";
 import { OrionV39PerformanceDemo, ORION_V39_DEMO_DURATION } from "./narrative/OrionV39PerformanceDemo";
+import { OrionV310ActionStoryDemo, ORION_V310_DEMO_DURATION } from "./narrative/OrionV310ActionStoryDemo";
 import { validateCopyFields } from "./narrative/copyQualityGate";
 import { validateAdaptiveMotionDirector } from "./narrative/AdaptiveMotionDirector";
 import { FullNarrative } from "./FullNarrative";
