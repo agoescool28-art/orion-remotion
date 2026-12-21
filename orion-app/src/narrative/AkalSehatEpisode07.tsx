@@ -94,10 +94,19 @@ const Background: React.FC<{ frame: number; scene: number }> = ({ frame, scene }
 };
 
 const Character: React.FC<{ frame: number; action?: "point" | "read" | "walk" }> = ({ frame, action = "point" }) => {
-  const bob = Math.sin(frame * 0.11) * 3;
-  const arm = action === "read" ? -20 + Math.sin(frame * 0.09) * 2 : action === "walk" ? -18 + Math.sin(frame * 0.18) * 12 : -42 + Math.sin(frame * 0.1) * 3;
+  // Character acting is deliberately deterministic: every pose is frame-derived,
+  // so Remotion renders identically in preview, stills, and the final MP4.
+  const bob = Math.sin(frame * (action === "walk" ? 0.2 : 0.11)) * (action === "walk" ? 6 : 3);
+  const torsoTilt = action === "read" ? Math.sin(frame * 0.055) * 1.8 : action === "walk" ? Math.sin(frame * 0.18) * 2.4 : Math.sin(frame * 0.075) * 1.2;
+  const arm = action === "read"
+    ? -24 + Math.sin(frame * 0.075) * 7
+    : action === "walk"
+      ? -18 + Math.sin(frame * 0.18) * 18
+      : -42 + Math.sin(frame * 0.1) * 8;
+  const headTilt = action === "read" ? 4 + Math.sin(frame * 0.06) * 2 : -2 + Math.sin(frame * 0.08) * 2.5;
   const appear = spring({ frame: Math.max(0, frame - 8), fps: FPS, config: { damping: 24, stiffness: 78, mass: 1 } });
-  return <div style={{ position: "absolute", left: 72, bottom: 235, width: 330, height: 600, opacity: appear, transform: `translate3d(0,${(1 - appear) * 55 + bob}px,0)` }}>
+  const breathe = 1 + Math.sin(frame * 0.07) * 0.008;
+  return <div style={{ position: "absolute", left: 72, bottom: 235, width: 330, height: 600, opacity: appear, transform: `translate3d(0,${(1 - appear) * 55 + bob}px,0) rotate(${torsoTilt}deg) scaleY(${breathe})`, transformOrigin: "50% 100%" }}>
     <svg viewBox="0 0 330 600" width="100%" height="100%">
       <ellipse cx="160" cy="570" rx="115" ry="18" fill="#000" opacity=".22"/>
       <path d="M105 360 L88 550 Q125 572 151 550 L163 390Z" fill="#273C46"/>
@@ -107,10 +116,12 @@ const Character: React.FC<{ frame: number; action?: "point" | "read" | "walk" }>
       <path d="M87 230 Q160 194 235 230 L248 405 Q163 450 72 405Z" fill="#E8E3D8"/>
       <path d="M132 215 L164 265 L198 215" fill="none" stroke="#C77D5D" strokeWidth="12" strokeLinecap="round"/>
       <rect x="130" y="166" width="65" height="72" rx="22" fill="#B97D5B"/>
-      <ellipse cx="162" cy="126" rx="78" ry="92" fill="#C98D6A"/>
-      <path d="M85 120 Q83 34 164 28 Q245 32 241 128 Q213 76 167 78 Q121 78 85 120Z" fill="#28343A"/>
-      <path d="M112 133 Q128 143 141 133 M184 133 Q198 143 212 133" stroke="#28343A" strokeWidth="7" strokeLinecap="round" fill="none"/>
-      <path d="M145 174 Q164 187 184 174" stroke="#854D42" strokeWidth="6" strokeLinecap="round" fill="none"/>
+      <g style={{ transformOrigin: "162px 180px", transform: `rotate(${headTilt}deg)` }}>
+        <ellipse cx="162" cy="126" rx="78" ry="92" fill="#C98D6A"/>
+        <path d="M85 120 Q83 34 164 28 Q245 32 241 128 Q213 76 167 78 Q121 78 85 120Z" fill="#28343A"/>
+        <path d="M112 133 Q128 143 141 133 M184 133 Q198 143 212 133" stroke="#28343A" strokeWidth="7" strokeLinecap="round" fill="none"/>
+        <path d="M145 174 Q164 187 184 174" stroke="#854D42" strokeWidth="6" strokeLinecap="round" fill="none"/>
+      </g>
       <path d="M84 250 Q42 285 56 386" stroke="#C98D6A" strokeWidth="32" strokeLinecap="round" fill="none"/>
       <g style={{ transformOrigin: "220px 255px", transform: `rotate(${arm}deg)` }}>
         <path d="M220 255 Q276 280 282 352" stroke="#C98D6A" strokeWidth="34" strokeLinecap="round" fill="none"/>
