@@ -94,37 +94,50 @@ const Background: React.FC<{ frame: number; scene: number }> = ({ frame, scene }
   </AbsoluteFill>;
 };
 
-const Character: React.FC<{ frame: number; action?: "point" | "read" | "walk" }> = ({ frame, action = "point" }) => {
-  // Character acting is deliberately deterministic: every pose is frame-derived,
-  // so Remotion renders identically in preview, stills, and the final MP4.
-  const bob = Math.sin(frame * (action === "walk" ? 0.2 : 0.11)) * (action === "walk" ? 6 : 3);
-  const torsoTilt = action === "read" ? Math.sin(frame * 0.055) * 1.8 : action === "walk" ? Math.sin(frame * 0.18) * 2.4 : Math.sin(frame * 0.075) * 1.2;
-  const arm = action === "read"
-    ? -24 + Math.sin(frame * 0.075) * 7
-    : action === "walk"
-      ? -18 + Math.sin(frame * 0.18) * 18
-      : -42 + Math.sin(frame * 0.1) * 8;
-  const headTilt = action === "read" ? 4 + Math.sin(frame * 0.06) * 2 : -2 + Math.sin(frame * 0.08) * 2.5;
+const Character: React.FC<{ frame: number; action?: "point" | "read" | "walk" | "explain" }> = ({ frame, action = "explain" }) => {
+  // Frame-driven performance: no timers, randomness, or external animation state.
+  const walking = action === "walk";
+  const reading = action === "read";
+  const cycle = frame * (walking ? 0.22 : 0.105);
+  const step = Math.sin(cycle);
+  const bob = Math.abs(Math.sin(cycle)) * (walking ? 9 : 2.5);
+  const torsoTilt = reading ? 3 + Math.sin(cycle * 0.55) * 1.4 : walking ? Math.sin(cycle) * 2.8 : Math.sin(cycle * 0.7) * 1.5;
+  const gesture = reading ? -25 + Math.sin(cycle) * 5
+    : walking ? -18 + step * 22
+      : action === "point" ? -48 + Math.sin(cycle * 0.65) * 5
+        : -34 + Math.sin(cycle * 0.8) * 25;
+  const headTilt = reading ? 7 + Math.sin(cycle * 0.55) * 2 : -2 + Math.sin(cycle * 0.65) * 3;
+  const blink = Math.max(0, 1 - Math.abs(((frame + 17) % 91) - 45) / 2.4);
   const appear = spring({ frame: Math.max(0, frame - 8), fps: FPS, config: { damping: 24, stiffness: 78, mass: 1 } });
-  const breathe = 1 + Math.sin(frame * 0.07) * 0.008;
-  return <div style={{ position: "absolute", left: 72, bottom: 235, width: 330, height: 600, opacity: appear, transform: `translate3d(0,${(1 - appear) * 55 + bob}px,0) rotate(${torsoTilt}deg) scaleY(${breathe})`, transformOrigin: "50% 100%" }}>
+  const breathe = 1 + Math.sin(frame * 0.07) * 0.009;
+  const strideX = walking ? Math.sin(cycle) * 15 : 0;
+  return <div style={{ position: "absolute", left: 72, bottom: 235, width: 330, height: 600, opacity: appear, transform: `translate3d(${strideX}px,${(1 - appear) * 55 + bob}px,0) rotate(${torsoTilt}deg) scaleY(${breathe})`, transformOrigin: "50% 100%" }}>
     <svg viewBox="0 0 330 600" width="100%" height="100%">
       <ellipse cx="160" cy="570" rx="115" ry="18" fill="#000" opacity=".22"/>
-      <path d="M105 360 L88 550 Q125 572 151 550 L163 390Z" fill="#273C46"/>
-      <path d="M169 390 L181 550 Q220 570 245 548 L222 350Z" fill="#304B55"/>
-      <path d="M88 545 Q120 530 151 548 L158 578 L72 578 Q68 558 88 545Z" fill="#D8B878"/>
-      <path d="M181 546 Q213 531 245 545 L264 578 L177 578Z" fill="#D8B878"/>
+      <g style={{ transformOrigin: "126px 390px", transform: `rotate(${walking ? step * 15 : 0}deg)` }}>
+        <path d="M105 360 L88 550 Q125 572 151 550 L163 390Z" fill="#273C46"/>
+        <path d="M88 545 Q120 530 151 548 L158 578 L72 578 Q68 558 88 545Z" fill="#D8B878"/>
+      </g>
+      <g style={{ transformOrigin: "200px 390px", transform: `rotate(${walking ? -step * 15 : 0}deg)` }}>
+        <path d="M169 390 L181 550 Q220 570 245 548 L222 350Z" fill="#304B55"/>
+        <path d="M181 546 Q213 531 245 545 L264 578 L177 578Z" fill="#D8B878"/>
+      </g>
       <path d="M87 230 Q160 194 235 230 L248 405 Q163 450 72 405Z" fill="#E8E3D8"/>
       <path d="M132 215 L164 265 L198 215" fill="none" stroke="#C77D5D" strokeWidth="12" strokeLinecap="round"/>
       <rect x="130" y="166" width="65" height="72" rx="22" fill="#B97D5B"/>
       <g style={{ transformOrigin: "162px 180px", transform: `rotate(${headTilt}deg)` }}>
         <ellipse cx="162" cy="126" rx="78" ry="92" fill="#C98D6A"/>
         <path d="M85 120 Q83 34 164 28 Q245 32 241 128 Q213 76 167 78 Q121 78 85 120Z" fill="#28343A"/>
-        <path d="M112 133 Q128 143 141 133 M184 133 Q198 143 212 133" stroke="#28343A" strokeWidth="7" strokeLinecap="round" fill="none"/>
+        <g style={{ transformOrigin: "162px 135px", transform: `scaleY(${1 - blink * 0.88})` }}>
+          <path d="M112 133 Q128 143 141 133 M184 133 Q198 143 212 133" stroke="#28343A" strokeWidth="7" strokeLinecap="round" fill="none"/>
+        </g>
         <path d="M145 174 Q164 187 184 174" stroke="#854D42" strokeWidth="6" strokeLinecap="round" fill="none"/>
       </g>
-      <path d="M84 250 Q42 285 56 386" stroke="#C98D6A" strokeWidth="32" strokeLinecap="round" fill="none"/>
-      <g style={{ transformOrigin: "220px 255px", transform: `rotate(${arm}deg)` }}>
+      <g style={{ transformOrigin: "84px 250px", transform: `rotate(${walking ? -step * 20 : reading ? -8 : 10 + Math.sin(cycle) * 8}deg)` }}>
+        <path d="M84 250 Q42 285 56 386" stroke="#C98D6A" strokeWidth="32" strokeLinecap="round" fill="none"/>
+        <circle cx="56" cy="386" r="16" fill="#C98D6A"/>
+      </g>
+      <g style={{ transformOrigin: "220px 255px", transform: `rotate(${gesture}deg)` }}>
         <path d="M220 255 Q276 280 282 352" stroke="#C98D6A" strokeWidth="34" strokeLinecap="round" fill="none"/>
         <circle cx="284" cy="357" r="19" fill="#C98D6A"/>
         <path d="M284 357 L315 322" stroke="#C98D6A" strokeWidth="12" strokeLinecap="round"/>
@@ -132,7 +145,6 @@ const Character: React.FC<{ frame: number; action?: "point" | "read" | "walk" }>
     </svg>
   </div>;
 };
-
 const Book: React.FC<{ frame: number; compact?: boolean }> = ({ frame, compact = false }) => {
   const open = ease(frame, 10, 44);
   const turn = ease(frame, 44, 66);
@@ -170,7 +182,10 @@ const InfoCard: React.FC<{ data: CardData; index: number; frame: number; count: 
   const accent = data.accent ?? C.gold;
   const title = copy(data.titleId);
   const signal = 0.5 + 0.5 * Math.sin((frame - start) * 0.16);
-  const activeGlow = p * (0.35 + signal * 0.35);
+  const focusIn = interpolate(frame, [start + 18 + index * 12, start + 30 + index * 12], [0, 1], clamp);
+  const focusOut = interpolate(frame, [start + 54 + index * 12, start + 70 + index * 12], [1, 0], clamp);
+  const focus = focusIn * focusOut;
+  const activeGlow = p * (0.25 + signal * 0.2 + focus * 0.55);
   const isArabic = data.titleId.startsWith("quote-arabic");
   const entrance = data.entrance ?? (index % 4 === 0 ? "left" : index % 4 === 1 ? "right" : index % 4 === 2 ? "bottom" : "orbit");
   const remaining = 1 - p;
@@ -189,13 +204,14 @@ const InfoCard: React.FC<{ data: CardData; index: number; frame: number; count: 
     boxShadow: `0 22px 48px rgba(0,0,0,.22), 0 0 ${10 + signal * 14}px ${accent}${Math.round(activeGlow * 99).toString(16).padStart(2,"0")}` ,
     opacity: p * fadeOut,
     filter: `blur(${remaining * 5}px)`,
-    transform: `translate3d(${offset[0] * remaining}px,${offset[1] * remaining}px,0) scale(${0.94+p*0.06}) rotate(${rotation*remaining}deg)`,
+    transform: `translate3d(${offset[0] * remaining}px,${offset[1] * remaining - focus * 10}px,0) scale(${0.94+p*0.06+focus*0.018}) rotate(${rotation*remaining}deg)`,
     transformOrigin: "center center",
     willChange: "transform,opacity,filter",
   }}>
     <div style={{ fontSize: isArabic ? 34 : count > 2 ? 27 : 31, fontWeight: 850, lineHeight: 1.28, textAlign: isArabic ? "right" : "left", direction: isArabic ? "rtl" : "ltr", fontFamily: isArabic ? "Noto Naskh Arabic, serif" : "Arial, sans-serif" }}>{title}</div>
     {data.detailId ? <div style={{ marginTop: 12, fontSize: 19, color: "#65716B", lineHeight: 1.25 }}>{copy(data.detailId)}</div> : null}
     {data.id.startsWith("quote") ? <div style={{ marginTop: 14, width: 52, height: 4, borderRadius: 2, background: accent }}/> : null}
+    <div style={{ position: "absolute", left: 0, bottom: 0, height: 4, width: `${interpolate(frame, [start + 18 + index * 12, start + 48 + index * 12], [0, 100], clamp)}%`, background: accent, opacity: 0.9, borderRadius: "0 0 22px 22px" }}/>
   </div>;
 };
 
@@ -239,7 +255,7 @@ const Scene: React.FC<{ data: SceneData; index: number }> = ({ data, index }) =>
 
     {data.visual === "opening" ? <Book frame={frame} /> : null}
     {data.visual === "body" ? <>
-      <Character frame={frame} action="point"/>
+      <Character frame={frame} action="explain"/>
       <div style={{ position: "absolute", right: 70, top: 650, width: 540, height: 220, borderRadius: 28, border: "1px solid rgba(216,184,120,.5)", background: "rgba(255,255,255,.06)", display: "flex", alignItems: "center", justifyContent: "center", transform: `translateY(${Math.sin(frame/18)*5}px)` }}>
         <div style={{ padding: 30, textAlign: "center" }}>
           <div style={{ color: C.gold, fontSize: 20, letterSpacing: 4, marginBottom: 15 }}>KUTIPAN 01</div>
