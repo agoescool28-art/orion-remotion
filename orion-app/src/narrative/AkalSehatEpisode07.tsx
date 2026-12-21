@@ -34,7 +34,8 @@ const copyIssues = validateCopyFields(AKAL_SEHAT_COPY);
 if (copyIssues.length) {
   throw new Error("Bab 07 copy validation failed: " + copyIssues.map((x) => x.id + ":" + x.code).join(", "));
 }
-const COPY = Object.fromEntries(AKAL_SEHAT_COPY.map((item) => [item.id, item.text])) as Record<string, string>;
+const COPY: Record<string, string> = {};
+AKAL_SEHAT_COPY.forEach((item) => { COPY[item.id] = item.text; });
 const copy = (id: string) => {
   const value = COPY[id];
   if (!value) throw new Error(`Missing canonical copy id: ${id}`);
@@ -142,7 +143,7 @@ const Book: React.FC<{ frame: number; compact?: boolean }> = ({ frame, compact =
 const InfoCard: React.FC<{ data: CardData; index: number; frame: number; count: number }> = ({ data, index, frame, count }) => {
   const start = 18 + index * (count > 2 ? 9 : 15);
   const p = spring({ frame: Math.max(0, frame - start), fps: FPS, config: { damping: 25, stiffness: 76, mass: 0.95 } });
-  const fadeOut = interpolate(frame, [150, 168], [1, 0], clamp);
+  const fadeOut = interpolate(frame, [Math.max(0, 150), 168], [1, 0], clamp);
   const accent = data.accent ?? C.gold;
   const title = copy(data.titleId);
   const isArabic = data.titleId.startsWith("quote-arabic");
@@ -171,7 +172,6 @@ const Scene: React.FC<{ data: SceneData; index: number }> = ({ data, index }) =>
   const inP = spring({ frame: Math.max(0, frame - 4), fps, config: { damping: 24, stiffness: 80, mass: 1 } });
   const outP = interpolate(frame, [data.duration - 14, data.duration], [0, 1], clamp);
   const title = copy(data.titleId);
-  const arabic = data.visual === "body" || data.visual === "reading";
   return <AbsoluteFill style={{ overflow: "hidden", color: C.white }}>
     <Background frame={frame} scene={index}/>
     <div style={{ position: "absolute", left: 72, top: 105, right: 72, display: "flex", justifyContent: "space-between", alignItems: "center", opacity: inP }}>
