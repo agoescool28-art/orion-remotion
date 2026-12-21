@@ -2,6 +2,7 @@ import React from "react";
 import { Composition } from "remotion";
 import { project } from "./project";
 import { FullNarrative } from "./FullNarrative";
+import { AdaptiveCardShowcase, ADAPTIVE_CARD_SHOWCASE_DURATION } from "./narrative/AdaptiveCardShowcase";
 import {
   InfographicShowcase,
   INFOGRAPHIC_SHOWCASE_DURATION,
@@ -29,6 +30,14 @@ export const RemotionRoot: React.FC = () => {
         id="ORION-FULL-NARRATIVE"
         component={FullNarrative}
         durationInFrames={TOTAL_FRAMES}
+        fps={project.fps}
+        width={project.width}
+        height={project.height}
+      />
+      <Composition
+        id="ORION-V3-ADAPTIVE-CARD-SHOWCASE"
+        component={AdaptiveCardShowcase}
+        durationInFrames={ADAPTIVE_CARD_SHOWCASE_DURATION}
         fps={project.fps}
         width={project.width}
         height={project.height}
