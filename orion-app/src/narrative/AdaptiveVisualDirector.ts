@@ -238,7 +238,19 @@ export const directNarrativeScene = (input: VisualDirectorInput): VisualDirector
     ? "high"
     : top.score === 0 ? "low" : top.score > (second?.score ?? 0) ? "high" : "medium";
 
-  const motionPlan = createAdaptiveMotionPlan({\n    title: input.title,\n    text: input.narration,\n    intent,\n    role: input.typographyRole,\n    cardCount: input.cardCount,\n    durationFrames: input.durationFrames,\n    intensity: input.motionIntensity,\n    presetOverride: input.motionPresetOverride,\n  });\n  warnings.push(...motionPlan.warnings);\n\n  return { spec, confidence, scores, rationale, warnings, motionPlan };
+  const motionPlan = createAdaptiveMotionPlan({
+    title: input.title,
+    text: input.narration,
+    intent,
+    role: input.typographyRole,
+    cardCount: input.cardCount,
+    durationFrames: input.durationFrames,
+    intensity: input.motionIntensity,
+    presetOverride: input.motionPresetOverride,
+  });
+  warnings.push(...motionPlan.warnings);
+
+  return { spec, confidence, scores, rationale, warnings, motionPlan };
 };
 
 /**
