@@ -16,6 +16,7 @@ on:
     branches:
       - orion-v3-adaptive-dynamic-cards
       - orion-v3-4-motion-intelligence
+      - orion-v3-5-intelligent-motion
     paths:
       - "orion-app/**"
       - ".github/workflows/orion-v3-ci.yml"
