@@ -39,7 +39,7 @@ const MONTH_MAP = [
   { month: 2, name: "FEB", re: /\bfebruari\b/i },
   { month: 3, name: "MAR", re: /\bmaret\b/i },
   { month: 4, name: "APR", re: /\bapril\b/i },
-  { month: 5, name: "MEI", re: /\bmei\b/i },
+  { month: 5, name: "MEI", re: /\bmei\b|\bmay\b/i },
   { month: 6, name: "JUN", re: /\bjuni\b/i },
   { month: 7, name: "JUL", re: /\bjuli\b/i },
   { month: 8, name: "AGU", re: /\bagustus\b/i },
@@ -84,11 +84,12 @@ const SCENE_BLUEPRINTS = [
     accentVariant: "indigo",
     enableConveyor: false,
     defaultMonth: 1,
-    calloutDates: ["JAN • 18 HR", "FEB • 20.5 HR", "MAR • 13.5 HR"],
+    quarterMonths: [1, 2, 3],
+    calloutDates: ["JAN • 18 HR", "FEB • 20,5 HR", "MAR • 13,5 HR"],
     steps: [
       { title: "JANUARI", detail: "Tahun Baru & awal kalender operasional", icon: "check", month: 1 },
       { title: "FEBRUARI", detail: "Libur Imlek & stabilisasi produksi", icon: "bolt", month: 2 },
-      { title: "MARET", detail: "Nyepi, Idul Fitri & cuti bersama", icon: "moon", month: 3 },
+      { title: "MARET", detail: "Nyepi, Idul Fitri, cuti bersama & Paskah", icon: "moon", month: 3 },
     ],
   },
   {
@@ -101,11 +102,12 @@ const SCENE_BLUEPRINTS = [
     accentVariant: "emerald",
     enableConveyor: false,
     defaultMonth: 4,
-    calloutDates: ["APR • 22 HR", "MEI • 19.5 HR", "JUN • 21.5 HR"],
+    quarterMonths: [4, 5, 6],
+    calloutDates: ["APR • 22 HR", "MEI • 19,5 HR", "JUN • 21,5 HR"],
     steps: [
       { title: "APRIL", detail: "Ritme penuh 22 hari kerja efektif", icon: "gear", month: 4 },
-      { title: "MEI", detail: "Penyesuaian libur nasional & shift", icon: "alert", month: 5 },
-      { title: "JUNI", detail: "Target output semester 1", icon: "chart", month: 6 },
+      { title: "MEI", detail: "Hari Buruh, Kenaikan Yesus & Waisak", icon: "alert", month: 5 },
+      { title: "JUNI", detail: "Hari Lahir Pancasila & target semester 1", icon: "chart", month: 6 },
     ],
   },
   {
@@ -118,10 +120,11 @@ const SCENE_BLUEPRINTS = [
     accentVariant: "amber",
     enableConveyor: false,
     defaultMonth: 7,
+    quarterMonths: [7, 8, 9],
     calloutDates: ["3 JUL • FAMILY DAY", "AGU • 21 HR", "SEP • STOCK OPNAME"],
     steps: [
       { title: "JULI • FAMILY DAY", detail: "Agenda kebersamaan 3 Juli 2027", icon: "fire", month: 7 },
-      { title: "AGUSTUS", detail: "HUT RI & menjaga stabilitas line", icon: "shield", month: 8 },
+      { title: "AGUSTUS", detail: "Maulid Nabi (15) & HUT RI (17)", icon: "shield", month: 8 },
       { title: "SEPTEMBER • SO", detail: "Persiapan & pelaksanaan Stock Opname", icon: "check", month: 9 },
     ],
   },
@@ -135,11 +138,12 @@ const SCENE_BLUEPRINTS = [
     accentVariant: "cyan",
     enableConveyor: false,
     defaultMonth: 10,
+    quarterMonths: [10, 11, 12],
     calloutDates: ["OKT • 21 HR", "NOV • 22 HR", "DES • SO & NATAL"],
     steps: [
       { title: "OKTOBER", detail: "Kapasitas optimal 21 hari kerja", icon: "gear", month: 10 },
       { title: "NOVEMBER", detail: "Target puncak 22 hari kerja", icon: "chart", month: 11 },
-      { title: "DESEMBER • SO", detail: "Stock Opname akhir tahun & libur Natal", icon: "check", month: 12 },
+      { title: "DESEMBER • SO", detail: "SO (20), Natal (25), Isra Mikraj (26) & CB (31)", icon: "check", month: 12 },
     ],
   },
   {
@@ -164,7 +168,7 @@ const SCENE_BLUEPRINTS = [
     cardAnimation: "parallax-card",
     accentVariant: "emerald",
     enableConveyor: true,
-    defaultMonth: 12,
+    defaultMonth: 1,
     monthlyBreakdown: MONTHLY_DATA,
     calloutDates: ["TOTAL 245 HARI KERJA", "FD: 3 JUL", "SO: SEP & DES"],
   },
@@ -173,11 +177,17 @@ const SCENE_BLUEPRINTS = [
 function cleanCaption(text = "") {
   return String(text)
     .replace(/\b(?:Icin|Isin|Aysin|Ishin)\b/gi, "Aisin")
+    .replace(/\bstock\s+of\s+nama\b/gi, "stock opname")
+    .replace(/\bstock\s+of\s+name\b/gi, "stock opname")
+    .replace(/\b(\d{1,2})\s+setengah(\s+hari)?\b/gi, "$1,5 hari")
+    .replace(/(\d{1,2})\.30\b/g, "$1,5 hari")
+    .replace(/\bMay\b/g, "Mei")
+    .replace(/\bMuhammad\s+S\.?\b/gi, "Muhammad SAW")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-function toShortCaption(text = "", maxLen = 108) {
+function toShortCaption(text = "", maxLen = 112) {
   const cleaned = cleanCaption(text);
   if (!cleaned) return "";
   if (cleaned.length <= maxLen) return cleaned;
@@ -192,7 +202,6 @@ function toShortCaption(text = "", maxLen = 108) {
   const candidate = picked.join(" ");
   if (candidate.length <= maxLen) return candidate;
 
-  // Potong di batas spasi terakhir agar tidak memotong nama/singkatan
   const slice = cleaned.slice(0, maxLen - 3);
   const lastSpace = slice.lastIndexOf(" ");
   const safe = lastSpace > 40 ? slice.slice(0, lastSpace) : slice;
@@ -232,35 +241,78 @@ function findAnchorSec(segments, regex, minSec, maxSec, fallbackSec) {
   return hit && Number.isFinite(Number(hit.start)) ? Number(hit.start) : fallbackSec;
 }
 
-function buildMonthCues(slice, startSec, fallbackMonth, archetype) {
+function buildSubtitleSegments(slice, startSec, sceneDurSec, fallbackText) {
+  const list = slice
+    .map((seg) => {
+      const text = cleanCaption(seg?.text || "");
+      const atSec = Math.max(0, +(Number(seg?.start ?? startSec) - startSec).toFixed(2));
+      const endSec = Math.min(
+        sceneDurSec,
+        Math.max(atSec + 0.8, +(Number(seg?.end ?? startSec + atSec + 2) - startSec).toFixed(2))
+      );
+      return { atSec, endSec, text };
+    })
+    .filter((s) => s.text.length > 0);
+
+  if (list.length > 0) return list;
+  const cleaned = cleanCaption(fallbackText || "");
+  return cleaned ? [{ atSec: 0, endSec: sceneDurSec, text: cleaned }] : [];
+}
+
+function buildMonthCues(slice, startSec, sceneDurSec, bp) {
+  // Untuk babak 07 (bar-race): pastikan ke-12 bulan berjalan berurutan JAN -> DES
+  if (bp.archetype === "bar-race") {
+    const activeSpan = Math.max(12, sceneDurSec - 5.5);
+    const step = activeSpan / 12;
+    return MONTH_MAP.map((m, idx) => ({
+      atSec: +(idx * step).toFixed(2),
+      type: "bar",
+      target: m.month,
+      label: m.name,
+    }));
+  }
+
+  // Untuk babak kuartal (02–05): ambil cue dari transkrip, lalu pastikan semua bulan kuartal muncul
   const cues = [];
+  const allowed = bp.quarterMonths || null;
+
   for (const seg of slice) {
     const text = cleanCaption(seg?.text || "");
-    const relSec = Math.max(0, +(Number(seg?.start ?? 0) - startSec).toFixed(1));
+    const relSec = Math.max(0, +(Number(seg?.start ?? 0) - startSec).toFixed(2));
     const found = MONTH_MAP.find((m) => m.re.test(text));
-    if (found) {
-      cues.push({
-        atSec: relSec,
-        type: archetype === "bar-race" ? "bar" : "month",
-        target: found.month,
-        label: found.name,
-      });
-    } else if (/family day/i.test(text)) {
+    if (found && (!allowed || allowed.includes(found.month))) {
+      cues.push({ atSec: relSec, type: "month", target: found.month, label: found.name });
+    } else if (/family day/i.test(text) && (!allowed || allowed.includes(7))) {
       cues.push({ atSec: relSec, type: "month", target: 7, label: "FAMILY DAY" });
-    } else if (/stock opname|stok opname/i.test(text)) {
+    } else if (/stock opname|stok opname/i.test(text) && (!allowed || allowed.includes(9))) {
       cues.push({ atSec: relSec, type: "month", target: 9, label: "STOCK OPNAME" });
     }
-    if (cues.length >= 12) break;
   }
+
+  if (allowed && allowed.length > 0) {
+    const present = new Set(cues.map((c) => Number(c.target)));
+    const allPresent = allowed.every((m) => present.has(m));
+    if (!allPresent) {
+      const step = Math.max(3, sceneDurSec / allowed.length);
+      return allowed.map((m, idx) => ({
+        atSec: +(idx * step).toFixed(2),
+        type: "month",
+        target: m,
+        label: MONTH_MAP[m - 1]?.name || String(m),
+      }));
+    }
+  }
+
   if (cues.length === 0) {
     cues.push({
       atSec: 0,
-      type: archetype === "bar-race" ? "bar" : "month",
-      target: fallbackMonth,
-      label: MONTH_MAP[fallbackMonth - 1]?.name || "JAN",
+      type: "month",
+      target: bp.defaultMonth,
+      label: MONTH_MAP[bp.defaultMonth - 1]?.name || "JAN",
     });
   }
-  return cues;
+
+  return cues.sort((a, b) => a.atSec - b.atSec);
 }
 
 function main() {
@@ -326,7 +378,8 @@ function main() {
       : [];
     const sliceText = cleanCaption(slice.map((s) => s?.text || "").join(" "));
     const shortCaption = toShortCaption(sliceText || bp.title);
-    const cues = buildMonthCues(slice, startSec, bp.defaultMonth, bp.archetype);
+    const subtitleSegments = buildSubtitleSegments(slice, startSec, durSec, sliceText || bp.title);
+    const cues = buildMonthCues(slice, startSec, durSec, bp);
 
     refined.push({
       id: bp.id,
@@ -343,7 +396,8 @@ function main() {
       startSec,
       endSec,
       subtitle: shortCaption,
-      narration: shortCaption,
+      narration: sliceText || shortCaption,
+      subtitleSegments,
       kpiCards: bp.kpiCards,
       monthlyBreakdown: bp.monthlyBreakdown,
       cues,
