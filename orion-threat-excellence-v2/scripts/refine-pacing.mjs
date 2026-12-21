@@ -1,10 +1,21 @@
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 
 const ROOT = process.cwd();
 const SRC_MANIFEST = path.join(ROOT, "src", "materi.json");
 const LOCK_PATH = path.join(ROOT, "release", "materi.lock.json");
 const TIMING_PATH = path.join(ROOT, "public", "transcript_timing.json");
+
+const FALLBACK_PLAN = [
+  { archetype: "hero-kinetic", layoutType: "bullet-cards", chapterLabel: "CHAPTER 01" },
+  { archetype: "kpi-stagger", layoutType: "metric-chart", chapterLabel: "CHAPTER 02" },
+  { archetype: "calendar-spotlight", layoutType: "bullet-cards", chapterLabel: "CHAPTER 03" },
+  { archetype: "callout-split", layoutType: "bullet-cards", chapterLabel: "CHAPTER 04" },
+  { archetype: "shift-matrix", layoutType: "split-comparison", chapterLabel: "CHAPTER 05" },
+  { archetype: "bar-race", layoutType: "cycle-loop", chapterLabel: "CHAPTER 06" },
+  { archetype: "closing-thesis", layoutType: "cycle-loop", chapterLabel: "CHAPTER 07" },
+];
 
 function cleanCaption(text = "") {
   return String(text)
@@ -31,22 +42,38 @@ function findAnchorSec(segments, regex, fallbackSec) {
   const hit = segments.find((seg) => regex.test(String(seg?.text || "")));
   return hit && Number.isFinite(Number(hit.start)) ? Number(hit.start) : fallbackSec;
 }
+
+function getAudioDurationSec(audioFile) {
+  if (!audioFile) return null;
+  const fullPath = path.join(ROOT, "public", audioFile);
+  if (!fs.existsSync(fullPath)) return null;
+  try {
+    const out = execFileSync(
+      "ffprobe",
+      [
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration",
+        "-of",
+        "default=noprint_wrappers=1:nokey=1",
+        fullPath,
+      ],
+      { encoding: "utf8" }
+    ).trim();
+    const sec = Number.parseFloat(out);
+    return Number.isFinite(sec) && sec > 0 ? sec : null;
+  } catch {
+    return null;
+  }
+}
+
 function ensureMinimumScenes(scenes, minCount = 7) {
   const list = [...scenes];
-  const fallbackPlan = [
-    { archetype: "hero-kinetic", layoutType: "bullet-cards", chapterLabel: "CHAPTER 01" },
-    { archetype: "kpi-stagger", layoutType: "metric-chart", chapterLabel: "CHAPTER 02" },
-    { archetype: "calendar-spotlight", layoutType: "bullet-cards", chapterLabel: "CHAPTER 03" },
-    { archetype: "callout-split", layoutType: "bullet-cards", chapterLabel: "CHAPTER 04" },
-    { archetype: "shift-matrix", layoutType: "split-comparison", chapterLabel: "CHAPTER 05" },
-    { archetype: "bar-race", layoutType: "cycle-loop", chapterLabel: "CHAPTER 06" },
-    { archetype: "closing-thesis", layoutType: "cycle-loop", chapterLabel: "CHAPTER 07" },
-  ];
-
   let i = 0;
   while (list.length < minCount) {
     const base = list[i % list.length] || {};
-    const plan = fallbackPlan[list.length % fallbackPlan.length];
+    const plan = FALLBACK_PLAN[list.length % FALLBACK_PLAN.length];
     list.push({
       ...base,
       id: list.length + 1,
@@ -58,6 +85,7 @@ function ensureMinimumScenes(scenes, minCount = 7) {
   }
   return list;
 }
+
 function main() {
   if (!fs.existsSync(SRC_MANIFEST)) {
     console.error("[PACING FAIL] src/materi.json tidak ditemukan.");
@@ -65,39 +93,63 @@ function main() {
   }
 
   const manifest = JSON.parse(fs.readFileSync(SRC_MANIFEST, "utf8"));
-  const fps = Number(manifest.fps || 30);
-  const totalSec = Number(manifest.durationSeconds || 215.7);
+  const fps = Math.max(1, Number(manifest.fps || 30));
 
   const segments = fs.existsSync(TIMING_PATH)
     ? JSON.parse(fs.readFileSync(TIMING_PATH, "utf8"))
     : [];
+  const timingMaxSec = Array.isArray(segments)
+    ? segments.reduce((max, s) => Math.max(max, Number(s?.end ?? s?.start ?? 0) || 0), 0)
+    : 0;
 
-  // Anchor waktu berbasis transkrip agar rekap bulanan tidak tertelan segmen shift
-  const tQ1 = findAnchorSec(segments, /\bjanuari\b/i, 25);
-  const tQ2 = findAnchorSec(segments, /\bapril\b/i, 62);
-  const tQ3 = findAnchorSec(segments, /\bjuli\b|family day/i, 98);
-  const tQ4 = findAnchorSec(segments, /\boktober\b/i, 134);
-  const tShift = findAnchorSec(segments, /\bshift\b|ganti hari|cut-off/i, 140);
-  const tRecap = findAnchorSec(segments, /daftar hari kerja|per bulan|rekap/i, 160);
-  const tClosing = findAnchorSec(segments, /satu tahun|penutup|acuan resmi/i, 191);
+  const audioSec = getAudioDurationSec(manifest.audioFile);
+  const totalSec = Math.max(
+    10,
+    audioSec ?? (timingMaxSec > 0 ? timingMaxSec : Number(manifest.durationSeconds || 213.79))
+  );
 
-  const scenes = Array.isArray(manifest.scenes) ? manifest.scenes : [];
+  const tQ1 = findAnchorSec(segments, /\bjanuari\b/i, totalSec * 0.12);
+  const tQ2 = findAnchorSec(segments, /\bapril\b/i, totalSec * 0.29);
+  const tQ3 = findAnchorSec(segments, /\bjuli\b|family day/i, totalSec * 0.45);
+  const tQ4 = findAnchorSec(segments, /\boktober\b/i, totalSec * 0.62);
+  const tRecap = findAnchorSec(segments, /daftar hari kerja|per bulan|rekap/i, totalSec * 0.74);
+  const tClosing = findAnchorSec(segments, /satu tahun|penutup|acuan resmi/i, totalSec * 0.88);
+
+  const rawScenes = Array.isArray(manifest.scenes) ? manifest.scenes : [];
+  const scenes = ensureMinimumScenes(rawScenes, 7);
+
   const cuts = [0, tQ1, tQ2, tQ3, tQ4, tRecap, tClosing, totalSec]
     .map((v) => Math.max(0, Math.min(totalSec, Number(v) || 0)))
     .sort((a, b) => a - b);
 
-  // Pastikan tiap bab punya durasi minimal 10 detik bila slot mencukupi
   const targetCount = Math.min(scenes.length, cuts.length - 1);
-  const refined = scenes.slice(0, targetCount).map((sc, idx) => {
-    const startSec = idx === 0 ? 0 : cuts[idx];
-    const endSec = idx === targetCount - 1 ? totalSec : Math.max(startSec + 10, cuts[idx + 1]);
-    const durSec = Math.max(6, +(endSec - startSec).toFixed(2));
-    const startFrame = Math.round(startSec * fps);
-    const durationInFrames = Math.max(fps * 6, Math.round(durSec * fps));
+  const totalFrames = Math.max(fps * targetCount * 4, Math.round(totalSec * fps));
+  const minSceneFrames = fps * 4;
 
-    const slice = segments.filter(
-      (s) => Number(s.start ?? 0) >= startSec && Number(s.start ?? 0) < endSec
-    );
+  const refined = [];
+  let cursorFrame = 0;
+
+  for (let idx = 0; idx < targetCount; idx++) {
+    const sc = scenes[idx];
+    const remainingScenes = targetCount - idx - 1;
+    const maxAllowedEnd = totalFrames - remainingScenes * minSceneFrames;
+
+    let endFrame;
+    if (idx === targetCount - 1) {
+      endFrame = totalFrames;
+    } else {
+      const targetEndFrame = Math.round(cuts[idx + 1] * fps);
+      endFrame = Math.max(cursorFrame + minSceneFrames, Math.min(targetEndFrame, maxAllowedEnd));
+    }
+
+    const durationInFrames = Math.max(minSceneFrames, endFrame - cursorFrame);
+    const startSec = +(cursorFrame / fps).toFixed(2);
+    const endSec = +((cursorFrame + durationInFrames) / fps).toFixed(2);
+    const durSec = +(durationInFrames / fps).toFixed(2);
+
+    const slice = Array.isArray(segments)
+      ? segments.filter((s) => Number(s.start ?? 0) >= startSec && Number(s.start ?? 0) < endSec)
+      : [];
     const sliceText = cleanCaption(slice.map((s) => s.text || "").join(" "));
 
     const cues = slice
@@ -112,13 +164,13 @@ function main() {
 
     const shortCaption = toShortCaption(sliceText || sc.subtitle || sc.narration || "");
 
-    return {
+    refined.push({
       ...sc,
-      startSec: +startSec.toFixed(2),
-      endSec: +endSec.toFixed(2),
+      startSec,
+      endSec,
       durationInSeconds: durSec,
-      startFrame,
-      endFrame: startFrame + durationInFrames,
+      startFrame: cursorFrame,
+      endFrame: cursorFrame + durationInFrames,
       durationInFrames,
       subtitle: shortCaption,
       narration: shortCaption,
@@ -127,38 +179,36 @@ function main() {
         ...(sc.visualData || {}),
         cues: cues.length > 0 ? cues : sc.visualData?.cues,
       },
-    };
-  });
+    });
 
-  // Tutup tepat ke akhir durasi audio
-  if (refined.length > 0) {
-    const last = refined[refined.length - 1];
-    const prevEnd = refined.slice(0, -1).reduce((a, b) => a + b.durationInFrames, 0);
-    const totalFrames = Math.max(prevEnd + fps * 6, Math.round(totalSec * fps));
-    last.durationInFrames = totalFrames - prevEnd;
-    last.durationInSeconds = +(last.durationInFrames / fps).toFixed(2);
-    last.startFrame = prevEnd;
-    last.endFrame = totalFrames;
-    last.endSec = +totalSec.toFixed(2);
+    cursorFrame += durationInFrames;
   }
 
-  const finalFrames = refined.reduce((a, b) => a + b.durationInFrames, 0);
+  const finalFrames = refined.reduce((acc, s) => acc + s.durationInFrames, 0);
   const updated = {
     ...manifest,
+    fps,
     scenes: refined,
     durationInFrames: finalFrames,
     durationSeconds: +(finalFrames / fps).toFixed(2),
   };
 
   fs.writeFileSync(SRC_MANIFEST, JSON.stringify(updated, null, 2), "utf8");
+
   if (fs.existsSync(LOCK_PATH)) {
     const lock = JSON.parse(fs.readFileSync(LOCK_PATH, "utf8"));
     lock.pacingRefinedAt = new Date().toISOString();
+    lock.fps = fps;
+    lock.width = updated.width || lock.width || 1080;
+    lock.height = updated.height || lock.height || 1920;
+    lock.audioFile = updated.audioFile || lock.audioFile;
     lock.manifest = updated;
     fs.writeFileSync(LOCK_PATH, JSON.stringify(lock, null, 2), "utf8");
   }
 
-  console.log(`[PACING OK] ${refined.length} scenes diselaraskan ke ${updated.durationSeconds}s.`);
+  console.log(
+    `[PACING OK] ${refined.length} scenes diselaraskan ke ${updated.durationSeconds}s (${finalFrames} frames).`
+  );
 }
 
 main();
