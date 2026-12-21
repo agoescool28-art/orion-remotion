@@ -670,7 +670,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     const filledDots = Math.round(
       interpolate(
         frame,
-        [0, Math.min(sceneDurationInFrames, fps * 4)],
+        [0, Math.min(sceneDurationInFrames, fps * 14)],
         [0, targetWorking],
         { extrapolateRight: "clamp" }
       )
