@@ -12,7 +12,7 @@ export type CopyIssue = {
 };
 
 const PLACEHOLDERS = /(?:lorem ipsum|undefined|null|NaN|\[object Object\])/i;
-const SUSPICIOUS_LATIN_RUN = /(?=.*[A-Z])(?=.*\\d)[A-Z0-9]{5,}/;
+const SUSPICIOUS_LATIN_RUN = /(?=.*[A-Z])(?=.*\d)[A-Z0-9]{5,}/;
 const ARABIC_BLOCK = /[\u0600-\u06FF]/;
 
 export const validateCopyFields = (fields: CopyField[]): CopyIssue[] => {
@@ -32,8 +32,7 @@ export const validateCopyFields = (fields: CopyField[]): CopyIssue[] => {
     if (field.maxChars && Array.from(text).length > field.maxChars) issues.push({ id: field.id, code: "OVERFLOW", message: `Teks melewati batas ${field.maxChars} karakter.` });
     if (text !== text.normalize("NFC")) issues.push({ id: field.id, code: "NON_NORMALIZED", message: "Karakter Unicode belum dinormalisasi ke NFC." });
     const latinOnly = !ARABIC_BLOCK.test(text);
-    const knownLongToken = /\b(ORION|INDONESIA|KOPASSUS|AKABRI|GERINDRA)\b/.test(text);
-    if (field.language !== "ar" && latinOnly && SUSPICIOUS_LATIN_RUN.test(text) && !knownLongToken) {
+    if (field.language !== "ar" && latinOnly && SUSPICIOUS_LATIN_RUN.test(text)) {
       issues.push({ id: field.id, code: "SUSPICIOUS_GLYPHS", message: "Rangkaian huruf/angka panjang perlu diperiksa manual." });
     }
   }
