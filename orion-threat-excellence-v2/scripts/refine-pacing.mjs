@@ -7,26 +7,181 @@ const SRC_MANIFEST = path.join(ROOT, "src", "materi.json");
 const LOCK_PATH = path.join(ROOT, "release", "materi.lock.json");
 const TIMING_PATH = path.join(ROOT, "public", "transcript_timing.json");
 
-const FALLBACK_PLAN = [
-  { archetype: "hero-kinetic", layoutType: "bullet-cards", chapterLabel: "CHAPTER 01" },
-  { archetype: "kpi-stagger", layoutType: "metric-chart", chapterLabel: "CHAPTER 02" },
-  { archetype: "calendar-spotlight", layoutType: "bullet-cards", chapterLabel: "CHAPTER 03" },
-  { archetype: "callout-split", layoutType: "bullet-cards", chapterLabel: "CHAPTER 04" },
-  { archetype: "shift-matrix", layoutType: "split-comparison", chapterLabel: "CHAPTER 05" },
-  { archetype: "bar-race", layoutType: "cycle-loop", chapterLabel: "CHAPTER 06" },
-  { archetype: "closing-thesis", layoutType: "cycle-loop", chapterLabel: "CHAPTER 07" },
+const MONTHLY_DATA = [
+  { month: "Jan", days: 18 },
+  { month: "Feb", days: 20.5 },
+  { month: "Mar", days: 13.5 },
+  { month: "Apr", days: 22 },
+  { month: "May", days: 19.5 },
+  { month: "Jun", days: 21.5 },
+  { month: "Jul", days: 22, tag: "FD" },
+  { month: "Aug", days: 21 },
+  { month: "Sep", days: 22, tag: "SO" },
+  { month: "Oct", days: 21 },
+  { month: "Nov", days: 22 },
+  { month: "Dec", days: 22, tag: "SO" },
+];
+
+const HIGHLIGHTS = [
+  { month: 7, day: 3, label: "Family Day", tag: "FD" },
+  { month: 9, label: "Stock Opname", tag: "SO" },
+  { month: 12, label: "Stock Opname", tag: "SO" },
+];
+
+const SHIFT_RULES = [
+  { group: "NS & S1", window: "SHIFT", note: "Koordinasi pergantian shift & handover" },
+  { group: "S2 & S3", window: "GRUP", note: "Kepatuhan jadwal grup & lembur" },
+  { group: "CUT-OFF SO", window: "OPNAME", note: "Penutupan stok opname sesuai jadwal" },
+];
+
+const MONTH_MAP = [
+  { month: 1, name: "JAN", re: /\bjanuari\b/i },
+  { month: 2, name: "FEB", re: /\bfebruari\b/i },
+  { month: 3, name: "MAR", re: /\bmaret\b/i },
+  { month: 4, name: "APR", re: /\bapril\b/i },
+  { month: 5, name: "MEI", re: /\bmei\b/i },
+  { month: 6, name: "JUN", re: /\bjuni\b/i },
+  { month: 7, name: "JUL", re: /\bjuli\b/i },
+  { month: 8, name: "AGU", re: /\bagustus\b/i },
+  { month: 9, name: "SEP", re: /\bseptember\b/i },
+  { month: 10, name: "OKT", re: /\boktober\b/i },
+  { month: 11, name: "NOV", re: /\bnovember\b/i },
+  { month: 12, name: "DES", re: /\bdesember\b/i },
+];
+
+const SCENE_BLUEPRINTS = [
+  {
+    id: 1,
+    chapterLabel: "01 • RINGKASAN TAHUNAN",
+    title: "245 HARI KERJA 2027",
+    archetype: "hero-kinetic",
+    layoutType: "metric-chart",
+    cardAnimation: "scale-pop",
+    accentVariant: "cyan",
+    enableConveyor: true,
+    defaultMonth: 1,
+    metrics: [
+      { label: "HARI", value: 365 },
+      { label: "LIBUR NASIONAL", value: 18 },
+      { label: "CUTI BERSAMA", value: 5 },
+      { label: "HARI KERJA", value: 245 },
+    ],
+    kpiCards: [
+      { value: "365", label: "HARI" },
+      { value: "18", label: "LIBUR NASIONAL" },
+      { value: "5", label: "CUTI BERSAMA" },
+      { value: "245", label: "HARI KERJA" },
+    ],
+    calloutDates: ["365 HARI", "18 LIBUR", "5 CUTI", "245 KERJA"],
+  },
+  {
+    id: 2,
+    chapterLabel: "02 • KUARTAL 1",
+    title: "JANUARI HINGGA MARET",
+    archetype: "calendar-spotlight",
+    layoutType: "bullet-cards",
+    cardAnimation: "slide-in",
+    accentVariant: "indigo",
+    enableConveyor: false,
+    defaultMonth: 1,
+    calloutDates: ["JAN • 18 HR", "FEB • 20.5 HR", "MAR • 13.5 HR"],
+    steps: [
+      { title: "JANUARI", detail: "Tahun Baru & awal kalender operasional", icon: "check", month: 1 },
+      { title: "FEBRUARI", detail: "Libur Imlek & stabilisasi produksi", icon: "bolt", month: 2 },
+      { title: "MARET", detail: "Nyepi, Idul Fitri & cuti bersama", icon: "moon", month: 3 },
+    ],
+  },
+  {
+    id: 3,
+    chapterLabel: "03 • KUARTAL 2",
+    title: "APRIL HINGGA JUNI",
+    archetype: "calendar-spotlight",
+    layoutType: "bullet-cards",
+    cardAnimation: "flip-card",
+    accentVariant: "emerald",
+    enableConveyor: false,
+    defaultMonth: 4,
+    calloutDates: ["APR • 22 HR", "MEI • 19.5 HR", "JUN • 21.5 HR"],
+    steps: [
+      { title: "APRIL", detail: "Ritme penuh 22 hari kerja efektif", icon: "gear", month: 4 },
+      { title: "MEI", detail: "Penyesuaian libur nasional & shift", icon: "alert", month: 5 },
+      { title: "JUNI", detail: "Target output semester 1", icon: "chart", month: 6 },
+    ],
+  },
+  {
+    id: 4,
+    chapterLabel: "04 • KUARTAL 3",
+    title: "JULI HINGGA SEPTEMBER",
+    archetype: "calendar-spotlight",
+    layoutType: "bullet-cards",
+    cardAnimation: "split-reveal",
+    accentVariant: "amber",
+    enableConveyor: false,
+    defaultMonth: 7,
+    calloutDates: ["3 JUL • FAMILY DAY", "AGU • 21 HR", "SEP • STOCK OPNAME"],
+    steps: [
+      { title: "JULI • FAMILY DAY", detail: "Agenda kebersamaan 3 Juli 2027", icon: "fire", month: 7 },
+      { title: "AGUSTUS", detail: "HUT RI & menjaga stabilitas line", icon: "shield", month: 8 },
+      { title: "SEPTEMBER • SO", detail: "Persiapan & pelaksanaan Stock Opname", icon: "check", month: 9 },
+    ],
+  },
+  {
+    id: 5,
+    chapterLabel: "05 • KUARTAL 4",
+    title: "OKTOBER HINGGA DESEMBER",
+    archetype: "calendar-spotlight",
+    layoutType: "bullet-cards",
+    cardAnimation: "stack-build",
+    accentVariant: "cyan",
+    enableConveyor: false,
+    defaultMonth: 10,
+    calloutDates: ["OKT • 21 HR", "NOV • 22 HR", "DES • SO & NATAL"],
+    steps: [
+      { title: "OKTOBER", detail: "Kapasitas optimal 21 hari kerja", icon: "gear", month: 10 },
+      { title: "NOVEMBER", detail: "Target puncak 22 hari kerja", icon: "chart", month: 11 },
+      { title: "DESEMBER • SO", detail: "Stock Opname akhir tahun & libur Natal", icon: "check", month: 12 },
+    ],
+  },
+  {
+    id: 6,
+    chapterLabel: "06 • OPERASIONAL SHIFT",
+    title: "PERUBAHAN HARI & SHIFT",
+    archetype: "shift-matrix",
+    layoutType: "split-comparison",
+    cardAnimation: "stagger-reveal",
+    accentVariant: "amber",
+    enableConveyor: false,
+    defaultMonth: 12,
+    calloutDates: ["NS & S1", "S2 & S3", "CUT-OFF SO"],
+    shiftRules: SHIFT_RULES,
+  },
+  {
+    id: 7,
+    chapterLabel: "07 • REKAP BULANAN",
+    title: "DISTRIBUSI HARI KERJA 2027",
+    archetype: "bar-race",
+    layoutType: "cycle-loop",
+    cardAnimation: "parallax-card",
+    accentVariant: "emerald",
+    enableConveyor: true,
+    defaultMonth: 12,
+    monthlyBreakdown: MONTHLY_DATA,
+    calloutDates: ["TOTAL 245 HARI KERJA", "FD: 3 JUL", "SO: SEP & DES"],
+  },
 ];
 
 function cleanCaption(text = "") {
   return String(text)
-    .replace(/\b(?:Icin|Isin|Aysin)\b/gi, "Aisin")
+    .replace(/\b(?:Icin|Isin|Aysin|Ishin)\b/gi, "Aisin")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-function toShortCaption(text = "", maxLen = 115) {
+function toShortCaption(text = "", maxLen = 108) {
   const cleaned = cleanCaption(text);
+  if (!cleaned) return "";
   if (cleaned.length <= maxLen) return cleaned;
+
   const sentences = cleaned.split(/(?<=[.!?])\s+/);
   const picked = [];
   for (const s of sentences) {
@@ -34,13 +189,14 @@ function toShortCaption(text = "", maxLen = 115) {
     if (candidate.length > maxLen && picked.length > 0) break;
     picked.push(s);
   }
-  const out = picked.join(" ") || cleaned.slice(0, maxLen - 1);
-  return out.length > maxLen ? `${out.slice(0, maxLen - 3).trim()}...` : out;
-}
+  const candidate = picked.join(" ");
+  if (candidate.length <= maxLen) return candidate;
 
-function findAnchorSec(segments, regex, fallbackSec) {
-  const hit = segments.find((seg) => regex.test(String(seg?.text || "")));
-  return hit && Number.isFinite(Number(hit.start)) ? Number(hit.start) : fallbackSec;
+  // Potong di batas spasi terakhir agar tidak memotong nama/singkatan
+  const slice = cleaned.slice(0, maxLen - 3);
+  const lastSpace = slice.lastIndexOf(" ");
+  const safe = lastSpace > 40 ? slice.slice(0, lastSpace) : slice;
+  return `${safe.replace(/[,:;.\-\s]+$/, "").trim()}...`;
 }
 
 function getAudioDurationSec(audioFile) {
@@ -68,22 +224,43 @@ function getAudioDurationSec(audioFile) {
   }
 }
 
-function ensureMinimumScenes(scenes, minCount = 7) {
-  const list = [...scenes];
-  let i = 0;
-  while (list.length < minCount) {
-    const base = list[i % list.length] || {};
-    const plan = FALLBACK_PLAN[list.length % FALLBACK_PLAN.length];
-    list.push({
-      ...base,
-      id: list.length + 1,
-      chapterLabel: plan.chapterLabel,
-      archetype: plan.archetype,
-      layoutType: plan.layoutType,
-    });
-    i += 1;
+function findAnchorSec(segments, regex, minSec, maxSec, fallbackSec) {
+  const hit = segments.find((seg) => {
+    const st = Number(seg?.start ?? 0);
+    return st >= minSec && st <= maxSec && regex.test(String(seg?.text || ""));
+  });
+  return hit && Number.isFinite(Number(hit.start)) ? Number(hit.start) : fallbackSec;
+}
+
+function buildMonthCues(slice, startSec, fallbackMonth, archetype) {
+  const cues = [];
+  for (const seg of slice) {
+    const text = cleanCaption(seg?.text || "");
+    const relSec = Math.max(0, +(Number(seg?.start ?? 0) - startSec).toFixed(1));
+    const found = MONTH_MAP.find((m) => m.re.test(text));
+    if (found) {
+      cues.push({
+        atSec: relSec,
+        type: archetype === "bar-race" ? "bar" : "month",
+        target: found.month,
+        label: found.name,
+      });
+    } else if (/family day/i.test(text)) {
+      cues.push({ atSec: relSec, type: "month", target: 7, label: "FAMILY DAY" });
+    } else if (/stock opname|stok opname/i.test(text)) {
+      cues.push({ atSec: relSec, type: "month", target: 9, label: "STOCK OPNAME" });
+    }
+    if (cues.length >= 12) break;
   }
-  return list;
+  if (cues.length === 0) {
+    cues.push({
+      atSec: 0,
+      type: archetype === "bar-race" ? "bar" : "month",
+      target: fallbackMonth,
+      label: MONTH_MAP[fallbackMonth - 1]?.name || "JAN",
+    });
+  }
+  return cues;
 }
 
 function main() {
@@ -99,48 +276,45 @@ function main() {
     ? JSON.parse(fs.readFileSync(TIMING_PATH, "utf8"))
     : [];
   const timingMaxSec = Array.isArray(segments)
-    ? segments.reduce((max, s) => Math.max(max, Number(s?.end ?? s?.start ?? 0) || 0), 0)
+    ? segments.reduce((m, s) => Math.max(m, Number(s?.end ?? s?.start ?? 0) || 0), 0)
     : 0;
 
   const audioSec = getAudioDurationSec(manifest.audioFile);
   const totalSec = Math.max(
-    10,
+    60,
     audioSec ?? (timingMaxSec > 0 ? timingMaxSec : Number(manifest.durationSeconds || 213.79))
   );
 
-  const tQ1 = findAnchorSec(segments, /\bjanuari\b/i, totalSec * 0.12);
-  const tQ2 = findAnchorSec(segments, /\bapril\b/i, totalSec * 0.29);
-  const tQ3 = findAnchorSec(segments, /\bjuli\b|family day/i, totalSec * 0.45);
-  const tQ4 = findAnchorSec(segments, /\boktober\b/i, totalSec * 0.62);
-  const tRecap = findAnchorSec(segments, /daftar hari kerja|per bulan|rekap/i, totalSec * 0.74);
-  const tClosing = findAnchorSec(segments, /satu tahun|penutup|acuan resmi/i, totalSec * 0.88);
+  // Anchor ketat berurutan agar setiap babak mendapat porsi wajar
+  const tQ1 = findAnchorSec(segments, /\bjanuari\b|\bkuartal\s*1\b/i, 16, 40, totalSec * 0.12);
+  const tQ2 = findAnchorSec(segments, /\bapril\b|\bkuartal\s*2\b/i, tQ1 + 18, 88, totalSec * 0.30);
+  const tQ3 = findAnchorSec(segments, /\bjuli\b|family day/i, tQ2 + 18, 122, totalSec * 0.48);
+  const tQ4 = findAnchorSec(segments, /\boktober\b|\bkuartal\s*4\b/i, tQ3 + 16, 152, totalSec * 0.61);
+  const tShift = findAnchorSec(segments, /\bshift\b|ganti hari|cut-off/i, tQ4 + 14, 175, totalSec * 0.72);
+  const tRecap = findAnchorSec(
+    segments,
+    /daftar hari kerja|rekap|18\s*hari|januari\s*18/i,
+    tShift + 12,
+    totalSec - 18,
+    totalSec * 0.80
+  );
 
-  const rawScenes = Array.isArray(manifest.scenes) ? manifest.scenes : [];
-  const scenes = ensureMinimumScenes(rawScenes, 7);
-
-  const cuts = [0, tQ1, tQ2, tQ3, tQ4, tRecap, tClosing, totalSec]
-    .map((v) => Math.max(0, Math.min(totalSec, Number(v) || 0)))
-    .sort((a, b) => a - b);
-
-  const targetCount = Math.min(scenes.length, cuts.length - 1);
-  const totalFrames = Math.max(fps * targetCount * 4, Math.round(totalSec * fps));
-  const minSceneFrames = fps * 4;
+  const cuts = [0, tQ1, tQ2, tQ3, tQ4, tShift, tRecap, totalSec];
+  const totalFrames = Math.round(totalSec * fps);
+  const minSceneFrames = fps * 8;
 
   const refined = [];
   let cursorFrame = 0;
 
-  for (let idx = 0; idx < targetCount; idx++) {
-    const sc = scenes[idx];
-    const remainingScenes = targetCount - idx - 1;
-    const maxAllowedEnd = totalFrames - remainingScenes * minSceneFrames;
+  for (let idx = 0; idx < SCENE_BLUEPRINTS.length; idx++) {
+    const bp = SCENE_BLUEPRINTS[idx];
+    const remaining = SCENE_BLUEPRINTS.length - idx - 1;
+    const maxEnd = totalFrames - remaining * minSceneFrames;
 
-    let endFrame;
-    if (idx === targetCount - 1) {
-      endFrame = totalFrames;
-    } else {
-      const targetEndFrame = Math.round(cuts[idx + 1] * fps);
-      endFrame = Math.max(cursorFrame + minSceneFrames, Math.min(targetEndFrame, maxAllowedEnd));
-    }
+    const endFrame =
+      idx === SCENE_BLUEPRINTS.length - 1
+        ? totalFrames
+        : Math.max(cursorFrame + minSceneFrames, Math.min(Math.round(cuts[idx + 1] * fps), maxEnd));
 
     const durationInFrames = Math.max(minSceneFrames, endFrame - cursorFrame);
     const startSec = +(cursorFrame / fps).toFixed(2);
@@ -148,36 +322,58 @@ function main() {
     const durSec = +(durationInFrames / fps).toFixed(2);
 
     const slice = Array.isArray(segments)
-      ? segments.filter((s) => Number(s.start ?? 0) >= startSec && Number(s.start ?? 0) < endSec)
+      ? segments.filter((s) => Number(s?.start ?? 0) >= startSec && Number(s?.start ?? 0) < endSec)
       : [];
-    const sliceText = cleanCaption(slice.map((s) => s.text || "").join(" "));
-
-    const cues = slice
-      .filter((_, i) => i % 3 === 0)
-      .slice(0, 5)
-      .map((s) => ({
-        atSec: Math.max(0, +(Number(s.start || 0) - startSec).toFixed(1)),
-        type: "focus",
-        label: cleanCaption(s.text || "").split(/\s+/).slice(0, 3).join(" ").toUpperCase(),
-      }))
-      .filter((c) => c.label.length > 0);
-
-    const shortCaption = toShortCaption(sliceText || sc.subtitle || sc.narration || "");
+    const sliceText = cleanCaption(slice.map((s) => s?.text || "").join(" "));
+    const shortCaption = toShortCaption(sliceText || bp.title);
+    const cues = buildMonthCues(slice, startSec, bp.defaultMonth, bp.archetype);
 
     refined.push({
-      ...sc,
-      startSec,
-      endSec,
-      durationInSeconds: durSec,
+      id: bp.id,
+      chapterLabel: bp.chapterLabel,
+      title: bp.title,
+      archetype: bp.archetype,
+      layoutType: bp.layoutType,
+      cardAnimation: bp.cardAnimation,
+      accentVariant: bp.accentVariant,
       startFrame: cursorFrame,
       endFrame: cursorFrame + durationInFrames,
       durationInFrames,
+      durationInSeconds: durSec,
+      startSec,
+      endSec,
       subtitle: shortCaption,
       narration: shortCaption,
-      cues: cues.length > 0 ? cues : sc.cues,
+      kpiCards: bp.kpiCards,
+      monthlyBreakdown: bp.monthlyBreakdown,
+      cues,
+      calendarData: {
+        totalDays: 365,
+        holidays: 18,
+        collectiveLeaves: 5,
+        workingDays: 245,
+        monthlyDays: MONTHLY_DATA.map((m) => m.days),
+        highlights: HIGHLIGHTS,
+        shiftRules: bp.shiftRules,
+      },
       visualData: {
-        ...(sc.visualData || {}),
-        cues: cues.length > 0 ? cues : sc.visualData?.cues,
+        cardAnimation: bp.cardAnimation,
+        activeMonth: bp.defaultMonth,
+        calloutDates: bp.calloutDates,
+        metrics: bp.metrics,
+        steps: bp.steps,
+        monthlyDays: MONTHLY_DATA.map((m) => m.days),
+        enableConveyor: bp.enableConveyor,
+        cues,
+        calendarData: {
+          totalDays: 365,
+          holidays: 18,
+          collectiveLeaves: 5,
+          workingDays: 245,
+          monthlyDays: MONTHLY_DATA.map((m) => m.days),
+          highlights: HIGHLIGHTS,
+          shiftRules: bp.shiftRules,
+        },
       },
     });
 
@@ -187,6 +383,8 @@ function main() {
   const finalFrames = refined.reduce((acc, s) => acc + s.durationInFrames, 0);
   const updated = {
     ...manifest,
+    width: 1080,
+    height: 1920,
     fps,
     scenes: refined,
     durationInFrames: finalFrames,
@@ -199,15 +397,15 @@ function main() {
     const lock = JSON.parse(fs.readFileSync(LOCK_PATH, "utf8"));
     lock.pacingRefinedAt = new Date().toISOString();
     lock.fps = fps;
-    lock.width = updated.width || lock.width || 1080;
-    lock.height = updated.height || lock.height || 1920;
+    lock.width = 1080;
+    lock.height = 1920;
     lock.audioFile = updated.audioFile || lock.audioFile;
     lock.manifest = updated;
     fs.writeFileSync(LOCK_PATH, JSON.stringify(lock, null, 2), "utf8");
   }
 
   console.log(
-    `[PACING OK] ${refined.length} scenes diselaraskan ke ${updated.durationSeconds}s (${finalFrames} frames).`
+    `[PACING OK] 7 scenes terkunci (${updated.durationSeconds}s / ${finalFrames} frames).`
   );
 }
 
