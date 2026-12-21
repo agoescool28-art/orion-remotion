@@ -5,6 +5,7 @@ import { AKAL_SEHAT_COPY } from "./narrative/akalSehatCopy";
 import { validateAkalSehatEpisode07 } from "./narrative/validateAkalSehatEpisode07";
 import { AkalSehatEpisode07, AKAL_SEHAT_EPISODE_07_DURATION } from "./narrative/AkalSehatEpisode07";
 import { validateCopyFields } from "./narrative/copyQualityGate";
+import { validateAdaptiveMotionDirector } from "./narrative/AdaptiveMotionDirector";
 import { FullNarrative } from "./FullNarrative";
 import { AdaptiveCardShowcase, ADAPTIVE_CARD_SHOWCASE_DURATION } from "./narrative/AdaptiveCardShowcase";
 import { KineticTypographyShowcase, KINETIC_TYPOGRAPHY_SHOWCASE_DURATION } from "./narrative/KineticTypographyShowcase";
@@ -27,6 +28,11 @@ import {
 const episodeValidation = validateAkalSehatEpisode07();
 if (!episodeValidation.valid) {
   throw new Error(`Bab 07 production validation failed: ${episodeValidation.issues.map((issue) => `${issue.id}: ${issue.code}`).join(", ")}`);
+}
+
+const adaptiveMotionIssues = validateAdaptiveMotionDirector();
+if (adaptiveMotionIssues.length > 0) {
+  throw new Error("ORION adaptive motion validation failed: " + adaptiveMotionIssues.join(", "));
 }
 
 const copyIssues = validateCopyFields(AKAL_SEHAT_COPY);
