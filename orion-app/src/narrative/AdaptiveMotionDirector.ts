@@ -44,7 +44,7 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 
 const inferRole = (text: string, title = ""): TypographyRole => {
   const value = `${title} ${text}`.trim();
-  if (/(?:\b\d+(?:[.,]\d+)?\s?%|\b\d+(?:[.,]\d+)?\s?(?:unit|menit|jam|hari|tahun|rupiah|kg|ton))\b/i.test(value)) return "number";
+  if (/(?:\b\d+(?:[.,]\d+)?\s?%|\b\d+(?:[.,]\d+)?\s?(?:persen|unit|menit|jam|hari|tahun|rupiah|kg|ton))\b/i.test(value)) return "number";
   if (/\b(?:0x[\da-f]+|[A-Z]{2,}\d{2,}|kode|serial number|nomor seri|id:)\b/i.test(value)) return "key-term";
   if (/["“”‘’«»]/.test(text) || /\b(?:kutipan|pepatah|mahfuzhat|hadis|ayat)\b/i.test(value)) return "quote";
   if (/\b(?:sebelum|sesudah|berubah menjadi|bertransformasi|kemudian|selanjutnya|tahap|proses)\b/i.test(value)) return "transition";
