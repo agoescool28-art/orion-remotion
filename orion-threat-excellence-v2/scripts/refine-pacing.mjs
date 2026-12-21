@@ -87,7 +87,7 @@ const SCENE_BLUEPRINTS = [
     quarterMonths: [1, 2, 3],
     calloutDates: ["JAN • 18 HR", "FEB • 20,5 HR", "MAR • 13,5 HR"],
     steps: [
-      { title: "JANUARI", detail: "Tahun Baru & awal kalender operasional", icon: "check", month: 1 },
+      { title: "JANUARI", detail: "Tahun Baru, Cuti Bersama & Isra Mikraj", icon: "check", month: 1 },
       { title: "FEBRUARI", detail: "Libur Imlek & stabilisasi produksi", icon: "bolt", month: 2 },
       { title: "MARET", detail: "Nyepi, Idul Fitri, cuti bersama & Paskah", icon: "moon", month: 3 },
     ],
@@ -176,13 +176,16 @@ const SCENE_BLUEPRINTS = [
 
 function cleanCaption(text = "") {
   return String(text)
-    .replace(/\b(?:Icin|Isin|Aysin|Ishin)\b/gi, "Aisin")
+    .replace(/\b(?:Icin|Isin|Izin|Aysin|Ishin)\b/gi, "Aisin")
     .replace(/\bstock\s+of\s+nama\b/gi, "stock opname")
     .replace(/\bstock\s+of\s+name\b/gi, "stock opname")
     .replace(/\b(\d{1,2})\s+setengah(\s+hari)?\b/gi, "$1,5 hari")
     .replace(/(\d{1,2})\.30\b/g, "$1,5 hari")
+    .replace(/\b(\d{1,2})\.00\b/g, "$1 hari")
     .replace(/\bMay\b/g, "Mei")
-    .replace(/\bMuhammad\s+S\.?\b/gi, "Muhammad SAW")
+    .replace(/\bjatwal\b/gi, "jadwal")
+    .replace(/\bMuhammad\s+S\.?(?:\s*A\.?W\.?)?(?:\s+Awale)?\b/gi, "Muhammad SAW")
+    .replace(/\bSAW\.?\s+Awale\b/gi, "SAW")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -260,9 +263,23 @@ function buildSubtitleSegments(slice, startSec, sceneDurSec, fallbackText) {
 }
 
 function buildMonthCues(slice, startSec, sceneDurSec, bp) {
-  // Untuk babak 07 (bar-race): pastikan ke-12 bulan berjalan berurutan JAN -> DES
   if (bp.archetype === "bar-race") {
-    const activeSpan = Math.max(12, sceneDurSec - 5.5);
+    const foundCues = [];
+    for (const seg of slice) {
+      const text = cleanCaption(seg?.text || "");
+      const relSec = Math.max(0, +(Number(seg?.start ?? 0) - startSec).toFixed(2));
+      const matched = MONTH_MAP.filter((m) => m.re.test(text));
+      for (const m of matched) {
+        if (!foundCues.some((c) => c.target === m.month)) {
+          foundCues.push({ atSec: relSec, type: "bar", target: m.month, label: m.name });
+        }
+      }
+    }
+    if (foundCues.length >= 6) {
+      return foundCues.sort((a, b) => a.atSec - b.atSec);
+    }
+    // Fallback: 12 bulan dibaca pada ~58% awal durasi babak 07 (sebelum closing)
+    const activeSpan = Math.max(12, sceneDurSec * 0.58);
     const step = activeSpan / 12;
     return MONTH_MAP.map((m, idx) => ({
       atSec: +(idx * step).toFixed(2),
@@ -272,7 +289,6 @@ function buildMonthCues(slice, startSec, sceneDurSec, bp) {
     }));
   }
 
-  // Untuk babak kuartal (02–05): ambil cue dari transkrip, lalu pastikan semua bulan kuartal muncul
   const cues = [];
   const allowed = bp.quarterMonths || null;
 
@@ -337,18 +353,24 @@ function main() {
     audioSec ?? (timingMaxSec > 0 ? timingMaxSec : Number(manifest.durationSeconds || 213.79))
   );
 
-  // Anchor ketat berurutan agar setiap babak mendapat porsi wajar
+  // Anchor ketat berurutan agar tidak ada babak bocor ke slide berikutnya
   const tQ1 = findAnchorSec(segments, /\bjanuari\b|\bkuartal\s*1\b/i, 16, 40, totalSec * 0.12);
   const tQ2 = findAnchorSec(segments, /\bapril\b|\bkuartal\s*2\b/i, tQ1 + 18, 88, totalSec * 0.30);
   const tQ3 = findAnchorSec(segments, /\bjuli\b|family day/i, tQ2 + 18, 122, totalSec * 0.48);
   const tQ4 = findAnchorSec(segments, /\boktober\b|\bkuartal\s*4\b/i, tQ3 + 16, 152, totalSec * 0.61);
-  const tShift = findAnchorSec(segments, /\bshift\b|ganti hari|cut-off/i, tQ4 + 14, 175, totalSec * 0.72);
+  const tShift = findAnchorSec(
+    segments,
+    /pengaturan operasional|\bshift\b|ganti hari|cut-off/i,
+    tQ4 + 14,
+    170,
+    totalSec * 0.65
+  );
   const tRecap = findAnchorSec(
     segments,
-    /daftar hari kerja|rekap|18\s*hari|januari\s*18/i,
-    tShift + 12,
+    /jumlah hari kerja|berbeda di setiap bulan|daftar hari kerja|januari\s*18/i,
+    tShift + 10,
     totalSec - 18,
-    totalSec * 0.80
+    totalSec * 0.74
   );
 
   const cuts = [0, tQ1, tQ2, tQ3, tQ4, tShift, tRecap, totalSec];
