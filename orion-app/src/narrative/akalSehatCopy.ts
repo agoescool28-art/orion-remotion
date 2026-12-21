@@ -1,0 +1,31 @@
+import type { CopyField } from "./copyQualityGate";
+
+/** Canonical approved on-screen copy for Bab 07. Scene components should render these strings instead of retyping them. */
+export const AKAL_SEHAT_COPY: CopyField[] = [
+  { id: "opening-question", text: "Apa yang membuat pikiran tetap jernih?", maxChars: 44 },
+  { id: "opening-label", text: "Akal yang sehat • Buku sebagai teman", maxChars: 48 },
+  { id: "scene-02-title", text: "Pikiran dan tubuh", maxChars: 30 },
+  { id: "quote-arabic-01", text: "العقل السليم في الجسم السليم", language: "ar", maxChars: 40 },
+  { id: "quote-id-01", text: "Pikiran yang sehat terdapat pada badan yang sehat.", maxChars: 65 },
+  { id: "scene-03-title", text: "Menjaga keseimbangan", maxChars: 32 },
+  { id: "activity-01", text: "Bergerak", maxChars: 18 },
+  { id: "activity-01-detail", text: "Tubuh aktif, energi terjaga.", maxChars: 38 },
+  { id: "activity-02", text: "Bekerja", maxChars: 18 },
+  { id: "activity-02-detail", text: "Menjalankan peran.", maxChars: 32 },
+  { id: "activity-03", text: "Belajar", maxChars: 18 },
+  { id: "activity-03-detail", text: "Membaca dan mengolah gagasan.", maxChars: 42 },
+  { id: "scene-04-title", text: "Pengetahuan perlu diisi", maxChars: 36 },
+  { id: "scene-04-key", text: "Pikiran juga perlu asupan", maxChars: 36 },
+  { id: "scene-05-title", text: "Buku selalu menemani", maxChars: 32 },
+  { id: "quote-arabic-02", text: "خير جليس في الزمان كتاب", language: "ar", maxChars: 40 },
+  { id: "quote-id-02", text: "Sebaik-baik teman duduk sepanjang waktu adalah buku.", maxChars: 65 },
+  { id: "scene-06-title", text: "Buku membuka wawasan", maxChars: 34 },
+  { id: "knowledge-01", text: "Sains", maxChars: 16 },
+  { id: "knowledge-02", text: "Sejarah", maxChars: 16 },
+  { id: "knowledge-03", text: "Alam", maxChars: 16 },
+  { id: "knowledge-04", text: "Peta ide", maxChars: 16 },
+  { id: "scene-07-title", text: "Rawat tubuh. Jernihkan pikiran.", maxChars: 42 },
+  { id: "closing-01", text: "Rawat tubuh", maxChars: 22 },
+  { id: "closing-02", text: "Jernihkan pikiran", maxChars: 26 },
+  { id: "closing-03", text: "Luangkan waktu membaca", maxChars: 30 },
+];
