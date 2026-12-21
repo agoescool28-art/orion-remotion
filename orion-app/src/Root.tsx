@@ -4,6 +4,7 @@ import { project } from "./project";
 import { AKAL_SEHAT_COPY } from "./narrative/akalSehatCopy";
 import { validateAkalSehatEpisode07 } from "./narrative/validateAkalSehatEpisode07";
 import { AkalSehatEpisode07, AKAL_SEHAT_EPISODE_07_DURATION } from "./narrative/AkalSehatEpisode07";
+import { OrionV39PerformanceDemo, ORION_V39_DEMO_DURATION } from "./narrative/OrionV39PerformanceDemo";
 import { validateCopyFields } from "./narrative/copyQualityGate";
 import { validateAdaptiveMotionDirector } from "./narrative/AdaptiveMotionDirector";
 import { FullNarrative } from "./FullNarrative";
@@ -48,6 +49,14 @@ const TOTAL_FRAMES = project.scenes.reduce(
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="ORION-V3-9-PERFORMANCE-DEMO"
+        component={OrionV39PerformanceDemo}
+        durationInFrames={ORION_V39_DEMO_DURATION}
+        fps={24}
+        width={1080}
+        height={1920}
+      />
       <Composition
         id="ORION-AKAL-SEHAT-BAB-07"
         component={AkalSehatEpisode07}
