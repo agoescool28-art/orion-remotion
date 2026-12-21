@@ -9,6 +9,7 @@ on:
       - orion-v3-adaptive-dynamic-cards
       - orion-v3-4-motion-intelligence
       - orion-v3-5-intelligent-motion
+      - orion-v3-6-intelligent-cinematic
     paths:
       - "orion-app/**"
       - ".github/workflows/orion-v3-ci.yml"
@@ -82,7 +83,7 @@ jobs:
         with:
           name: orion-v3-5-bab07-intelligent-motion-showcases
           path: |
-            orion-app/out/ORION_Bab07_Akal_Sehat_V3_3.mp4
+            orion-app/out/ORION_Bab07_Akal_Sehat_V3_5.mp4
             orion-app/out/qc/*.png
             orion-app/out/orion-v3-adaptive-cards.mp4
             orion-app/out/orion-v3-2-kinetic-typography.mp4
