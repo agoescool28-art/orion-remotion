@@ -1,5 +1,5 @@
 name: ORION V3 Adaptive Card Quality Gate
-# V3.9: render only current deliverables; legacy showcases are intentionally excluded.
+# V3.10: render action-story demo plus stable full-episode baseline; legacy showcases excluded.
 # The V3.8 full episode remains a baseline while V3.9 performance work is evaluated.
 # Original VO asset and source cue timing are preserved.
 
@@ -78,9 +78,9 @@ jobs:
       - name: Upload current ORION deliverables
         uses: actions/upload-artifact@v4
         with:
-          name: orion-v3-9-current-deliverables
+          name: orion-v3-10-action-story-deliverables
           path: |
-            orion-app/out/ORION_V3_9_Performance_Demo.mp4
+            orion-app/out/ORION_V3_10_Action_Story_Demo.mp4
             orion-app/out/ORION_Bab07_Akal_Sehat_V3_8_Baseline.mp4
             orion-app/out/qc/*.png
           if-no-files-found: error
