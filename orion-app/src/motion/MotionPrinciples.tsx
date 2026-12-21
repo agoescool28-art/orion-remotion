@@ -17,7 +17,6 @@ export const MotionVisual: React.FC<{
   const { fps } = useVideoConfig();
   const local = Math.max(0, frame - delay);
   const eased = interpolate(local, [0, 24], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const pop = spring({ frame: local, fps, config: { damping: 22, stiffness: 92, mass: 0.85 } });
   const floatY = Math.sin((frame / floatPeriod) * Math.PI * 2) * floatAmplitude;
   const impact = Math.exp(-Math.max(0, local - 18) / 11) * Math.sin(Math.max(0, local - 18) * 0.48);
   const sx = squash ? 1 + impact * 0.025 : 1;
