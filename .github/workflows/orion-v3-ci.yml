@@ -12,6 +12,7 @@ on:
   pull_request:
     branches:
       - orion-v3-adaptive-dynamic-cards
+      - orion-v3-4-motion-intelligence
     paths:
       - "orion-app/**"
       - ".github/workflows/orion-v3-ci.yml"
