@@ -12,11 +12,7 @@ const TIMING_JSON = path.join(PUBLIC_DIR, "transcript_timing.json");
 
 const GEMINI_MODELS = Array.from(
   new Set(
-    [
-      (process.env.GEMINI_MODEL || "").trim(),
-      "gemini-2.5-flash",
-      "gemini-2.5-pro",
-    ].filter(Boolean)
+    [(process.env.GEMINI_MODEL || "").trim(), "gemini-2.5-flash", "gemini-2.5-pro"].filter(Boolean)
   )
 );
 
@@ -53,7 +49,6 @@ const CAMERA_MOVES = [
 
 const ACCENT_VARIANTS = ["cyan", "amber", "emerald", "indigo"];
 
-// Rekap resmi Kalender Kerja PT Aisin Indonesia 2027 (total 245 hari kerja; SO di Sep & Des)
 const DEFAULT_AISIN_MONTHLY = [
   { month: "Jan", days: 18 },
   { month: "Feb", days: 20.5 },
@@ -69,6 +64,21 @@ const DEFAULT_AISIN_MONTHLY = [
   { month: "Dec", days: 22, tag: "SO" },
 ];
 
+const MONTH_PATTERNS = [
+  { month: 1, name: "JAN", re: /\bjanuari\b/i },
+  { month: 2, name: "FEB", re: /\bfebruari\b/i },
+  { month: 3, name: "MAR", re: /\bmaret\b/i },
+  { month: 4, name: "APR", re: /\bapril\b/i },
+  { month: 5, name: "MEI", re: /\bmei\b/i },
+  { month: 6, name: "JUN", re: /\bjuni\b/i },
+  { month: 7, name: "JUL", re: /\bjuli\b/i },
+  { month: 8, name: "AGU", re: /\bagustus\b/i },
+  { month: 9, name: "SEP", re: /\bseptember\b/i },
+  { month: 10, name: "OKT", re: /\boktober\b/i },
+  { month: 11, name: "NOV", re: /\bnovember\b/i },
+  { month: 12, name: "DES", re: /\bdesember\b/i },
+];
+
 function ensureDir(dir) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
@@ -78,13 +88,10 @@ function cleanText(input = "") {
   if (/^\s*[\{\[]\s*"(?:title|scenes)"/.test(s)) return "";
   return s
     .replace(/```(?:json)?|```/gi, " ")
-    .replace(
-      /\{[\s\S]*?"(?:title|scenes|kpiCards|monthlyBreakdown|operationalCards)"[\s\S]*?\}/g,
-      " "
-    )
+    .replace(/\{[\s\S]*?"(?:title|scenes|kpiCards|monthlyBreakdown|operationalCards)"[\s\S]*?\}/g, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/\b0\s+0\b/g, " ")
-    .replace(/\bIcin\b/gi, "Aisin")
+    .replace(/\b(?:Icin|Isin|Aysin)\b/gi, "Aisin")
     .replace(/["{}\[\]]/g, " ")
     .replace(/,\s*\d+\s*\.?$/g, "")
     .replace(/\s+([,.;:!?])/g, "$1")
@@ -95,38 +102,18 @@ function cleanText(input = "") {
 function parseIdeKontenPayload(rawInput = "") {
   const text = String(rawInput ?? "").trim();
   if (!text) return { parsedJson: null, plainText: "" };
-
   const candidates = [text];
   const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if (fenceMatch?.[1]) candidates.unshift(fenceMatch[1].trim());
-
   for (const cand of candidates) {
     if (!cand.startsWith("{") && !cand.startsWith("[")) continue;
     try {
       const parsed = JSON.parse(cand);
-      if (Array.isArray(parsed)) {
-        return { parsedJson: { scenes: parsed }, plainText: "" };
-      }
-      if (parsed && typeof parsed === "object") {
-        return { parsedJson: parsed, plainText: "" };
-      }
-    } catch {
-      // Lanjut ke fallback pembersihan teks
-    }
+      if (Array.isArray(parsed)) return { parsedJson: { scenes: parsed }, plainText: "" };
+      if (parsed && typeof parsed === "object") return { parsedJson: parsed, plainText: "" };
+    } catch {}
   }
-
-  const stripped = text
-    .replace(/```(?:json)?|```/gi, " ")
-    .replace(
-      /"(?:title|theme|enableAmbientBed|ambientAudioFile|smartAutoMode|fps|width|height|audioFile|durationSeconds|durationInFrames|scenes|chapterLabel|startFrame|endFrame|layoutType|archetype|cardAnimation|cameraMove|accentVariant|subtitle|narration|bullets|kpiCards|monthlyBreakdown|operationalCards|imageKeyword|mediaFile|visualData|value|label|month|days|tag|detail|badge|id)"\s*:/gi,
-      " "
-    )
-    .replace(/[{}\[\]"]/g, " ")
-    .replace(/\b0\s+0\b/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  return { parsedJson: null, plainText: stripped };
+  return { parsedJson: null, plainText: cleanText(text) };
 }
 
 function extractReadableTextFromJson(parsedJson) {
@@ -139,129 +126,35 @@ function extractReadableTextFromJson(parsedJson) {
       if (typeof sc.title === "string") parts.push(sc.title);
       if (typeof sc.subtitle === "string") parts.push(sc.subtitle);
       if (typeof sc.narration === "string") parts.push(sc.narration);
-      if (Array.isArray(sc.bullets)) {
-        parts.push(...sc.bullets.filter((b) => typeof b === "string"));
-      }
+      if (Array.isArray(sc.bullets)) parts.push(...sc.bullets.filter((b) => typeof b === "string"));
     }
   }
   return cleanText(parts.join(". "));
 }
 
 function loadTranscriptTiming() {
-  if (!fs.existsSync(TIMING_JSON)) {
-    return { segments: [], words: [], text: "", maxEndSec: 0 };
-  }
+  if (!fs.existsSync(TIMING_JSON)) return { segments: [], text: "", maxEndSec: 0 };
   try {
     const raw = JSON.parse(fs.readFileSync(TIMING_JSON, "utf8"));
     const segments = Array.isArray(raw) ? raw : [];
-    const words = [];
     let maxEndSec = 0;
-
-    for (const seg of segments) {
-      if (!seg || typeof seg !== "object") continue;
-      const start = Number(seg.start ?? 0);
-      const end = Number(seg.end ?? start);
+    for (const s of segments) {
+      const end = Number(s?.end ?? s?.start ?? 0);
       if (Number.isFinite(end) && end > maxEndSec) maxEndSec = end;
-
-      if (Array.isArray(seg.words) && seg.words.length > 0) {
-        for (const w of seg.words) {
-          const token = cleanText(w?.w ?? w?.word ?? "");
-          const t = Number(w?.t ?? w?.start ?? start);
-          if (token) words.push({ word: token, start: Number.isFinite(t) ? t : start });
-        }
-      } else {
-        const segText = cleanText(seg.text || "");
-        if (segText) words.push({ word: segText, start: Number.isFinite(start) ? start : 0 });
-      }
     }
-
     const text = cleanText(segments.map((s) => s?.text || "").join(" "));
-    return { segments, words, text, maxEndSec };
+    return { segments, text, maxEndSec };
   } catch (e) {
     console.warn("[TIMING WARN]", e.message);
-    return { segments: [], words: [], text: "", maxEndSec: 0 };
+    return { segments: [], text: "", maxEndSec: 0 };
   }
-}
-
-function seededIndex(seedStr, modulo) {
-  let h = 2166136261;
-  for (let i = 0; i < seedStr.length; i++) {
-    h ^= seedStr.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return Math.abs(h) % modulo;
-}
-
-function detectIntentArchetype(text, idx, total, prevArchetype, kpiUsedCount = 0) {
-  const t = text.toLowerCase();
-  let candidate = "callout-split";
-
-  if (idx === 0) {
-    candidate = "hero-kinetic";
-  } else if (idx === total - 1) {
-    candidate = "closing-thesis";
-  } else if (
-    kpiUsedCount < 2 &&
-    /(365|245|18|5|libur|cuti|hari kerja|ringkasan|total)/i.test(t)
-  ) {
-    candidate = "kpi-stagger";
-  } else if (
-    /(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|grafik|per bulan|stok opname|stock opname|family day)/i.test(
-      t
-    )
-  ) {
-    candidate = idx % 2 === 0 ? "bar-race" : "calendar-spotlight";
-  } else if (/(shift|operasional|jam kerja|lembur|ganti shift|produksi)/i.test(t)) {
-    candidate = "shift-matrix";
-  } else {
-    const pool = ARCHETYPES.filter(
-      (a) => a !== "hero-kinetic" && a !== "closing-thesis" && a !== "kpi-stagger"
-    );
-    candidate = pool[idx % pool.length];
-  }
-
-  if (candidate === prevArchetype) {
-    const pool = ARCHETYPES.filter((a) => a !== prevArchetype && a !== "kpi-stagger");
-    candidate = pool[idx % pool.length] || "callout-split";
-  }
-  return candidate;
-}
-
-function detectActiveMonth(text, fallbackMonth) {
-  const months = [
-    { month: 1, re: /\bjanuari\b/i },
-    { month: 2, re: /\bfebruari\b/i },
-    { month: 3, re: /\bmaret\b/i },
-    { month: 4, re: /\bapril\b/i },
-    { month: 5, re: /\bmei\b/i },
-    { month: 6, re: /\bjuni\b/i },
-    { month: 7, re: /\bjuli\b/i },
-    { month: 8, re: /\bagustus\b/i },
-    { month: 9, re: /\bseptember\b/i },
-    { month: 10, re: /\boktober\b/i },
-    { month: 11, re: /\bnovember\b/i },
-    { month: 12, re: /\bdesember\b/i },
-  ];
-  let matched = fallbackMonth;
-  for (const m of months) {
-    if (m.re.test(text)) matched = m.month;
-  }
-  return matched;
 }
 
 function getAudioDurationSeconds(audioPath) {
   try {
     const out = execFileSync(
       "ffprobe",
-      [
-        "-v",
-        "error",
-        "-show_entries",
-        "format=duration",
-        "-of",
-        "default=noprint_wrappers=1:nokey=1",
-        audioPath,
-      ],
+      ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", audioPath],
       { encoding: "utf8" }
     ).trim();
     const sec = parseFloat(out);
@@ -274,82 +167,82 @@ function getAudioDurationSeconds(audioPath) {
 
 function ensureAmbientBedWav(filePath) {
   ensureDir(path.dirname(filePath));
-  if (fs.existsSync(filePath) && fs.statSync(filePath).size > 1024) {
-    return;
-  }
+  if (fs.existsSync(filePath) && fs.statSync(filePath).size > 1024) return;
   try {
     execFileSync(
       "ffmpeg",
       [
-        "-y",
-        "-f",
-        "lavfi",
-        "-i",
-        "sine=frequency=110:sample_rate=44100:duration=12",
-        "-f",
-        "lavfi",
-        "-i",
-        "sine=frequency=165:sample_rate=44100:duration=12",
-        "-filter_complex",
-        "[0:a]volume=0.04,afade=t=in:st=0:d=2,afade=t=out:st=9:d=3[a];[1:a]volume=0.025,afade=t=in:st=0:d=2,afade=t=out:st=9:d=3[b];[a][b]amix=inputs=2:duration=shortest,pan=stereo|c0=c0|c1=c1",
-        "-c:a",
-        "pcm_s16le",
-        filePath,
+        "-y", "-f", "lavfi", "-i", "sine=frequency=110:sample_rate=44100:duration=12",
+        "-f", "lavfi", "-i", "sine=frequency=165:sample_rate=44100:duration=12",
+        "-filter_complex", "[0:a]volume=0.04[a];[1:a]volume=0.025[b];[a][b]amix=inputs=2:duration=shortest",
+        "-c:a", "pcm_s16le", filePath,
       ],
       { stdio: "ignore" }
     );
-  } catch {
-    execFileSync(
-      "ffmpeg",
-      [
-        "-y",
-        "-f",
-        "lavfi",
-        "-i",
-        "anullsrc=r=44100:cl=stereo",
-        "-t",
-        "12",
-        "-c:a",
-        "pcm_s16le",
-        filePath,
-      ],
-      { stdio: "ignore" }
-    );
-  }
+  } catch {}
 }
 
-function buildImprovisedScenes(
-  transcriptText,
-  timingSegments,
-  words,
-  durationSec,
-  isCorporateCalendar,
-  parsedJson
-) {
+function detectIntentArchetype(text, idx, total, prevArchetype, kpiUsedCount) {
+  const t = text.toLowerCase();
+  let candidate = "callout-split";
+  if (idx === 0) candidate = "hero-kinetic";
+  else if (idx === total - 1) candidate = "closing-thesis";
+  else if (kpiUsedCount < 1 && /(365|245|18|5|ringkasan tahunan)/i.test(t)) candidate = "kpi-stagger";
+  else if (/(daftar hari kerja|per bulan|grafik|distribusi)/i.test(t)) candidate = "bar-race";
+  else if (/(shift|operasional|ganti hari|cut-off)/i.test(t)) candidate = "shift-matrix";
+  else if (/(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)/i.test(t)) {
+    candidate = "calendar-spotlight";
+  } else {
+    const pool = ARCHETYPES.filter((a) => a !== "hero-kinetic" && a !== "closing-thesis" && a !== "kpi-stagger");
+    candidate = pool[idx % pool.length];
+  }
+  if (candidate === prevArchetype) {
+    const pool = ARCHETYPES.filter((a) => a !== prevArchetype && a !== "kpi-stagger");
+    candidate = pool[idx % pool.length] || "callout-split";
+  }
+  return candidate;
+}
+
+function buildCuesForScene(segSlice, startSec, archetype) {
+  const cues = [];
+  for (const seg of segSlice) {
+    const text = cleanText(seg?.text || "");
+    if (!text) continue;
+    const relSec = Math.max(0, +(Number(seg.start || 0) - startSec).toFixed(1));
+    const foundMonth = MONTH_PATTERNS.find((m) => m.re.test(text));
+    if (foundMonth) {
+      cues.push({
+        atSec: relSec,
+        type: archetype === "bar-race" ? "bar" : "month",
+        target: foundMonth.month,
+        label: foundMonth.name,
+      });
+    } else if (/family day/i.test(text)) {
+      cues.push({ atSec: relSec, type: "date", target: "3 JUL", label: "Family Day" });
+    } else if (/stock opname|stok opname/i.test(text)) {
+      cues.push({ atSec: relSec, type: "date", target: "SO", label: "Stock Opname" });
+    }
+    if (cues.length >= 6) break;
+  }
+  return cues;
+}
+
+function buildImprovisedScenes(transcriptText, timingSegments, durationSec, isCorporateCalendar, parsedJson) {
   const jsonScenes = Array.isArray(parsedJson?.scenes) ? parsedJson.scenes : [];
   const totalFrames = Math.max(180, Math.round(durationSec * FPS));
-
   const targetCount =
-    jsonScenes.length >= 4
-      ? Math.min(14, jsonScenes.length)
-      : Math.max(6, Math.min(14, Math.round(durationSec / 22)));
+    jsonScenes.length >= 4 ? Math.min(12, jsonScenes.length) : Math.max(7, Math.min(10, Math.round(durationSec / 24)));
   const baseChunk = Math.floor(totalFrames / targetCount);
 
-  const sentences = cleanText(transcriptText)
-    .split(/(?<=[.!?])\s+/)
-    .filter(Boolean);
-
   let prevArchetype = "";
+  let prevPreset = "";
   let kpiUsedCount = 0;
   let cursorFrame = 0;
   const scenes = [];
 
   for (let i = 0; i < targetCount; i++) {
     const hint = jsonScenes[i] || {};
-    const durationInFrames =
-      i === targetCount - 1
-        ? Math.max(90, totalFrames - cursorFrame)
-        : baseChunk;
+    const durationInFrames = i === targetCount - 1 ? Math.max(90, totalFrames - cursorFrame) : baseChunk;
     const startFrame = cursorFrame;
     const endFrame = startFrame + durationInFrames;
     cursorFrame = endFrame;
@@ -357,28 +250,13 @@ function buildImprovisedScenes(
     const startSec = +(startFrame / FPS).toFixed(2);
     const endSec = +(endFrame / FPS).toFixed(2);
 
-    const segSlice = (timingSegments || []).filter(
+    const segSlice = timingSegments.filter(
       (s) => Number(s.start ?? 0) >= startSec - 0.5 && Number(s.start ?? 0) < endSec
     );
-    const segWords = (words || []).filter((w) => w.start >= startSec && w.start < endSec);
-
-    const hintText = cleanText(
-      [
-        hint.title,
-        hint.subtitle,
-        hint.narration,
-        Array.isArray(hint.bullets) ? hint.bullets.join(". ") : "",
-      ]
-        .filter(Boolean)
-        .join(". ")
-    );
-
     const segText =
       cleanText(segSlice.map((s) => s.text || "").join(" ")) ||
-      cleanText(segWords.map((w) => w.word).join(" ")) ||
-      hintText ||
-      sentences[i % Math.max(1, sentences.length)] ||
-      `Ringkasan kalender kerja segmen ${i + 1}`;
+      cleanText(hint.narration || hint.subtitle || hint.title || "") ||
+      transcriptText.slice(0, 120);
 
     const archetype =
       typeof hint.archetype === "string" && hint.archetype.trim()
@@ -387,97 +265,62 @@ function buildImprovisedScenes(
     if (archetype === "kpi-stagger") kpiUsedCount += 1;
     prevArchetype = archetype;
 
-    const cardAnimation =
-      hint.cardAnimation ||
-      hint.visualData?.cardAnimation ||
-      CARD_PRESETS[i % CARD_PRESETS.length];
+    let cardAnimation = hint.cardAnimation || CARD_PRESETS[i % CARD_PRESETS.length];
+    if (cardAnimation === prevPreset) {
+      cardAnimation = CARD_PRESETS[(i + 1) % CARD_PRESETS.length];
+    }
+    prevPreset = cardAnimation;
 
-    const cameraMove =
-      CAMERA_MOVES[(i + seededIndex(segText, CAMERA_MOVES.length)) % CAMERA_MOVES.length];
-    const accentVariant = ACCENT_VARIANTS[i % ACCENT_VARIANTS.length];
-
-    const fallbackTitle =
-      i === 0
-        ? "PT AISIN INDONESIA 2027"
-        : segText.split(/\s+/).slice(0, 5).join(" ").toUpperCase();
-
-    const activeMonth = detectActiveMonth(
-      `${segText} ${hintText}`,
-      hint.visualData?.activeMonth
-    );
-
-    const beats = segSlice
-      .filter((_, idx) => idx % 2 === 0)
-      .slice(0, 4)
-      .map((s) => ({
-        atSec: Math.max(0, +(Number(s.start || 0) - startSec).toFixed(1)),
-        focus: cleanText(s.text || "").split(/\s+/).slice(0, 3).join(" ").toUpperCase(),
-      }))
-      .filter((b) => b.focus.length > 0);
+    const cues = buildCuesForScene(segSlice, startSec, archetype);
+    const activeMonth = cues.find((c) => typeof c.target === "number")?.target;
 
     const layoutType =
       archetype === "shift-matrix"
         ? "split-comparison"
-        : typeof hint.layoutType === "string"
-        ? hint.layoutType
-        : archetype;
-
-    const kpiCards =
-      archetype === "kpi-stagger" && isCorporateCalendar
-        ? Array.isArray(hint.kpiCards) && hint.kpiCards.length > 0
-          ? hint.kpiCards
-          : [
-              { value: "365", label: "HARI" },
-              { value: "18", label: "LIBUR" },
-              { value: "5", label: "CUTI" },
-              { value: "245", label: "HARI KERJA" },
-            ]
-        : undefined;
-
-    const monthlyBreakdown =
-      archetype === "bar-race" && isCorporateCalendar
-        ? Array.isArray(hint.monthlyBreakdown) && hint.monthlyBreakdown.length > 0
-          ? hint.monthlyBreakdown
-          : DEFAULT_AISIN_MONTHLY
-        : undefined;
+        : archetype === "bar-race" || archetype === "closing-thesis"
+        ? "cycle-loop"
+        : archetype === "kpi-stagger"
+        ? "metric-chart"
+        : "bullet-cards";
 
     const operationalCards =
       archetype === "shift-matrix"
-        ? Array.isArray(hint.operationalCards) && hint.operationalCards.length > 0
-          ? hint.operationalCards
-          : [
-              { title: "SHIFT 1", detail: "Ketentuan per kelompok shift", badge: "PAGI" },
-              { title: "SHIFT 2", detail: "Ketentuan per kelompok shift", badge: "SORE" },
-              { title: "SHIFT 3", detail: "Ketentuan per kelompok shift", badge: "MALAM" },
-            ]
+        ? [
+            { title: "NS & S1", detail: "Koordinasi pergantian shift & handover", badge: "SHIFT" },
+            { title: "S2 & S3", detail: "Kepatuhan jadwal grup & lembur", badge: "GRUP" },
+            { title: "CUT-OFF SO", detail: "Penutupan stok opname sesuai jadwal", badge: "OPNAME" },
+          ]
         : undefined;
 
-    const existingVisualData =
-      hint.visualData && typeof hint.visualData === "object" ? hint.visualData : {};
-
     const visualData = {
-      ...existingVisualData,
+      ...(hint.visualData || {}),
       cardAnimation,
       ...(activeMonth ? { activeMonth } : {}),
-      ...(beats.length ? { beats } : {}),
-      ...(monthlyBreakdown && !existingVisualData.monthlyDays
-        ? { monthlyDays: monthlyBreakdown.map((m) => m.days) }
-        : {}),
-      ...(kpiCards && !existingVisualData.metrics
-        ? {
-            metrics: kpiCards.map((k) => ({
-              label: k.label,
-              value: Number(k.value) || 0,
-            })),
-          }
-        : {}),
+      cues,
+      enableConveyor: i === 0 || i === targetCount - 1,
+      calendarData: {
+        totalDays: 365,
+        holidays: 18,
+        collectiveLeaves: 5,
+        workingDays: 245,
+        monthlyDays: DEFAULT_AISIN_MONTHLY.map((m) => m.days),
+        highlights: [
+          { month: 7, day: 3, label: "Family Day", tag: "FD" },
+          { month: 9, label: "Stock Opname", tag: "SO" },
+          { month: 12, label: "Stock Opname", tag: "SO" },
+        ],
+        shiftRules: operationalCards?.map((c) => ({
+          group: c.title,
+          window: c.badge,
+          note: c.detail,
+        })),
+        ...(hint.visualData?.calendarData || {}),
+      },
     };
 
     scenes.push({
       id: hint.id ?? i + 1,
-      chapterLabel:
-        cleanText(hint.chapterLabel || hint.badge) ||
-        `CHAPTER ${String(i + 1).padStart(2, "0")}`,
+      chapterLabel: cleanText(hint.chapterLabel || hint.badge) || `CHAPTER ${String(i + 1).padStart(2, "0")}`,
       startFrame,
       endFrame,
       durationInFrames,
@@ -487,20 +330,24 @@ function buildImprovisedScenes(
       layoutType,
       archetype,
       cardAnimation,
-      cameraMove,
-      accentVariant,
-      accentColor: typeof hint.accentColor === "string" ? hint.accentColor : undefined,
-      imageKeyword: typeof hint.imageKeyword === "string" ? hint.imageKeyword : undefined,
-      mediaFile: typeof hint.mediaFile === "string" ? hint.mediaFile : undefined,
+      cameraMove: CAMERA_MOVES[i % CAMERA_MOVES.length],
+      accentVariant: ACCENT_VARIANTS[i % ACCENT_VARIANTS.length],
+      cues,
+      calendarData: visualData.calendarData,
       visualData,
-      title: cleanText(hint.title) || fallbackTitle || `SEGMEN ${i + 1}`,
-      subtitle: cleanText(hint.subtitle || hint.narration) || segText,
-      narration: cleanText(hint.narration || hint.subtitle) || segText,
-      bullets: Array.isArray(hint.bullets)
-        ? hint.bullets.map((b) => cleanText(b)).filter(Boolean).slice(0, 3)
-        : undefined,
-      kpiCards,
-      monthlyBreakdown,
+      title: cleanText(hint.title) || (i === 0 ? "PT AISIN INDONESIA 2027" : segText.split(/\s+/).slice(0, 5).join(" ").toUpperCase()),
+      subtitle: segText,
+      narration: segText,
+      kpiCards:
+        archetype === "kpi-stagger" && isCorporateCalendar
+          ? [
+              { value: "365", label: "HARI" },
+              { value: "18", label: "LIBUR" },
+              { value: "5", label: "CUTI" },
+              { value: "245", label: "HARI KERJA" },
+            ]
+          : undefined,
+      monthlyBreakdown: archetype === "bar-race" && isCorporateCalendar ? DEFAULT_AISIN_MONTHLY : undefined,
       operationalCards,
     });
   }
@@ -511,21 +358,16 @@ function buildImprovisedScenes(
 async function refineScenesWithGemini(transcriptText, scenes, isCorporateCalendar) {
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) return scenes;
-
   const ai = new GoogleGenAI({ apiKey });
-  const compactInput = scenes.map((s) => ({
-    id: s.id,
-    archetype: s.archetype,
-    subtitle: s.subtitle,
-  }));
+  const compactInput = scenes.map((s) => ({ id: s.id, archetype: s.archetype, subtitle: s.subtitle }));
 
   const prompt = `
-Kamu adalah Motion Director profesional gaya Claude.
-Perkaya judul singkat (maks 5 kata), kicker/chapterLabel, dan 2-3 bullet poin padat untuk tiap scene berikut tanpa mengubah id, startFrame, endFrame, atau durationInFrames.
-Konteks: ${isCorporateCalendar ? "Kalender Kerja PT AISIN INDONESIA 2027" : "Motion Graphic Edukasi"}.
-Kembalikan JSON {"scenes":[{"id":1,"chapterLabel":"...","title":"...","bullets":["..."]}]}.
+Kamu adalah Motion Director profesional.
+Perkaya judul singkat (maks 5 kata) dan chapterLabel untuk tiap scene tanpa mengubah id, archetype, layoutType, cardAnimation, cues, atau calendarData.
+Konteks: ${isCorporateCalendar ? "Kalender Kerja PT AISIN INDONESIA 2027" : "Motion Graphic"}.
+Kembalikan JSON {"scenes":[{"id":1,"chapterLabel":"...","title":"..."}]}.
 Data: ${JSON.stringify(compactInput)}
-Naskah: ${transcriptText.slice(0, 2500)}
+Naskah: ${transcriptText.slice(0, 2200)}
 `;
 
   for (const model of GEMINI_MODELS) {
@@ -537,28 +379,20 @@ Naskah: ${transcriptText.slice(0, 2500)}
       });
       const parsed = JSON.parse(resp.text || "{}");
       if (!Array.isArray(parsed.scenes)) continue;
-
       const mapById = new Map(parsed.scenes.map((x) => [Number(x.id), x]));
       return scenes.map((s) => {
         const patch = mapById.get(Number(s.id));
         if (!patch) return s;
-        const nextTitle = cleanText(patch.title || "");
-        const nextSubtitle = cleanText(patch.subtitle || "");
         return {
           ...s,
           chapterLabel: cleanText(patch.chapterLabel || s.chapterLabel),
-          title: nextTitle || s.title,
-          subtitle: nextSubtitle || s.subtitle,
-          bullets: Array.isArray(patch.bullets)
-            ? patch.bullets.map((b) => cleanText(b)).filter(Boolean).slice(0, 3)
-            : s.bullets,
+          title: cleanText(patch.title || s.title) || s.title,
         };
       });
     } catch (e) {
-      console.warn(`[GEMINI IMPROVISE WARN] ${model}:`, e.message);
+      console.warn(`[GEMINI WARN] ${model}:`, e.message);
     }
   }
-
   return scenes;
 }
 
@@ -568,50 +402,29 @@ async function main() {
   ensureAmbientBedWav(ambientPath);
 
   const timing = loadTranscriptTiming();
-
   const requestedAudio = (process.env.AUDIO_FILE || "").trim();
-  const candidateAudio = requestedAudio || "kalender_aii27.mp3";
+  const candidateAudio = requestedAudio || "Kalender_Kerja_AII_2027_v2.mp4";
   const audioPath = path.join(PUBLIC_DIR, candidateAudio);
   const hasAudioFile = fs.existsSync(audioPath);
 
-  const rawInput =
-    process.env.NARRATION_TEXT ||
-    process.env.IDE_KONTEN ||
-    "Kalender Kerja PT AISIN INDONESIA 2027 dengan 365 hari, 18 libur nasional, 5 cuti bersama, 245 hari kerja, Stok Opname, Family Day 3 Juli, dan pengaturan shift.";
-
+  const rawInput = process.env.NARRATION_TEXT || process.env.IDE_KONTEN || "";
   const { parsedJson, plainText } = parseIdeKontenPayload(rawInput);
-
-  const envDur = parseFloat(process.env.AUDIO_DURATION_SEC || "");
-  const jsonDurationSec = Array.isArray(parsedJson?.scenes)
-    ? parsedJson.scenes.reduce(
-        (sum, sc) => sum + (typeof sc?.durationInSeconds === "number" ? sc.durationInSeconds : 0),
-        0
-      )
-    : 0;
 
   const durationSec = hasAudioFile
     ? Math.max(getAudioDurationSeconds(audioPath), timing.maxEndSec || 0)
-    : Number.isFinite(envDur) && envDur > 0
-    ? envDur
-    : jsonDurationSec > 0
-    ? jsonDurationSec
-    : 216;
+    : Math.max(timing.maxEndSec || 0, 215.7);
 
   const rawText =
-    cleanText(
-      timing.text || extractReadableTextFromJson(parsedJson) || plainText
-    ) ||
-    "Kalender Kerja PT AISIN INDONESIA 2027 dengan 365 hari, 18 libur nasional, 5 cuti bersama, 245 hari kerja, Stok Opname, Family Day 3 Juli, dan pengaturan shift.";
+    cleanText(timing.text || extractReadableTextFromJson(parsedJson) || plainText) ||
+    "Kalender Kerja PT AISIN INDONESIA 2027 dengan 365 hari, 18 libur nasional, 5 cuti bersama, 245 hari kerja.";
 
-  const isCorporateCalendar =
-    /(aisin|kalender\s+kerja|cuti\s+bersama|stok\s+opname|stock\s+opname|family\s+day)/i.test(
-      rawText + " " + candidateAudio
-    );
+  const isCorporateCalendar = /(aisin|kalender\s+kerja|cuti\s+bersama|stok\s+opname|family\s+day)/i.test(
+    rawText + " " + candidateAudio
+  );
 
   const baseScenes = buildImprovisedScenes(
     rawText,
     timing.segments,
-    timing.words,
     durationSec,
     isCorporateCalendar,
     parsedJson
@@ -620,21 +433,12 @@ async function main() {
   const durationInFrames = scenes.reduce((acc, sc) => acc + sc.durationInFrames, 0);
 
   const payload = {
-    title: isCorporateCalendar
-      ? "Kalender Kerja PT AISIN INDONESIA 2027"
-      : "Smart Auto Motion Graphic",
+    title: isCorporateCalendar ? "Kalender Kerja PT AISIN INDONESIA 2027" : "Smart Auto Motion Graphic",
     theme: "dark-glass",
     bgColor: typeof parsedJson?.bgColor === "string" ? parsedJson.bgColor : "#0A0F1C",
     accentColor: typeof parsedJson?.accentColor === "string" ? parsedJson.accentColor : "#38BDF8",
     enableAmbientBed: fs.existsSync(ambientPath),
     ambientAudioFile: "sfx/ambient_bed.wav",
-    smartAutoMode: {
-      enabled: true,
-      antiMonotony: true,
-      cameraImprovisation: true,
-      safeCardBinding: true,
-      transcriptSync: timing.segments.length > 0,
-    },
     fps: FPS,
     width: 1080,
     height: 1920,
@@ -645,9 +449,7 @@ async function main() {
   };
 
   fs.writeFileSync(OUTPUT_JSON, JSON.stringify(payload, null, 2), "utf8");
-  console.log(
-    `[SMART AUTO OK] ${scenes.length} scenes, ${durationInFrames} frames, timingSegs=${timing.segments.length} -> ${OUTPUT_JSON}`
-  );
+  console.log(`[CUES SYNC OK] ${scenes.length} scenes, ${durationInFrames} frames -> ${OUTPUT_JSON}`);
 }
 
 main().catch((err) => {
