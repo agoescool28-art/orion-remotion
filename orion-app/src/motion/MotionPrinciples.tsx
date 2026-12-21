@@ -1,9 +1,9 @@
 import React from "react";
-import { interpolate, spring, useCurrentFrame, useVideoConfig, Easing } from "remotion";
+import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 
 const clamp = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
 
-/** Frame-based motion wrapper: eased entrance, spring overshoot, squash/stretch, float, and directional trail. */
+/** Controlled entrance and restrained secondary motion. No duplicated ghost layers. */
 export const MotionVisual: React.FC<{
   children: React.ReactNode;
   delay?: number;
@@ -12,46 +12,66 @@ export const MotionVisual: React.FC<{
   trail?: boolean;
   squash?: boolean;
   style?: React.CSSProperties;
-}> = ({ children, delay = 0, floatAmplitude = 3, floatPeriod = 112, trail = true, squash = true, style }) => {
+}> = ({ children, delay = 0, floatAmplitude = 1.4, floatPeriod = 150, trail = true, squash = false, style }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const local = Math.max(0, frame - delay);
-  const eased = interpolate(local, [0, 24], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const local = frame - delay;
+  const eased = interpolate(local, [0, 28], [0, 1], {
+    ...clamp,
+    easing: Easing.out(Easing.cubic),
+  });
   const floatY = Math.sin((frame / floatPeriod) * Math.PI * 2) * floatAmplitude;
-  const impact = Math.exp(-Math.max(0, local - 18) / 11) * Math.sin(Math.max(0, local - 18) * 0.48);
-  const sx = squash ? 1 + impact * 0.025 : 1;
-  const sy = squash ? 1 - impact * 0.03 : 1;
-  const scale = 0.97 + eased * 0.03;
-  const transform = `translate3d(0,${floatY + (1 - eased) * 38}px,0) scale(${scale * sx},${scale * sy})`;
+  const settle = Math.exp(-Math.max(0, local - 20) / 16);
+  const microImpact = squash ? Math.sin(Math.max(0, local - 20) * 0.28) * settle * 0.006 : 0;
+  const scale = 0.985 + eased * 0.015;
+  const transform = `translate3d(0,${floatY + (1 - eased) * 24}px,0) scale(${scale + microImpact},${scale - microImpact})`;
+
   return (
-    <div style={{ position: "relative", width: "100%", height: "100%", transform, transformOrigin: "50% 60%", willChange: "transform, opacity", opacity: eased, ...style }}>
-      {trail && local > 2 ? (
-        <>
-          <div aria-hidden style={{ position: "absolute", inset: 0, transform: "translate(-10px, 5px)", opacity: 0.09, filter: "blur(2px)", pointerEvents: "none" }}>{children}</div>
-          <div aria-hidden style={{ position: "absolute", inset: 0, transform: "translate(-5px, 2px)", opacity: 0.13, filter: "blur(1px)", pointerEvents: "none" }}>{children}</div>
-        </>
-      ) : null}
-      <div style={{ position: "relative", width: "100%", height: "100%" }}>{children}</div>
+    <div
+      style={{
+        position: "relative",
+        width: "100%",
+        height: "100%",
+        transform,
+        transformOrigin: "50% 60%",
+        willChange: "transform, opacity",
+        opacity: eased,
+        filter: trail && local >= 0 && local < 14 ? "drop-shadow(0 8px 16px rgba(0,0,0,.12))" : undefined,
+        ...style,
+      }}
+    >
+      {children}
     </div>
   );
 };
 
-/** Staggered reveal for cards, labels, and timeline items. */
+/** Staggered reveal with a damped spring and a short, consistent travel distance. */
 export const MotionStagger: React.FC<{
   children: React.ReactNode;
   index: number;
   step?: number;
   distance?: number;
-}> = ({ children, index, step = 7, distance = 22 }) => {
+}> = ({ children, index, step = 9, distance = 14 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const local = frame - index * step;
-  const value = spring({ frame: Math.max(0, local), fps, config: { damping: 22, stiffness: 105, mass: 0.78 } });
-  const opacity = interpolate(local, [0, 7], [0, 1], clamp);
-  return <div style={{ opacity, transform: `translate3d(0,${(1 - value) * distance}px,0) scale(${0.96 + value * 0.04})` }}>{children}</div>;
+  const value = spring({
+    frame: Math.max(0, local),
+    fps,
+    config: { damping: 26, stiffness: 78, mass: 1 },
+  });
+  const opacity = interpolate(local, [0, 10], [0, 1], clamp);
+  return (
+    <div style={{
+      opacity,
+      transform: `translate3d(0,${(1 - value) * distance}px,0) scale(${0.985 + value * 0.015})`,
+      willChange: "transform, opacity",
+    }}>
+      {children}
+    </div>
+  );
 };
 
-/** Sprite-sheet style frame stepping. Supply actual frame components/assets; no synthetic frame timing is guessed. */
+/** Frame-based sequence for authored pose or sprite frames. */
 export const SpriteSequence: React.FC<{
   frames: React.ReactNode[];
   frameDuration?: number;
@@ -64,15 +84,30 @@ export const SpriteSequence: React.FC<{
   return <>{frames[index]}</>;
 };
 
-/** Secondary motion lags behind the main action, then settles with a soft spring. */
+/** Secondary motion follows the main action and settles without continuous oscillation. */
 export const MotionFollowThrough: React.FC<{
   children: React.ReactNode;
   delay?: number;
   distance?: number;
-}> = ({ children, delay = 5, distance = 12 }) => {
+}> = ({ children, delay = 5, distance = 8 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const settle = spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 18, stiffness: 92, mass: 0.9 } });
-  const sway = Math.sin(Math.max(0, frame - delay) * 0.22) * (1 - Math.min(1, settle)) * distance;
-  return <div style={{ position: "absolute", inset: 0, transform: `translate3d(${sway}px,0,0) rotate(${sway * 0.035}deg)`, transformOrigin: "center", pointerEvents: "none" }}>{children}</div>;
+  const settle = spring({
+    frame: Math.max(0, frame - delay),
+    fps,
+    config: { damping: 25, stiffness: 76, mass: 1 },
+  });
+  const residual = Math.sin(Math.max(0, frame - delay) * 0.16) * (1 - Math.min(1, settle)) * distance;
+  return (
+    <div style={{
+      position: "absolute",
+      inset: 0,
+      transform: `translate3d(${residual}px,0,0) rotate(${residual * 0.025}deg)`,
+      transformOrigin: "center",
+      pointerEvents: "none",
+      willChange: "transform",
+    }}>
+      {children}
+    </div>
+  );
 };
