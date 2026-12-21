@@ -140,16 +140,16 @@ const Book: React.FC<{ frame: number; compact?: boolean }> = ({ frame, compact =
   </div>;
 };
 
-const InfoCard: React.FC<{ data: CardData; index: number; frame: number; count: number }> = ({ data, index, frame, count }) => {
+const InfoCard: React.FC<{ data: CardData; index: number; frame: number; count: number; duration: number; lower?: boolean }> = ({ data, index, frame, count, duration, lower = false }) => {
   const start = 18 + index * (count > 2 ? 9 : 15);
   const p = spring({ frame: Math.max(0, frame - start), fps: FPS, config: { damping: 25, stiffness: 76, mass: 0.95 } });
-  const fadeOut = interpolate(frame, [Math.max(0, 150), 168], [1, 0], clamp);
+  const fadeOut = interpolate(frame, [duration - 18, duration - 2], [1, 0], clamp);
   const accent = data.accent ?? C.gold;
   const title = copy(data.titleId);
   const isArabic = data.titleId.startsWith("quote-arabic");
   return <div style={{
     position: "absolute", left: count > 2 ? 430 + (index % 2) * 285 : 430,
-    top: count > 2 ? 840 + Math.floor(index / 2) * 190 : 890 + index * 170,
+    top: lower ? (count > 2 ? 1080 + Math.floor(index / 2) * 170 : 1080 + index * 165) : (count > 2 ? 840 + Math.floor(index / 2) * 190 : 890 + index * 170),
     width: count > 2 ? 260 : 560, minHeight: count > 2 ? 145 : 118,
     boxSizing: "border-box", padding: count > 2 ? "24px 22px" : "27px 30px",
     borderRadius: 22, border: "1px solid rgba(255,255,255,.22)",
@@ -200,11 +200,11 @@ const Scene: React.FC<{ data: SceneData; index: number }> = ({ data, index }) =>
           <div style={{ fontSize: 42, fontFamily: "Noto Naskh Arabic, serif", direction: "rtl" }}>{copy("quote-arabic-01")}</div>
         </div>
       </div>
-      <InfoCard data={{ id: "meaning", titleId: "quote-id-01" }} index={1} frame={frame} count={2}/>
+      <InfoCard data={{ id: "meaning", titleId: "quote-id-01" }} index={1} frame={frame} count={2} duration={data.duration}/>
     </> : null}
     {data.visual === "activity" ? <>
       <Character frame={frame} action="walk"/>
-      {data.cards?.map((card, i) => <InfoCard key={card.id} data={card} index={i} frame={frame} count={3}/>)}
+      {data.cards?.map((card, i) => <InfoCard key={card.id} data={card} index={i} frame={frame} count={3} duration={data.duration}/>)}
       <div style={{ position: "absolute", left: 80, top: 1510, color: C.muted, fontSize: 20, letterSpacing: 2 }}>TUBUH AKTIF  /  PERAN  /  BELAJAR</div>
     </> : null}
     {data.visual === "nourish" ? <>
@@ -220,12 +220,12 @@ const Scene: React.FC<{ data: SceneData; index: number }> = ({ data, index }) =>
     {data.visual === "reading" ? <>
       <Character frame={frame} action="read"/>
       <Book frame={frame} compact/>
-      {data.cards?.map((card, i) => <InfoCard key={card.id} data={card} index={i} frame={frame} count={2}/>)}
+      {data.cards?.map((card, i) => <InfoCard key={card.id} data={card} index={i} frame={frame} count={2} duration={data.duration} lower/>)}
     </> : null}
     {data.visual === "knowledge" ? <>
       <Book frame={frame} compact/>
       <div style={{ position: "absolute", left: 80, top: 820, width: 280, color: C.gold, fontSize: 22, fontWeight: 900, letterSpacing: 3 }}>DARI SATU BUKU</div>
-      {data.cards?.map((card, i) => <InfoCard key={card.id} data={card} index={i} frame={frame} count={4}/>)}
+      {data.cards?.map((card, i) => <InfoCard key={card.id} data={card} index={i} frame={frame} count={4} duration={data.duration} lower/>)}
       <svg style={{ position: "absolute", inset: 0, pointerEvents: "none" }} viewBox="0 0 1080 1920">
         {[0,1,2,3].map((i) => <path key={i} d={`M540 950 Q${600 + (i%2)*160} 900 ${565 + (i%2)*300} ${900 + Math.floor(i/2)*190}`} fill="none" stroke={C.gold} strokeWidth="3" strokeDasharray="8 12" opacity={ease(frame,35+i*8,65+i*8) * .55}/>)}
       </svg>
@@ -233,7 +233,7 @@ const Scene: React.FC<{ data: SceneData; index: number }> = ({ data, index }) =>
     {data.visual === "closing" ? <>
       <Character frame={frame} action="read"/>
       <Book frame={frame} compact/>
-      {data.cards?.map((card, i) => <InfoCard key={card.id} data={card} index={i} frame={frame} count={3}/>)}
+      {data.cards?.map((card, i) => <InfoCard key={card.id} data={card} index={i} frame={frame} count={3} duration={data.duration} lower/>)}
       <div style={{ position: "absolute", left: 72, right: 72, top: 1470, textAlign: "center" }}>
         <KineticTypography text={title} preset="highlighter-wipe" startFrame={68} durationFrames={38} fontSize={39} color={C.ink} accent={C.gold}/>
       </div>
