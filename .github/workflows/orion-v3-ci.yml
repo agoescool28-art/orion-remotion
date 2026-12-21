@@ -44,27 +44,27 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Install dependencies
         run: npm ci
+      - name: ESLint and TypeScript
+        run: npm run lint
+      - name: Verify Remotion compositions
+        run: npx remotion compositions src/index.ts
       - name: Verify original Bab 07 voice-over
         run: |
           test -s public/audio/teman_baik.mp3 || { echo "::error::Upload the original teman_baik.mp3 to orion-app/public/audio/teman_baik.mp3 on this branch."; exit 1; }
           ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 public/audio/teman_baik.mp3 > /tmp/akal-vo-duration.txt
           python3 -c 'import pathlib,sys; d=float(pathlib.Path("/tmp/akal-vo-duration.txt").read_text()); target=1180/24; print(f"Original VO: {d:.3f}s; composition: {target:.3f}s"); sys.exit(0 if abs(d-target)<=0.45 else 1)'
-      - name: ESLint and TypeScript
-        run: npm run lint
-      - name: Verify Remotion compositions
-        run: npx remotion compositions src/index.ts
       - name: Render full Bab 07 episode
         run: npx remotion render src/index.ts ORION-AKAL-SEHAT-BAB-07 out/ORION_Bab07_Akal_Sehat_V3_3.mp4 --codec=h264 --audio-codec=aac --concurrency=2 --crf=18
       - name: Capture seven scene QC frames
         run: |
           mkdir -p out/qc
-          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-01.png --frame=84
-          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-02.png --frame=240
-          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-03.png --frame=420
-          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-04.png --frame=600
-          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-05.png --frame=732
-          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-06.png --frame=900
-          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-07.png --frame=1094
+          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-01.png --frame=60
+          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-02.png --frame=200
+          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-03.png --frame=370
+          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-04.png --frame=530
+          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-05.png --frame=690
+          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-06.png --frame=880
+          npx remotion still src/index.ts ORION-AKAL-SEHAT-BAB-07 out/qc/scene-07.png --frame=1080
       - name: Render adaptive card showcase
         run: npx remotion render src/index.ts ORION-V3-ADAPTIVE-CARD-SHOWCASE out/orion-v3-adaptive-cards.mp4 --codec=h264 --audio-codec=aac --concurrency=2
       - name: Render ten-preset typography showcase
