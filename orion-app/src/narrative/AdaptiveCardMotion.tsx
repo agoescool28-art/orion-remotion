@@ -27,6 +27,8 @@ export type AdaptiveCardItem = {
   accent?: string;
 };
 
+type CardSkin = "glass" | "editorial" | "industrial" | "organic";
+
 export type AdaptiveCardStackProps = {
   items: AdaptiveCardItem[];
   intent: NarrativeIntent;
@@ -34,7 +36,7 @@ export type AdaptiveCardStackProps = {
   staggerFrames?: number;
   layout?: "vertical" | "grid";
   columns?: 2 | 3;
-  skin?: "auto" | "glass" | "editorial" | "industrial" | "organic";
+  skin?: "auto" | CardSkin;
   accent?: string;
   showConnectors?: boolean;
 };
@@ -50,7 +52,7 @@ type SkinTokens = {
   shadow: string;
 };
 
-const SKIN_BY_INTENT: Record<NarrativeIntent, AdaptiveCardStackProps["skin"]> = {
+const SKIN_BY_INTENT: Record<NarrativeIntent, CardSkin> = {
   historical_event: "editorial",
   place_and_origin: "glass",
   person_or_character: "editorial",
@@ -60,7 +62,7 @@ const SKIN_BY_INTENT: Record<NarrativeIntent, AdaptiveCardStackProps["skin"]> = 
   concept_or_transition: "organic",
 };
 
-const TOKENS: Record<Exclude<AdaptiveCardStackProps["skin"], "auto" | undefined>, SkinTokens> = {
+const TOKENS: Record<CardSkin, SkinTokens> = {
   glass: {
     background: "rgba(13, 24, 43, .58)",
     surface: "linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.055))",
@@ -225,7 +227,7 @@ export const AdaptiveCardStack: React.FC<AdaptiveCardStackProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const selectedSkin = skin === "auto" ? (SKIN_BY_INTENT[intent] ?? "editorial") : skin;
-  const tokens = TOKENS[selectedSkin as keyof typeof TOKENS];
+  const tokens = TOKENS[selectedSkin as CardSkin];
   const activeAccent = accent ?? tokens.accent;
   const { fps } = useVideoConfig();
   const reveal = spring({ frame: Math.max(0, frame - startFrame), fps, config: { damping: 18, stiffness: 95 } });
