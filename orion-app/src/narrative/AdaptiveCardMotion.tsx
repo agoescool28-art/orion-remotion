@@ -118,18 +118,18 @@ const entranceTransform = (
   const remaining = 1 - progress;
   switch (type) {
     case "stack-build":
-      return `translate3d(${index * 9 * remaining}px, ${54 * remaining}px, 0) rotate(${-3 * remaining}deg) scale(${0.9 + progress * 0.1})`;
+      return `translate3d(${index * 6 * remaining}px, ${38 * remaining}px, 0) rotate(${-1.5 * remaining}deg) scale(${0.94 + progress * 0.06})`;
     case "flip-reveal":
-      return `perspective(1100px) rotateY(${-82 * remaining}deg) translateY(${22 * remaining}px) scale(${0.96 + progress * 0.04})`;
+      return `perspective(1100px) rotateY(${-68 * remaining}deg) translateY(${16 * remaining}px) scale(${0.98 + progress * 0.02})`;
     case "orbit-in": {
       const angle = index * 1.15 + frame * 0.012;
-      return `translate3d(${Math.cos(angle) * 90 * remaining}px, ${Math.sin(angle) * 70 * remaining}px, 0) scale(${0.78 + progress * 0.22})`;
+      return `translate3d(${Math.cos(angle) * 64 * remaining}px, ${Math.sin(angle) * 48 * remaining}px, 0) scale(${0.78 + progress * 0.22})`;
     }
     case "float-in":
-      return `translate3d(0, ${42 * remaining + Math.sin(frame / 13 + index) * 5}px, 0) scale(${0.92 + progress * 0.08})`;
+      return `translate3d(0, ${30 * remaining + Math.sin(frame / 17 + index) * 2.5}px, 0) scale(${0.92 + progress * 0.08})`;
     case "slide-pop":
     default:
-      return `translate3d(${(index % 2 === 0 ? -1 : 1) * 105 * remaining}px, ${32 * remaining}px, 0) scale(${0.84 + progress * 0.16})`;
+      return `translate3d(${(index % 2 === 0 ? -1 : 1) * 72 * remaining}px, ${22 * remaining}px, 0) scale(${0.92 + progress * 0.08})`;
   }
 };
 
@@ -150,7 +150,7 @@ const Card: React.FC<{
   const enter = spring({
     frame: Math.max(0, local),
     fps,
-    config: { damping: 13, stiffness: 150, mass: 0.48 },
+    config: { damping: 21, stiffness: 92, mass: 0.82 },
   });
   const exit = end === undefined
     ? 1
@@ -229,7 +229,7 @@ export const AdaptiveCardStack: React.FC<AdaptiveCardStackProps> = ({
   const tokens = TOKENS[selectedSkin as CardSkin];
   const activeAccent = accent ?? tokens.accent;
   const { fps } = useVideoConfig();
-  const reveal = spring({ frame: Math.max(0, frame - startFrame), fps, config: { damping: 18, stiffness: 95 } });
+  const reveal = spring({ frame: Math.max(0, frame - startFrame), fps, config: { damping: 22, stiffness: 88, mass: 0.9 } });
   const fallbackEntrance: CardEntrance = intent === "process_or_progression"
     ? "stack-build"
     : intent === "cause_and_effect" || intent === "data_or_numbers"
