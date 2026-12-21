@@ -44,12 +44,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Install dependencies
         run: npm ci
-      - name: Stage Bab 07 source voice-over
+      - name: Verify original Bab 07 voice-over
         run: |
-          test -s ../orion-threat-excellence-v2/public/audio/vo-akal.mp3
-          cp ../orion-threat-excellence-v2/public/audio/vo-akal.mp3 public/vo-akal.mp3
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 public/vo-akal.mp3 > /tmp/akal-vo-duration.txt
-          python3 -c 'import pathlib,sys; d=float(pathlib.Path("/tmp/akal-vo-duration.txt").read_text()); target=1180/24; print(f"VO duration: {d:.3f}s; composition: {target:.3f}s"); sys.exit(0 if abs(d-target)<=0.45 else 1)'
+          test -s public/audio/teman_baik.mp3 || { echo "::error::Upload the original teman_baik.mp3 to orion-app/public/audio/teman_baik.mp3 on this branch."; exit 1; }
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 public/audio/teman_baik.mp3 > /tmp/akal-vo-duration.txt
+          python3 -c 'import pathlib,sys; d=float(pathlib.Path("/tmp/akal-vo-duration.txt").read_text()); target=1180/24; print(f"Original VO: {d:.3f}s; composition: {target:.3f}s"); sys.exit(0 if abs(d-target)<=0.45 else 1)'
       - name: ESLint and TypeScript
         run: npm run lint
       - name: Verify Remotion compositions
