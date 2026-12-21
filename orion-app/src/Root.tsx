@@ -2,6 +2,8 @@ import React from "react";
 import { Composition } from "remotion";
 import { project } from "./project";
 import { AKAL_SEHAT_COPY } from "./narrative/akalSehatCopy";
+import { validateAkalSehatEpisode07 } from "./narrative/validateAkalSehatEpisode07";
+import { AkalSehatEpisode07, AKAL_SEHAT_EPISODE_07_DURATION } from "./narrative/AkalSehatEpisode07";
 import { validateCopyFields } from "./narrative/copyQualityGate";
 import { FullNarrative } from "./FullNarrative";
 import { AdaptiveCardShowcase, ADAPTIVE_CARD_SHOWCASE_DURATION } from "./narrative/AdaptiveCardShowcase";
@@ -22,6 +24,11 @@ import {
   KITAB_SHALAT_EPISODE_01_DURATION,
 } from "./narrative/KitabShalatEpisode01";
 
+const episodeValidation = validateAkalSehatEpisode07();
+if (!episodeValidation.valid) {
+  throw new Error(`Bab 07 production validation failed: ${episodeValidation.issues.map((issue) => `${issue.id}: ${issue.code}`).join(", ")}`);
+}
+
 const copyIssues = validateCopyFields(AKAL_SEHAT_COPY);
 if (copyIssues.length > 0) {
   throw new Error(`ORION copy quality gate failed: ${copyIssues.map((issue) => `${issue.id}: ${issue.code}`).join(", ")}`);
@@ -35,6 +42,14 @@ const TOTAL_FRAMES = project.scenes.reduce(
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="ORION-AKAL-SEHAT-BAB-07"
+        component={AkalSehatEpisode07}
+        durationInFrames={AKAL_SEHAT_EPISODE_07_DURATION}
+        fps={24}
+        width={1080}
+        height={1920}
+      />
       <Composition
         id="ORION-FULL-NARRATIVE"
         component={FullNarrative}
