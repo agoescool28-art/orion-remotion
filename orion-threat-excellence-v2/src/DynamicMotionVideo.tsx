@@ -233,7 +233,17 @@ const SceneBody: React.FC<{
 
   const chapter = sanitizeCaption(scene.chapterLabel || "KALENDER 2027");
   const title = sanitizeCaption(scene.title || "PT AISIN INDONESIA 2027");
-  const caption = sanitizeCaption(scene.subtitle || scene.narration || "");
+  const { fps } = useVideoConfig();
+const currentSec = frame / Math.max(1, fps);
+const activeSubSeg = Array.isArray((scene as any).subtitleSegments)
+  ? (scene as any).subtitleSegments.find(
+      (s: { atSec: number; endSec: number; text: string }) =>
+        currentSec >= s.atSec && currentSec <= s.endSec
+    )
+  : undefined;
+const caption = sanitizeCaption(
+  activeSubSeg?.text || scene.narration || scene.subtitle || ""
+);
   const showCaption = frame >= 4 && caption.length > 0;
 
   return (
