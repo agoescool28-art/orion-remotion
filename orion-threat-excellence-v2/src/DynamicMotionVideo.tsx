@@ -10,7 +10,13 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { CardAnimationPreset, VisualData, VisualStage } from "./VisualStage";
+import {
+  CalendarDomainData,
+  CardAnimationPreset,
+  CueItem,
+  VisualData,
+  VisualStage,
+} from "./VisualStage";
 
 export interface MetricCardItem {
   value: string;
@@ -50,6 +56,8 @@ export interface SmartSceneItem {
   kpiCards?: MetricCardItem[];
   monthlyBreakdown?: MonthlyBarItem[];
   operationalCards?: ShiftCardItem[];
+  cues?: CueItem[];
+  calendarData?: CalendarDomainData;
   imageUrl?: string;
   videoUrl?: string;
   mediaFile?: string;
@@ -87,9 +95,7 @@ const DEFAULT_MONTHLY_BREAKDOWN: MonthlyBarItem[] = [
 ];
 
 function safeInterpolate(frame: number, inputRange: number[], outputRange: number[]) {
-  if (inputRange.length < 2 || outputRange.length < 2) {
-    return outputRange[0] ?? 0;
-  }
+  if (inputRange.length < 2 || outputRange.length < 2) return outputRange[0] ?? 0;
   const x: number[] = [Number(inputRange[0]) || 0];
   const y: number[] = [Number(outputRange[0]) ?? 0];
   for (let i = 1; i < inputRange.length; i++) {
@@ -99,20 +105,14 @@ function safeInterpolate(frame: number, inputRange: number[], outputRange: numbe
     x.push(next);
     y.push(Number(outputRange[i] ?? outputRange[outputRange.length - 1] ?? 0));
   }
-  return interpolate(frame, x, y, {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
+  return interpolate(frame, x, y, { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 }
 
 function sanitizeCaption(raw = "") {
   const s = String(raw ?? "");
   if (/^\s*[\{\[]\s*"(?:title|scenes)"/.test(s)) return "";
   return s
-    .replace(
-      /\{[\s\S]*?"(?:title|scenes|kpiCards|monthlyBreakdown|operationalCards)"[\s\S]*?\}/g,
-      " "
-    )
+    .replace(/\{[\s\S]*?"(?:title|scenes|kpiCards|monthlyBreakdown|operationalCards)"[\s\S]*?\}/g, " ")
     .replace(/\b0\s+0\b/g, " ")
     .replace(/\bIcin\b/gi, "Aisin")
     .replace(/["{}\[\]]/g, " ")
@@ -128,10 +128,7 @@ const ACCENT_MAP = {
   indigo: { primary: "#4F46E5", glow: "#818CF8", pillBg: "rgba(18, 20, 48, 0.78)" },
 };
 
-const ClaudeMetricCardGrid: React.FC<{ scene: SmartSceneItem; fps: number }> = ({
-  scene,
-  fps,
-}) => {
+const ClaudeMetricCardGrid: React.FC<{ scene: SmartSceneItem; fps: number }> = ({ scene, fps }) => {
   const frame = useCurrentFrame();
   const palette = ACCENT_MAP[scene.accentVariant || "cyan"];
   const cards =
@@ -145,62 +142,19 @@ const ClaudeMetricCardGrid: React.FC<{ scene: SmartSceneItem; fps: number }> = (
         ];
 
   const headerP = spring({ frame, fps, config: { damping: 200, stiffness: 120 } });
-  const pillStart = 12 + cards.length * 10;
-  const pillP = spring({
-    frame: Math.max(0, frame - pillStart),
-    fps,
-    config: { damping: 180, stiffness: 140 },
-  });
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 26, width: "100%" }}>
-      <div
-        style={{
-          opacity: headerP,
-          transform: `translateY(${(1 - headerP) * -18}px)`,
-        }}
-      >
-        <div
-          style={{
-            height: 6,
-            borderRadius: 999,
-            backgroundColor: palette.glow,
-            marginBottom: 18,
-          }}
-        />
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            color: "#E2E8F0",
-            fontSize: 26,
-            fontWeight: 700,
-            letterSpacing: 1.5,
-          }}
-        >
+    <div style={{ display: "flex", flexDirection: "column", gap: 22, width: "100%" }}>
+      <div style={{ opacity: headerP, transform: `translateY(${(1 - headerP) * -18}px)` }}>
+        <div style={{ height: 6, borderRadius: 999, backgroundColor: palette.glow, marginBottom: 14 }} />
+        <div style={{ display: "flex", justifyContent: "space-between", color: "#E2E8F0", fontSize: 24, fontWeight: 700, letterSpacing: 1.5 }}>
           <span>PT AISIN INDONESIA</span>
           <span style={{ color: palette.glow }}>2027</span>
         </div>
-        <div
-          style={{
-            color: palette.glow,
-            fontSize: 24,
-            fontWeight: 700,
-            letterSpacing: 2,
-            marginTop: 18,
-          }}
-        >
+        <div style={{ color: palette.glow, fontSize: 22, fontWeight: 700, letterSpacing: 2, marginTop: 12 }}>
           {sanitizeCaption(scene.chapterLabel || "") || "RINGKASAN TAHUNAN"}
         </div>
-        <div
-          style={{
-            color: "#FFFFFF",
-            fontSize: 54,
-            fontWeight: 800,
-            lineHeight: 1.08,
-            marginTop: 6,
-          }}
-        >
+        <div style={{ color: "#FFFFFF", fontSize: 50, fontWeight: 800, lineHeight: 1.08, marginTop: 4 }}>
           {sanitizeCaption(scene.title || "") || "245 HARI KERJA"}
         </div>
       </div>
@@ -208,123 +162,70 @@ const ClaudeMetricCardGrid: React.FC<{ scene: SmartSceneItem; fps: number }> = (
       <div
         style={{
           backgroundColor: "#EBF3F7",
-          borderRadius: 36,
-          padding: 30,
+          borderRadius: 32,
+          padding: 26,
           display: "grid",
           gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-          gap: 22,
-          boxShadow: "0 24px 60px rgba(0,0,0,0.32)",
+          gap: 18,
         }}
       >
         {cards.map((card, idx) => {
-          const delay = 10 + idx * 11;
-          const p = spring({
-            frame: Math.max(0, frame - delay),
-            fps,
-            config: { damping: 16, stiffness: 150, mass: 0.85 },
-          });
+          const delay = 8 + idx * 10;
+          const p = spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 16, stiffness: 150 } });
           return (
             <div
               key={`${card.label}-${idx}`}
               style={{
                 backgroundColor: "#FFFFFF",
-                borderRadius: 24,
-                padding: "28px 26px",
-                minHeight: 180,
+                borderRadius: 22,
+                padding: "24px 22px",
+                minHeight: 164,
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "space-between",
                 opacity: safeInterpolate(frame, [delay, delay + 8], [0, 1]),
-                transform: `translateY(${(1 - p) * 34}px) scale(${0.92 + p * 0.08})`,
-                boxShadow: "0 10px 24px rgba(15, 23, 42, 0.08)",
+                transform: `translateY(${(1 - p) * 28}px) scale(${0.92 + p * 0.08})`,
               }}
             >
-              <div
-                style={{
-                  fontSize: 62,
-                  fontWeight: 800,
-                  lineHeight: 1,
-                  color: card.accent || palette.primary,
-                }}
-              >
+              <div style={{ fontSize: 58, fontWeight: 800, lineHeight: 1, color: card.accent || palette.primary }}>
                 {sanitizeCaption(card.value)}
               </div>
-              <div
-                style={{
-                  fontSize: 22,
-                  fontWeight: 700,
-                  letterSpacing: 1.4,
-                  color: "#0F172A",
-                }}
-              >
+              <div style={{ fontSize: 21, fontWeight: 700, letterSpacing: 1.2, color: "#0F172A" }}>
                 {sanitizeCaption(card.label)}
               </div>
             </div>
           );
         })}
       </div>
-
-      <div
-        style={{
-          border: `2px solid ${palette.glow}88`,
-          backgroundColor: palette.pillBg,
-          borderRadius: 24,
-          padding: "22px 28px",
-          color: "#F8FAFC",
-          fontSize: 28,
-          fontWeight: 700,
-          opacity: pillP,
-          transform: `translateY(${(1 - pillP) * 16}px)`,
-        }}
-      >
-        245 HARI KERJA EFEKTIF · KALENDER AII 2027
-      </div>
     </div>
   );
 };
 
-const MonthlyBarStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({
-  scene,
-  fps,
-}) => {
+const MonthlyBarStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({ scene, fps }) => {
   const frame = useCurrentFrame();
   const palette = ACCENT_MAP[scene.accentVariant || "cyan"];
-  const items =
-    scene.monthlyBreakdown && scene.monthlyBreakdown.length > 0
-      ? scene.monthlyBreakdown
-      : DEFAULT_MONTHLY_BREAKDOWN;
+  const items = scene.monthlyBreakdown?.length ? scene.monthlyBreakdown : DEFAULT_MONTHLY_BREAKDOWN;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 22, width: "100%" }}>
-      <div
-        style={{
-          color: palette.glow,
-          fontSize: 24,
-          fontWeight: 700,
-          letterSpacing: 2,
-        }}
-      >
+    <div style={{ display: "flex", flexDirection: "column", gap: 18, width: "100%" }}>
+      <div style={{ color: palette.glow, fontSize: 22, fontWeight: 700, letterSpacing: 2 }}>
         {sanitizeCaption(scene.chapterLabel || "") || "DISTRIBUSI BULANAN"}
       </div>
-      <div style={{ color: "#FFFFFF", fontSize: 44, fontWeight: 800 }}>
+      <div style={{ color: "#FFFFFF", fontSize: 42, fontWeight: 800 }}>
         HARI KERJA PER BULAN · 2027
       </div>
       <div
         style={{
           backgroundColor: "rgba(255,255,255,0.06)",
-          borderRadius: 28,
-          padding: 28,
+          borderRadius: 26,
+          padding: 24,
           display: "grid",
           gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-          gap: 18,
+          gap: 14,
         }}
       >
         {items.map((item, i) => {
-          const p = spring({
-            frame: Math.max(0, frame - i * 4),
-            fps,
-            config: { damping: 180 },
-          });
+          const p = spring({ frame: Math.max(0, frame - i * 4), fps, config: { damping: 180 } });
           const pct = Math.min(100, (item.days / 23) * 100);
           return (
             <div
@@ -332,51 +233,18 @@ const MonthlyBarStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({
               style={{
                 backgroundColor: "rgba(15, 23, 42, 0.72)",
                 border: "1px solid rgba(148, 163, 184, 0.25)",
-                borderRadius: 18,
-                padding: 18,
+                borderRadius: 16,
+                padding: 16,
                 opacity: p,
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  color: "#CBD5E1",
-                  fontSize: 20,
-                  fontWeight: 700,
-                }}
-              >
+              <div style={{ display: "flex", justifyContent: "space-between", color: "#CBD5E1", fontSize: 19, fontWeight: 700 }}>
                 <span>{item.month}</span>
-                {item.tag ? (
-                  <span style={{ color: palette.glow }}>{item.tag}</span>
-                ) : null}
+                {item.tag ? <span style={{ color: palette.glow }}>{item.tag}</span> : null}
               </div>
-              <div
-                style={{
-                  color: "#FFFFFF",
-                  fontSize: 34,
-                  fontWeight: 800,
-                  marginTop: 8,
-                }}
-              >
-                {item.days}
-              </div>
-              <div
-                style={{
-                  height: 8,
-                  backgroundColor: "rgba(255,255,255,0.12)",
-                  borderRadius: 999,
-                  marginTop: 10,
-                  overflow: "hidden",
-                }}
-              >
-                <div
-                  style={{
-                    width: `${pct * p}%`,
-                    height: "100%",
-                    backgroundColor: palette.glow,
-                  }}
-                />
+              <div style={{ color: "#FFFFFF", fontSize: 32, fontWeight: 800, marginTop: 6 }}>{item.days}</div>
+              <div style={{ height: 7, backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 999, marginTop: 8, overflow: "hidden" }}>
+                <div style={{ width: `${pct * p}%`, height: "100%", backgroundColor: palette.glow }} />
               </div>
             </div>
           );
@@ -386,112 +254,71 @@ const MonthlyBarStage: React.FC<{ scene: SmartSceneItem; fps: number }> = ({
   );
 };
 
-const SceneBody: React.FC<{
-  scene: SmartSceneItem;
-  fps: number;
-  durationInFrames: number;
-}> = ({ scene, fps, durationInFrames }) => {
+const SceneBody: React.FC<{ scene: SmartSceneItem; fps: number; durationInFrames: number }> = ({
+  scene,
+  fps,
+  durationInFrames,
+}) => {
   const frame = useCurrentFrame();
   const palette = ACCENT_MAP[scene.accentVariant || "cyan"];
   const arch = scene.archetype || scene.layoutType || "bullet-cards";
-  const preset: CardAnimationPreset | undefined =
-    scene.cardAnimation || scene.visualData?.cardAnimation;
+  const preset: CardAnimationPreset | undefined = scene.cardAnimation || scene.visualData?.cardAnimation;
 
   const title = sanitizeCaption(scene.title || "") || "PT AISIN INDONESIA 2027";
   const chapter = sanitizeCaption(scene.chapterLabel || "") || "KALENDER 2027";
-  const bullets = Array.isArray(scene.bullets)
-    ? scene.bullets.map((b) => sanitizeCaption(b)).filter(Boolean)
-    : [];
+  const bullets = Array.isArray(scene.bullets) ? scene.bullets.map((b) => sanitizeCaption(b)).filter(Boolean) : [];
   const caption = sanitizeCaption(scene.subtitle || scene.narration || "");
   const showCaption = frame >= 4 && caption.length > 0;
 
   const effectiveLayoutType =
-    arch === "shift-matrix"
-      ? "split-comparison"
-      : scene.layoutType || "bullet-cards";
-
-  const shiftFallbackVisualData: Partial<VisualData> =
-    arch === "shift-matrix" &&
-    !scene.visualData?.leftSide &&
-    !scene.visualData?.rightSide &&
-    scene.operationalCards?.length
-      ? {
-          leftSide: {
-            label: scene.operationalCards[0]?.badge || "SHIFT 1–2",
-            points: scene.operationalCards
-              .slice(0, 2)
-              .map((c) => `${c.title}: ${c.detail}`),
-            isPositive: false,
-          },
-          rightSide: {
-            label: scene.operationalCards[2]?.badge || "SHIFT 3 & OPNAME",
-            points: scene.operationalCards
-              .slice(2)
-              .map((c) => `${c.title}: ${c.detail}`),
-            isPositive: true,
-          },
-        }
-      : {};
+    arch === "shift-matrix" ? "split-comparison" : scene.layoutType || "bullet-cards";
 
   const mergedVisualData: VisualData = {
     ...(scene.visualData || {}),
-    ...shiftFallbackVisualData,
     cardAnimation: preset,
+    cues: scene.cues || scene.visualData?.cues,
+    calendarData: {
+      totalDays: 365,
+      holidays: 18,
+      collectiveLeaves: 5,
+      workingDays: 245,
+      monthlyDays: DEFAULT_MONTHLY_BREAKDOWN.map((m) => m.days),
+      highlights: [
+        { month: 7, day: 3, label: "Family Day", tag: "FD" },
+        { month: 9, label: "Stock Opname", tag: "SO" },
+        { month: 12, label: "Stock Opname", tag: "SO" },
+      ],
+      shiftRules: scene.operationalCards?.map((c) => ({
+        group: c.title,
+        window: c.badge,
+        note: c.detail,
+      })),
+      ...(scene.calendarData || {}),
+      ...(scene.visualData?.calendarData || {}),
+    },
     monthlyDays:
       scene.visualData?.monthlyDays ||
+      scene.calendarData?.monthlyDays ||
       scene.monthlyBreakdown?.map((m) => m.days),
     metrics:
       scene.visualData?.metrics ||
-      scene.kpiCards?.map((k) => ({
-        label: k.label,
-        value: Number(k.value) || 0,
-      })),
+      scene.kpiCards?.map((k) => ({ label: k.label, value: Number(k.value) || 0 })),
+    enableConveyor:
+      scene.visualData?.enableConveyor ??
+      (arch === "hero-kinetic" || arch === "closing-thesis"),
   };
 
   return (
-    <AbsoluteFill
-      style={{
-        padding: "76px 48px 136px 48px",
-        justifyContent: "space-between",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: 20,
-          flex: 1,
-          minHeight: 0,
-          overflow: "hidden",
-        }}
-      >
+    <AbsoluteFill style={{ padding: "72px 44px 128px 44px", justifyContent: "space-between", overflow: "hidden" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 18, flex: 1, minHeight: 0, overflow: "hidden" }}>
         {arch === "kpi-stagger" ? (
           <ClaudeMetricCardGrid scene={scene} fps={fps} />
         ) : arch === "bar-race" ? (
           <MonthlyBarStage scene={scene} fps={fps} />
         ) : (
           <>
-            <div
-              style={{
-                color: palette.glow,
-                fontSize: 24,
-                fontWeight: 700,
-                letterSpacing: 2,
-              }}
-            >
-              {chapter}
-            </div>
-            <div
-              style={{
-                color: "#FFFFFF",
-                fontSize: 52,
-                fontWeight: 800,
-                lineHeight: 1.08,
-              }}
-            >
-              {title}
-            </div>
+            <div style={{ color: palette.glow, fontSize: 22, fontWeight: 700, letterSpacing: 2 }}>{chapter}</div>
+            <div style={{ color: "#FFFFFF", fontSize: 48, fontWeight: 800, lineHeight: 1.08 }}>{title}</div>
             <VisualStage
               layoutType={effectiveLayoutType}
               theme="dark-glass"
@@ -504,12 +331,9 @@ const SceneBody: React.FC<{
               sceneDurationInFrames={durationInFrames}
             />
             {bullets.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {bullets.map((b, idx) => (
-                  <div
-                    key={idx}
-                    style={{ color: "#E2E8F0", fontSize: 26, fontWeight: 600 }}
-                  >
+                  <div key={idx} style={{ color: "#E2E8F0", fontSize: 24, fontWeight: 600 }}>
                     - {b}
                   </div>
                 ))}
@@ -522,14 +346,14 @@ const SceneBody: React.FC<{
       {showCaption && (
         <div
           style={{
-            marginTop: 18,
+            marginTop: 16,
             flexShrink: 0,
-            backgroundColor: "rgba(2, 6, 23, 0.86)",
+            backgroundColor: "rgba(2, 6, 23, 0.88)",
             border: "1px solid rgba(148, 163, 184, 0.3)",
-            borderRadius: 20,
-            padding: "18px 24px",
+            borderRadius: 18,
+            padding: "16px 22px",
             color: "#F8FAFC",
-            fontSize: 26,
+            fontSize: 25,
             fontWeight: 600,
             lineHeight: 1.35,
           }}
@@ -552,21 +376,14 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
 
   let cursor = 0;
   const timedScenes = scenes.map((scene, idx) => {
-    const dur =
-      scene.durationInFrames ??
-      Math.max(30, Math.round((scene.durationInSeconds ?? 15) * fps));
+    const dur = scene.durationInFrames ?? Math.max(30, Math.round((scene.durationInSeconds ?? 15) * fps));
     const from = scene.startFrame ?? cursor;
     cursor = from + dur;
     return { scene, from, dur, key: scene.id ?? idx };
   });
 
   return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: bgColor,
-        fontFamily: "Inter, system-ui, sans-serif",
-      }}
-    >
+    <AbsoluteFill style={{ backgroundColor: bgColor, fontFamily: "Inter, system-ui, sans-serif" }}>
       {audioFile && <Audio src={staticFile(audioFile)} />}
       {enableAmbientBed && ambientAudioFile && (
         <Loop durationInFrames={fps * 12}>
