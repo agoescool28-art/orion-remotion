@@ -118,18 +118,18 @@ const entranceTransform = (
   const remaining = 1 - progress;
   switch (type) {
     case "stack-build":
-      return `translate3d(${index * 6 * remaining}px, ${38 * remaining}px, 0) rotate(${-1.5 * remaining}deg) scale(${0.94 + progress * 0.06})`;
+      return `translate3d(${index * 4 * remaining}px, ${24 * remaining}px, 0) rotate(${-0.8 * remaining}deg) scale(${0.97 + progress * 0.03})`;
     case "flip-reveal":
-      return `perspective(1100px) rotateY(${-68 * remaining}deg) translateY(${16 * remaining}px) scale(${0.98 + progress * 0.02})`;
+      return `perspective(1100px) rotateY(${-34 * remaining}deg) translateY(${10 * remaining}px) scale(${0.99 + progress * 0.01})`;
     case "orbit-in": {
-      const angle = index * 1.15 + frame * 0.012;
-      return `translate3d(${Math.cos(angle) * 64 * remaining}px, ${Math.sin(angle) * 48 * remaining}px, 0) scale(${0.78 + progress * 0.22})`;
+      const angle = index * 1.15;
+      return `translate3d(${Math.cos(angle) * 34 * remaining}px, ${Math.sin(angle) * 26 * remaining}px, 0) scale(${0.92 + progress * 0.08})`;
     }
     case "float-in":
-      return `translate3d(0, ${30 * remaining + Math.sin(frame / 17 + index) * 2.5}px, 0) scale(${0.92 + progress * 0.08})`;
+      return `translate3d(0, ${18 * remaining + Math.sin(frame / 25 + index) * 1.2}px, 0) scale(${0.96 + progress * 0.04})`;
     case "slide-pop":
     default:
-      return `translate3d(${(index % 2 === 0 ? -1 : 1) * 72 * remaining}px, ${22 * remaining}px, 0) scale(${0.92 + progress * 0.08})`;
+      return `translate3d(${(index % 2 === 0 ? -1 : 1) * 42 * remaining}px, ${14 * remaining}px, 0) scale(${0.96 + progress * 0.04})`;
   }
 };
 
@@ -150,7 +150,7 @@ const Card: React.FC<{
   const enter = spring({
     frame: Math.max(0, local),
     fps,
-    config: { damping: 21, stiffness: 92, mass: 0.82 },
+    config: { damping: 26, stiffness: 78, mass: 1 },
   });
   const exit = end === undefined
     ? 1
@@ -217,7 +217,7 @@ export const AdaptiveCardStack: React.FC<AdaptiveCardStackProps> = ({
   items,
   intent,
   startFrame = 0,
-  staggerFrames = 7,
+  staggerFrames = 9,
   layout = "vertical",
   columns = 2,
   skin = "auto",
