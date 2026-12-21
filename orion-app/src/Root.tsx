@@ -4,6 +4,7 @@ import { project } from "./project";
 import { FullNarrative } from "./FullNarrative";
 import { AdaptiveCardShowcase, ADAPTIVE_CARD_SHOWCASE_DURATION } from "./narrative/AdaptiveCardShowcase";
 import { KineticTypographyShowcase, KINETIC_TYPOGRAPHY_SHOWCASE_DURATION } from "./narrative/KineticTypographyShowcase";
+import { CharacterCardInteraction, CHARACTER_CARD_INTERACTION_DURATION } from "./narrative/CharacterCardInteraction";
 import {
   InfographicShowcase,
   INFOGRAPHIC_SHOWCASE_DURATION,
@@ -47,6 +48,14 @@ export const RemotionRoot: React.FC = () => {
         id="ORION-V3-2-KINETIC-TYPOGRAPHY-SHOWCASE"
         component={KineticTypographyShowcase}
         durationInFrames={KINETIC_TYPOGRAPHY_SHOWCASE_DURATION}
+        fps={project.fps}
+        width={project.width}
+        height={project.height}
+      />
+      <Composition
+        id="ORION-V3-2-CHARACTER-CARD-INTERACTION"
+        component={CharacterCardInteraction}
+        durationInFrames={CHARACTER_CARD_INTERACTION_DURATION}
         fps={project.fps}
         width={project.width}
         height={project.height}
