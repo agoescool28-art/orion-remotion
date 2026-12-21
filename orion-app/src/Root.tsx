@@ -2,7 +2,7 @@ import React from "react";
 import { Composition } from "remotion";
 import { project } from "./project";
 import { FullNarrative } from "./FullNarrative";
-import { AdaptiveCardShowcase, ADAPTIVE_CARD_SHOWCASE_DURATION } from "./narrative/AdaptiveCardShowcase";
+import { AdaptiveCardShowcase, ADAPTIVE_CARD_SHOWCASE_DURATION } from "./narrative/AdaptiveCardShowcase";\nimport { KineticTypographyShowcase, KINETIC_TYPOGRAPHY_SHOWCASE_DURATION } from "./narrative/KineticTypographyShowcase";
 import {
   InfographicShowcase,
   INFOGRAPHIC_SHOWCASE_DURATION,
