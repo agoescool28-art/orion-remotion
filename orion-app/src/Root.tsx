@@ -1,6 +1,8 @@
 import React from "react";
 import { Composition } from "remotion";
 import { project } from "./project";
+import { AKAL_SEHAT_COPY } from "./narrative/akalSehatCopy";
+import { validateCopyFields } from "./narrative/copyQualityGate";
 import { FullNarrative } from "./FullNarrative";
 import { AdaptiveCardShowcase, ADAPTIVE_CARD_SHOWCASE_DURATION } from "./narrative/AdaptiveCardShowcase";
 import { KineticTypographyShowcase, KINETIC_TYPOGRAPHY_SHOWCASE_DURATION } from "./narrative/KineticTypographyShowcase";
@@ -19,6 +21,11 @@ import {
   KitabShalatEpisode01,
   KITAB_SHALAT_EPISODE_01_DURATION,
 } from "./narrative/KitabShalatEpisode01";
+
+const copyIssues = validateCopyFields(AKAL_SEHAT_COPY);
+if (copyIssues.length > 0) {
+  throw new Error(`ORION copy quality gate failed: ${copyIssues.map((issue) => `${issue.id}: ${issue.code}`).join(", ")}`);
+}
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
