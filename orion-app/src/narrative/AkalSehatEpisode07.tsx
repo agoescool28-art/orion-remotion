@@ -15,7 +15,7 @@ import { validateCopyFields } from "./copyQualityGate";
 import { KineticTypography } from "./KineticTypographyPresets";
 
 const FPS = 24;
-const DURATION = 1180; // 49.1667s; 7 scenes aligned to the supplied VO duration.
+const DURATION = 1180; // 49.1667s; rounded to the 49.189s source VO.
 const C = {
   ink: "#17242B",
   ink2: "#233640",
@@ -53,22 +53,22 @@ type SceneData = {
   cards?: CardData[];
 };
 const SCENES: SceneData[] = [
-  { number: "01", titleId: "opening-question", kicker: "AL-MAHFUZHAT / BAB 07", start: 0, duration: 168, visual: "opening" },
-  { number: "02", titleId: "scene-02-title", kicker: "TUBUH & PIKIRAN", start: 168, duration: 144, visual: "body", cards: [{ id: "quote-1", titleId: "quote-arabic-01" }, { id: "meaning-1", titleId: "quote-id-01" }] },
-  { number: "03", titleId: "scene-03-title", kicker: "KESEIMBANGAN HIDUP", start: 312, duration: 216, visual: "activity", cards: [
+  { number: "01", titleId: "opening-question", kicker: "AL-MAHFUZHAT / BAB 07", start: 0, duration: 120, visual: "opening" },
+  { number: "02", titleId: "scene-02-title", kicker: "TUBUH & PIKIRAN", start: 120, duration: 160, visual: "body", cards: [{ id: "quote-1", titleId: "quote-arabic-01" }, { id: "meaning-1", titleId: "quote-id-01" }] },
+  { number: "03", titleId: "scene-03-title", kicker: "KESEIMBANGAN HIDUP", start: 280, duration: 180, visual: "activity", cards: [
     { id: "move", titleId: "activity-01", detailId: "activity-01-detail", accent: C.sage },
     { id: "work", titleId: "activity-02", detailId: "activity-02-detail", accent: C.gold },
     { id: "learn", titleId: "activity-03", detailId: "activity-03-detail", accent: C.blue },
   ] },
-  { number: "04", titleId: "scene-04-title", kicker: "ASUPAN PIKIRAN", start: 528, duration: 144, visual: "nourish", cards: [{ id: "thought", titleId: "scene-04-key" }] },
-  { number: "05", titleId: "scene-05-title", kicker: "TEMAN SEPANJANG WAKTU", start: 672, duration: 120, visual: "reading", cards: [{ id: "quote-2", titleId: "quote-arabic-02" }, { id: "meaning-2", titleId: "quote-id-02" }] },
-  { number: "06", titleId: "scene-06-title", kicker: "JENDELA PENGETAHUAN", start: 792, duration: 216, visual: "knowledge", cards: [
+  { number: "04", titleId: "scene-04-title", kicker: "ASUPAN PIKIRAN", start: 460, duration: 140, visual: "nourish", cards: [{ id: "thought", titleId: "scene-04-key" }] },
+  { number: "05", titleId: "scene-05-title", kicker: "TEMAN SEPANJANG WAKTU", start: 600, duration: 180, visual: "reading", cards: [{ id: "quote-2", titleId: "quote-arabic-02" }, { id: "meaning-2", titleId: "quote-id-02" }] },
+  { number: "06", titleId: "scene-06-title", kicker: "JENDELA PENGETAHUAN", start: 780, duration: 200, visual: "knowledge", cards: [
     { id: "science", titleId: "knowledge-01", accent: C.sage },
     { id: "history", titleId: "knowledge-02", accent: C.gold },
     { id: "nature", titleId: "knowledge-03", accent: C.blue },
     { id: "ideas", titleId: "knowledge-04", accent: C.terracotta },
   ] },
-  { number: "07", titleId: "scene-07-title", kicker: "PENUTUP / BAB 07", start: 1008, duration: 172, visual: "closing", cards: [
+  { number: "07", titleId: "scene-07-title", kicker: "PENUTUP / BAB 07", start: 980, duration: 200, visual: "closing", cards: [
     { id: "close-1", titleId: "closing-01", accent: C.sage },
     { id: "close-2", titleId: "closing-02", accent: C.gold },
     { id: "close-3", titleId: "closing-03", accent: C.blue },
@@ -197,7 +197,7 @@ const Scene: React.FC<{ data: SceneData; index: number }> = ({ data, index }) =>
       <div style={{ position: "absolute", right: 70, top: 650, width: 540, height: 220, borderRadius: 28, border: "1px solid rgba(216,184,120,.5)", background: "rgba(255,255,255,.06)", display: "flex", alignItems: "center", justifyContent: "center", transform: `translateY(${Math.sin(frame/18)*5}px)` }}>
         <div style={{ padding: 30, textAlign: "center" }}>
           <div style={{ color: C.gold, fontSize: 20, letterSpacing: 4, marginBottom: 15 }}>KUTIPAN 01</div>
-          <div style={{ fontSize: 42, fontFamily: "Noto Naskh Arabic, serif", direction: "rtl" }}>{copy("quote-arabic-01")}</div>
+          <div style={{ fontSize: 34, lineHeight: 1.5, fontFamily: "Noto Naskh Arabic, serif", direction: "rtl" }}>{copy("quote-arabic-01")}</div>
         </div>
       </div>
       <InfoCard data={{ id: "meaning", titleId: "quote-id-01" }} index={1} frame={frame} count={2} duration={data.duration}/>
@@ -255,7 +255,7 @@ export const AkalSehatEpisode07: React.FC = () => (
         <Scene data={scene} index={index}/>
       </Sequence>
     ))}
-    <Audio src={staticFile("vo-akal.mp3")} volume={1}/>
+    <Audio src={staticFile("audio/teman_baik.mp3")} volume={1}/>
   </AbsoluteFill>
 );
 
