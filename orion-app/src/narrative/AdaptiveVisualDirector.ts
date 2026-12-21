@@ -29,6 +29,12 @@ export type VisualDirectorInput = {
   archetypeOverride?: VisualArchetype;
   /** Optional factual hints from the script/editor; never inferred from numeric values. */
   focalSubject?: string;
+  /** Optional number of visual cards proposed by the storyboard. */
+  cardCount?: number;
+  /** Semantic typography role or manual preset selected by the editor. */
+  typographyRole?: TypographyRole;
+  motionPresetOverride?: MotionPreset;
+  motionIntensity?: MotionIntensity;
 };
 
 export type IntentScore = {
@@ -43,6 +49,7 @@ export type VisualDirectorPlan = {
   scores: IntentScore[];
   rationale: string[];
   warnings: string[];
+  motionPlan: AdaptiveMotionPlan;
   smartMode?: SmartModeDirection;
 };
 
