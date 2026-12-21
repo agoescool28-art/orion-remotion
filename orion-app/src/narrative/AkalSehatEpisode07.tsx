@@ -13,6 +13,7 @@ import {
 import { AKAL_SEHAT_COPY } from "./akalSehatCopy";
 import { validateCopyFields } from "./copyQualityGate";
 import { KineticTypography } from "./KineticTypographyPresets";
+import { NarrativeMotionCue, ObjectFocusPulse } from "./MotionChoreographyV37";
 
 const FPS = 24;
 const DURATION = 1180; // 49.1667s; rounded to the 49.189s source VO.
@@ -212,6 +213,13 @@ const Scene: React.FC<{ data: SceneData; index: number }> = ({ data, index }) =>
   const title = copy(data.titleId);
   return <AbsoluteFill style={{ overflow: "hidden", color: C.white, opacity: interpolate(frame, [0, 8, data.duration - 10, data.duration], [0, 1, 1, 0], clamp) }}>
     <Background frame={frame} scene={index}/>
+    {data.visual === "activity" ? <NarrativeMotionCue mode="activity" delay={24}/> : null}
+    {data.visual === "knowledge" ? <NarrativeMotionCue mode="knowledge" delay={34}/> : null}
+    {data.visual === "reading" ? <NarrativeMotionCue mode="reading" delay={38}/> : null}
+    {data.visual === "closing" ? <NarrativeMotionCue mode="closing" delay={42}/> : null}
+    {data.visual === "opening" || data.visual === "nourish" || data.visual === "reading"
+      ? <ObjectFocusPulse x={545} y={790} frameOffset={24}/>
+      : null}
     <div style={{ position: "absolute", left: 72, top: 105, right: 72, display: "flex", justifyContent: "space-between", alignItems: "center", opacity: inP }}>
       <div style={{ color: C.gold, fontSize: 19, fontWeight: 900, letterSpacing: 3 }}>ORION CREATIVE / {data.kicker}</div>
       <div style={{ color: C.muted, fontSize: 18, letterSpacing: 2 }}>{data.number}/07</div>
