@@ -115,13 +115,11 @@ function autoLayoutType(scene, text, idx, total, theme) {
 }
 
 function extractTitle(scene, text, idx) {
-  const oldTitle = String(scene.title || "").trim();
-  const isStaleAisin = /aisin|2027/i.test(oldTitle) && !/aisin|2027/i.test(text);
-  if (oldTitle.length > 2 && !isStaleAisin) {
-    return oldTitle.toUpperCase();
-  }
-  const trailingJunk = /^(aku|kau|lalu|tapi|dan|yang|di|ke|dari|siapa|bukan|bila|kalau)$/i;
-  const words = cleanCaption(text)
+  const raw = String(scene.title || "").trim();
+  const isStaleAisin = /aisin|2027/i.test(raw) && !/aisin|2027/i.test(text);
+  const source = raw.length > 2 && !isStaleAisin ? raw : text;
+  const trailingJunk = /^(aku|kau|lalu|tapi|dan|yang|di|ke|dari|siapa|bukan|bila|kalau|tak|pernah)$/i;
+  const words = cleanCaption(source)
     .replace(/[.,!?;:"“”]+/g, " ")
     .split(/\s+/)
     .filter(Boolean)
@@ -131,7 +129,6 @@ function extractTitle(scene, text, idx) {
   }
   return words.length > 0 ? words.join(" ").toUpperCase() : `BAGIAN 0${idx + 1}`;
 }
-
 function buildAutoSteps(text) {
   const sentences = cleanCaption(text)
     .split(/(?<=[.!?])\s+/)
@@ -283,7 +280,7 @@ function main() {
     "yang", "untuk", "dengan", "pada", "dari", "dalam", "sebuah", "karena",
     "setiap", "selalu", "pernah", "bukan", "kalau", "suatu", "seolah", "tapi",
     "namun", "ketika", "begitu", "semua", "jadi", "cuma", "bisa", "akan",
-    "sini", "situ", "tadi", "siapa", "mereka", "bilang", "sedang", "padahal",
+    "sini", "situ", "tadi", "siapa", "mereka", "bilang", "sedang", "padahal", "soal",
   ]);
 
   for (let idx = 0; idx < scenes.length; idx++) {
