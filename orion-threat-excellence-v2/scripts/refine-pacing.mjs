@@ -349,8 +349,9 @@ function main() {
   const updated = {
     ...manifest,
     theme,
-    bgColor: manifest.bgColor || palette.bgColor,
-    accentColor: manifest.accentColor || palette.accentColor,
+    theme,
+    bgColor: palette.bgColor,
+    accentColor: palette.accentColor,
     width: 1080,
     height: 1920,
     fps,
