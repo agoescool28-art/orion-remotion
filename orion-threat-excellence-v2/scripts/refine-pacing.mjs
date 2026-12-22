@@ -299,11 +299,22 @@ function main() {
 
     const autoSteps = buildAutoSteps(baseText);
     const autoMetrics = layoutType === "metric-chart" ? buildAutoMetrics(baseText) : undefined;
-    const stackWords = baseText
-      .split(/\s+/)
-      .filter((w) => w.length >= 5)
+    const STOPWORDS = new Set([
+      "yang", "untuk", "dengan", "pada", "dari", "dalam", "sebuah", "karena",
+      "setiap", "selalu", "pernah", "bukan", "kalau", "suatu", "seolah", "tapi",
+      "namun", "ketika", "begitu", "semua", "jadi", "cuma", "bisa", "akan",
+      "sini", "situ", "tadi", "siapa", "mereka", "bilang", "sedang", "padahal",
+    ]);
+
+    const stackWords = [...new Set(
+      baseText
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length >= 4 && !STOPWORDS.has(w))
+    )]
       .slice(0, 3)
-      .map((w) => w.replace(/[^a-zA-Z0-9-]/g, "").toUpperCase());
+      .map((w) => w.toUpperCase());
 
     refined.push({
       ...sc,
