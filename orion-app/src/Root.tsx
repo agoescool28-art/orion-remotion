@@ -6,6 +6,7 @@ import { validateAkalSehatEpisode07 } from "./narrative/validateAkalSehatEpisode
 import { AkalSehatEpisode07, AKAL_SEHAT_EPISODE_07_DURATION } from "./narrative/AkalSehatEpisode07";
 import { OrionV39PerformanceDemo, ORION_V39_DEMO_DURATION } from "./narrative/OrionV39PerformanceDemo";
 import { OrionV310ActionStoryDemo, ORION_V310_DEMO_DURATION } from "./narrative/OrionV310ActionStoryDemo";
+import { OrionV311InteractionDemo, ORION_V311_DEMO_DURATION } from "./narrative/OrionV311InteractionDemo";
 import { validateCopyFields } from "./narrative/copyQualityGate";
 import { validateAdaptiveMotionDirector } from "./narrative/AdaptiveMotionDirector";
 import { FullNarrative } from "./FullNarrative";
@@ -62,6 +63,14 @@ export const RemotionRoot: React.FC = () => {
         id="ORION-V3-10-ACTION-STORY-DEMO"
         component={OrionV310ActionStoryDemo}
         durationInFrames={ORION_V310_DEMO_DURATION}
+        fps={24}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="ORION-V3-11-INTERACTION-DEMO"
+        component={OrionV311InteractionDemo}
+        durationInFrames={ORION_V311_DEMO_DURATION}
         fps={24}
         width={1080}
         height={1920}
