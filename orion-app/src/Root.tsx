@@ -59,6 +59,14 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
       />
       <Composition
+        id="ORION-V3-10-ACTION-STORY-DEMO"
+        component={OrionV310ActionStoryDemo}
+        durationInFrames={ORION_V310_DEMO_DURATION}
+        fps={24}
+        width={1080}
+        height={1920}
+      />
+      <Composition
         id="ORION-AKAL-SEHAT-BAB-07"
         component={AkalSehatEpisode07}
         durationInFrames={AKAL_SEHAT_EPISODE_07_DURATION}
