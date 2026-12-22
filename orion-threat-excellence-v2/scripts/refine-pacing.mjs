@@ -50,6 +50,12 @@ function cleanCaption(text = "") {
     .trim();
 }
 
+function trimCaption(text = "", maxLen = 125) {
+  const clean = cleanCaption(text);
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, maxLen - 3).replace(/\s+\S*$/, "").trim()}...`;
+}
+
 function getAudioDurationSec(audioFile) {
   if (!audioFile) return null;
   const fullPath = path.join(ROOT, "public", audioFile);
@@ -75,7 +81,8 @@ function getAudioDurationSec(audioFile) {
   }
 }
 
-function detectTheme(manifest, fullText) {
+function detectTheme(manifest, fullText, isCalendarMode) {
+  if (isCalendarMode) return "dark-glass";
   const t = fullText.toLowerCase();
   if (/(korek|bara|kopi|sunyi|malam|gelap|noir|api|asap|hangus|rokok)/.test(t)) {
     return "warm-noir";
@@ -87,7 +94,8 @@ function detectTheme(manifest, fullText) {
   return "dark-glass";
 }
 
-function autoLayoutType(scene, text, idx, total, theme) {
+function autoLayoutType(scene, text, idx, total, theme, isCalendarMode) {
+  if (isCalendarMode && scene.layoutType) return scene.layoutType;
   const lower = text.toLowerCase();
 
   if (theme === "warm-noir") {
@@ -109,14 +117,12 @@ function autoLayoutType(scene, text, idx, total, theme) {
     return "split-comparison";
   }
   if (idx === total - 1) return "cycle-loop";
-  const numMatches = text.match(/\b\d+([.,]\d+)?\b/g) || [];
-  if (numMatches.length >= 3) return "metric-chart";
   return "bullet-cards";
 }
 
-function extractTitle(scene, text, idx) {
+function extractTitle(scene, text, idx, isCalendarMode) {
   const raw = String(scene.title || "").trim();
-  const isStaleAisin = /aisin|2027/i.test(raw) && !/aisin|2027/i.test(text);
+  const isStaleAisin = !isCalendarMode && /aisin|2027/i.test(raw);
   const source = raw.length > 2 && !isStaleAisin ? raw : text;
   const trailingJunk = /^(aku|kau|lalu|tapi|dan|yang|di|ke|dari|siapa|bukan|bila|kalau|tak|pernah)$/i;
   const words = cleanCaption(source)
@@ -129,6 +135,7 @@ function extractTitle(scene, text, idx) {
   }
   return words.length > 0 ? words.join(" ").toUpperCase() : `BAGIAN 0${idx + 1}`;
 }
+
 function buildAutoSteps(text) {
   const sentences = cleanCaption(text)
     .split(/(?<=[.!?])\s+/)
@@ -141,7 +148,7 @@ function buildAutoSteps(text) {
     const title = words.slice(0, 3).join(" ").replace(/[.,!?;:]+$/, "").toUpperCase();
     return {
       title: title || `POIN ${i + 1}`,
-      detail: s,
+      detail: trimCaption(s, 95),
       icon: icons[i % icons.length],
     };
   });
@@ -265,7 +272,11 @@ function main() {
     ...(Array.isArray(segments) ? segments.map((s) => s.text || "") : []),
   ].join(" ");
 
-  const theme = detectTheme(manifest, allText);
+  const isCalendarMode =
+    manifest.mode === "calendar" ||
+    /(aisin|kalender\s+kerja)/i.test(`${manifest.title || ""} ${manifest.audioFile || ""}`);
+
+  const theme = detectTheme(manifest, allText, isCalendarMode);
   const palette = THEME_PALETTES[theme];
   const minScenes = totalSec >= 120 ? 6 : 5;
   const scenes = ensureMinimumScenes(rawScenes, Array.isArray(segments) ? segments : [], minScenes);
@@ -304,13 +315,38 @@ function main() {
     const sliceText = cleanCaption(slice.map((s) => s?.text || "").join(" "));
     const baseText = sliceText || cleanCaption(sc.narration || sc.subtitle || sc.title || "");
 
-    const layoutType = autoLayoutType(sc, baseText, idx, scenes.length, theme);
-    const cardAnimation = sc.cardAnimation || PRESET_10[idx % PRESET_10.length];
-    const title = extractTitle(sc, baseText, idx);
-    const subtitleSegments = buildSubtitleSegments(slice, startSec, durSec, baseText);
-
     const autoSteps = buildAutoSteps(baseText);
-    const autoMetrics = layoutType === "metric-chart" ? buildAutoMetrics(baseText) : undefined;
+    const detectedMetrics =
+      sc.visualData?.metrics?.length ? sc.visualData.metrics : buildAutoMetrics(baseText);
+    const detectedKpiCards =
+      Array.isArray(sc.kpiCards) && sc.kpiCards.length > 0 ? sc.kpiCards : detectedMetrics;
+
+    let layoutType = autoLayoutType(sc, baseText, idx, scenes.length, theme, isCalendarMode);
+
+    // 1. Cegah GATE ERROR: jangan pakai metric-chart kalau metrics/kpiCards kosong
+    if (layoutType === "metric-chart" && (!detectedKpiCards || detectedKpiCards.length === 0)) {
+      layoutType = "bullet-cards";
+    }
+
+    // 2. Cegah duplikasi signature berurutan (non-calendar)
+    if (!isCalendarMode && idx > 0) {
+      const prevLayout = refined[idx - 1].layoutType;
+      if (layoutType === prevLayout) {
+        if (theme === "warm-noir") {
+          layoutType = layoutType === "noir-stack" ? "noir-spark" : "noir-stack";
+        } else {
+          const pool = ["bullet-cards", "split-comparison", "cycle-loop"];
+          layoutType = pool.find((p) => p !== prevLayout) || "split-comparison";
+        }
+      }
+    }
+
+    const autoMetrics = layoutType === "metric-chart" ? detectedMetrics : undefined;
+    const cardAnimation = sc.cardAnimation || PRESET_10[idx % PRESET_10.length];
+    const title = extractTitle(sc, baseText, idx, isCalendarMode);
+    const subtitleSegments = buildSubtitleSegments(slice, startSec, durSec, baseText);
+    const safeSubtitle = trimCaption(subtitleSegments[0]?.text || baseText, 125);
+
     const stackWords = [
       ...new Set(
         baseText
@@ -328,7 +364,7 @@ function main() {
       id: idx + 1,
       chapterLabel: sc.chapterLabel || `${String(idx + 1).padStart(2, "0")} • ${palette.label}`,
       title,
-      archetype: layoutType,
+      archetype: isCalendarMode && sc.archetype ? sc.archetype : layoutType,
       layoutType,
       cardAnimation,
       startFrame: cursorFrame,
@@ -337,14 +373,15 @@ function main() {
       durationInSeconds: durSec,
       startSec,
       endSec,
-      subtitle: subtitleSegments[0]?.text || baseText.slice(0, 96),
+      subtitle: safeSubtitle,
       narration: baseText,
       subtitleSegments,
+      kpiCards: layoutType === "metric-chart" ? detectedKpiCards : undefined,
       visualData: {
         ...(sc.visualData || {}),
         cardAnimation,
         highlightWord: sc.visualData?.highlightWord || title,
-        kicker: sc.visualData?.kicker || subtitleSegments[0]?.text || "",
+        kicker: sc.visualData?.kicker || safeSubtitle,
         eyebrow: sc.visualData?.eyebrow || palette.label,
         steps: sc.visualData?.steps?.length ? sc.visualData.steps : autoSteps,
         metrics: sc.visualData?.metrics?.length ? sc.visualData.metrics : autoMetrics,
@@ -363,6 +400,7 @@ function main() {
   const finalFrames = refined.reduce((acc, s) => acc + s.durationInFrames, 0);
   const updated = {
     ...manifest,
+    mode: isCalendarMode ? "calendar" : "auto",
     theme,
     bgColor: palette.bgColor,
     accentColor: palette.accentColor,
@@ -388,7 +426,7 @@ function main() {
   }
 
   console.log(
-    `[SMART AUTO OK] theme=${theme} | ${refined.length} scenes | ${updated.durationSeconds}s (${finalFrames} frames).`
+    `[SMART AUTO OK] mode=${updated.mode} | theme=${theme} | ${refined.length} scenes | ${updated.durationSeconds}s (${finalFrames} frames).`
   );
 }
 
