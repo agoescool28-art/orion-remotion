@@ -17,7 +17,6 @@ const Character: React.FC<{frame:number}> = ({frame:f}) => {
   const shoulder={x:345,y:1030};
   const handX=interpolate(f,[0,88,126,146,288],[390,438,520,520,500],clamp);
   const handY=interpolate(f,[0,88,126,146,288],[1160,1120,1110,1110,1098],clamp);
-  const armAngle=interpolate(f,[0,80,126,146,288],[8,-28,-65,-62,-48],clamp);
   return <g transform={`translate(${x} ${(1-enter)*100+walk*Math.abs(step)*7}) translate(270 0) rotate(${torso} 0 0) scale(${enter}) translate(-270 0)`}>
     <ellipse cx="270" cy="1510" rx="110" ry="16" fill="#000" opacity=".22"/>
     <path d="M218 1260 L207 1480 Q230 1495 254 1480 L266 1270Z" fill="#304650"/>
