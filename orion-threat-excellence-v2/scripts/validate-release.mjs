@@ -49,6 +49,9 @@ function main() {
   const manifest = raw.manifest || raw;
   const fps = Number(manifest.fps || 30);
   const scenes = Array.isArray(manifest.scenes) ? manifest.scenes : [];
+  const isCalendarMode =
+    manifest.mode === "calendar" ||
+    /kalender\s+kerja|aisin/i.test(String(manifest.title || ""));
 
   if (manifest.width !== 1080 || manifest.height !== 1920) {
     errors.push(`Resolusi harus 1080x1920, ditemukan ${manifest.width}x${manifest.height}.`);
@@ -63,7 +66,9 @@ function main() {
 
   scenes.forEach((sc, idx) => {
     const id = sc.id ?? idx + 1;
-    const durFrames = Number(sc.durationInFrames || Math.round((sc.durationInSeconds || 0) * fps));
+    const durFrames = Number(
+      sc.durationInFrames || Math.round((sc.durationInSeconds || 0) * fps)
+    );
     if (!Number.isFinite(durFrames) || durFrames < fps * 4) {
       errors.push(`Scene ${id}: durasi terlalu pendek (${durFrames} frames).`);
     }
@@ -72,7 +77,11 @@ function main() {
     const arch = sc.archetype || "unknown";
     const layout = sc.layoutType || "unknown";
     const sig = `${arch}:${layout}`;
-    if (idx > 0 && sig === prevSignature && !["callout-split", "calendar-spotlight"].includes(arch)) {
+    if (
+      idx > 0 &&
+      sig === prevSignature &&
+      !["callout-split", "calendar-spotlight", "noir-stack", "noir-spark"].includes(arch)
+    ) {
       warnings.push(`Scene ${id}: duplikasi signature berurutan (${sig}).`);
     }
     prevSignature = sig;
@@ -80,15 +89,18 @@ function main() {
     const vd = sc.visualData || {};
     const cal = sc.calendarData || vd.calendarData || {};
 
+    // KPI check: wajib >= 4 hanya di mode kalender; mode umum cukup >= 1 jika pakai metric-chart
     if (layout === "metric-chart" || arch === "kpi-stagger") {
-      const metricsOk = Array.isArray(vd.metrics) && vd.metrics.length >= 4;
-      const kpiOk = Array.isArray(sc.kpiCards) && sc.kpiCards.length >= 4;
+      const minItems = isCalendarMode ? 4 : 1;
+      const metricsOk = Array.isArray(vd.metrics) && vd.metrics.length >= minItems;
+      const kpiOk = Array.isArray(sc.kpiCards) && sc.kpiCards.length >= minItems;
       if (!metricsOk && !kpiOk) {
         errors.push(`Scene ${id} (KPI): metrics/kpiCards kosong.`);
       }
     }
 
-    if (layout === "split-comparison" || arch === "shift-matrix") {
+    // Shift/Split check: hanya wajib jika archetype memang shift-matrix atau mode kalender
+    if (arch === "shift-matrix" || (isCalendarMode && layout === "split-comparison")) {
       const hasRules = Array.isArray(cal.shiftRules) && cal.shiftRules.length >= 2;
       const hasSides = Boolean(vd.leftSide && vd.rightSide);
       if (!hasRules && !hasSides) {
@@ -96,7 +108,8 @@ function main() {
       }
     }
 
-    if (layout === "cycle-loop" || arch === "bar-race") {
+    // 12-month check: hanya wajib untuk bar-race atau cycle-loop di mode kalender
+    if (arch === "bar-race" || (isCalendarMode && layout === "cycle-loop")) {
       const monthly = vd.monthlyDays || cal.monthlyDays || sc.monthlyBreakdown;
       if (!Array.isArray(monthly) || monthly.length !== 12) {
         errors.push(`Scene ${id} (12M): data bulanan tidak lengkap (wajib 12 item).`);
