@@ -228,10 +228,10 @@ function detectTheme(fullText, parsedJson, isCorporateCalendar) {
   if (isCorporateCalendar) return "dark-glass";
   if (parsedJson?.theme && THEME_PALETTES[parsedJson.theme]) return parsedJson.theme;
   const t = fullText.toLowerCase();
-  if (/(korek|bara|kopi|sunyi|malam|gelap|noir|api|asap|hangus|rokok)/.test(t)) {
+  if (/\b(korek|bara|kopi|sunyi|malam|gelap|noir|api|asap|hangus|rokok)\b/.test(t)) {
     return "warm-noir";
   }
-  if (/(sejarah|sirah|tokoh|biografi|ulama|pesantren|klender|nusantara|hikmah)/.test(t)) {
+  if (/\b(sejarah|sirah|tokoh|biografi|ulama|pesantren|klender|nusantara|hikmah)\b/.test(t)) {
     return "editorial-paper";
   }
   return "dark-glass";
