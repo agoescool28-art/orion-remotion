@@ -73,7 +73,7 @@ function getCardMotionStyle(
   fps: number,
   sceneDurationInFrames: number
 ): React.CSSProperties {
-  const f = Math.max(0, frame - index * 5);
+  const f = Math.max(0, frame - index * 2);
   const p = spring({ frame: f, fps, config: { damping: 15, stiffness: 140 } });
   const t = frame / Math.max(1, fps);
   const progress = Math.min(1, Math.max(0, frame / Math.max(1, sceneDurationInFrames)));
