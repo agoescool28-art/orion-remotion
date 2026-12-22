@@ -42,12 +42,13 @@ function cleanCaption(text = "") {
   return String(text)
     .replace(/\b(?:Icin|Isin|Izin|IIN|Aysin|Ishin)\b/gi, "Aisin")
     .replace(/\bstock\s+of\s+nam[ae]\b/gi, "stock opname")
+    .replace(/\bmejatong\s+krongan\b/gi, "meja tongkrongan")
+    .replace(/\bmencari\s+ku\b/gi, "mencariku")
     .replace(/\b(\d{1,2})\s+setengah(\s+hari)?\b/gi, "$1,5 hari")
     .replace(/\bjatwal(\w*)\b/gi, "jadwal$1")
     .replace(/\s+/g, " ")
     .trim();
 }
-
 function getAudioDurationSec(audioFile) {
   if (!audioFile) return null;
   const fullPath = path.join(ROOT, "public", audioFile);
@@ -74,7 +75,6 @@ function getAudioDurationSec(audioFile) {
 }
 
 function detectTheme(manifest, fullText) {
-  if (manifest.theme && THEME_PALETTES[manifest.theme]) return manifest.theme;
   const t = fullText.toLowerCase();
   if (/(korek|bara|kopi|sunyi|malam|gelap|noir|api|asap|hangus|rokok)/.test(t)) {
     return "warm-noir";
@@ -82,11 +82,10 @@ function detectTheme(manifest, fullText) {
   if (/(sejarah|sirah|tokoh|biografi|ulama|pesantren|klender|nusantara|hikmah)/.test(t)) {
     return "editorial-paper";
   }
+  if (manifest.theme && THEME_PALETTES[manifest.theme]) return manifest.theme;
   return "dark-glass";
 }
-
 function autoLayoutType(scene, text, idx, total, theme) {
-  if (scene.layoutType) return scene.layoutType;
   const lower = text.toLowerCase();
 
   if (theme === "warm-noir") {
@@ -97,6 +96,13 @@ function autoLayoutType(scene, text, idx, total, theme) {
     return idx % 2 === 0 ? "noir-hero" : "noir-stack";
   }
 
+  if (scene.layoutType) return scene.layoutType;
+  if (Array.isArray(scene.visualData?.metrics) && scene.visualData.metrics.length > 0) {
+    return "metric-chart";
+  }
+  if (idx === total - 1) return "cycle-loop";
+  return "bullet-cards";
+}
   if (Array.isArray(scene.visualData?.metrics) && scene.visualData.metrics.length > 0) {
     return "metric-chart";
   }
@@ -113,13 +119,14 @@ function autoLayoutType(scene, text, idx, total, theme) {
 }
 
 function extractTitle(scene, text, idx) {
-  if (scene.title && String(scene.title).trim().length > 2) {
-    return String(scene.title).trim().toUpperCase();
+  const oldTitle = String(scene.title || "").trim();
+  const isStaleAisin = /aisin|2027/i.test(oldTitle) && !/aisin|2027/i.test(text);
+  if (oldTitle.length > 2 && !isStaleAisin) {
+    return oldTitle.toUpperCase();
   }
   const words = cleanCaption(text).split(/\s+/).filter(Boolean).slice(0, 4);
   return words.length > 0 ? words.join(" ").toUpperCase() : `BAGIAN 0${idx + 1}`;
 }
-
 function buildAutoSteps(text) {
   const sentences = cleanCaption(text)
     .split(/(?<=[.!?])\s+/)
