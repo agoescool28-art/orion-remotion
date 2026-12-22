@@ -49,6 +49,7 @@ function cleanCaption(text = "") {
     .replace(/\s+/g, " ")
     .trim();
 }
+
 function getAudioDurationSec(audioFile) {
   if (!audioFile) return null;
   const fullPath = path.join(ROOT, "public", audioFile);
@@ -85,6 +86,7 @@ function detectTheme(manifest, fullText) {
   if (manifest.theme && THEME_PALETTES[manifest.theme]) return manifest.theme;
   return "dark-glass";
 }
+
 function autoLayoutType(scene, text, idx, total, theme) {
   const lower = text.toLowerCase();
 
@@ -97,12 +99,6 @@ function autoLayoutType(scene, text, idx, total, theme) {
   }
 
   if (scene.layoutType) return scene.layoutType;
-  if (Array.isArray(scene.visualData?.metrics) && scene.visualData.metrics.length > 0) {
-    return "metric-chart";
-  }
-  if (idx === total - 1) return "cycle-loop";
-  return "bullet-cards";
-}
   if (Array.isArray(scene.visualData?.metrics) && scene.visualData.metrics.length > 0) {
     return "metric-chart";
   }
@@ -127,6 +123,7 @@ function extractTitle(scene, text, idx) {
   const words = cleanCaption(text).split(/\s+/).filter(Boolean).slice(0, 4);
   return words.length > 0 ? words.join(" ").toUpperCase() : `BAGIAN 0${idx + 1}`;
 }
+
 function buildAutoSteps(text) {
   const sentences = cleanCaption(text)
     .split(/(?<=[.!?])\s+/)
@@ -348,7 +345,6 @@ function main() {
   const finalFrames = refined.reduce((acc, s) => acc + s.durationInFrames, 0);
   const updated = {
     ...manifest,
-    theme,
     theme,
     bgColor: palette.bgColor,
     accentColor: palette.accentColor,
