@@ -176,20 +176,23 @@ const SCENE_BLUEPRINTS = [
 
 function cleanCaption(text = "") {
   return String(text)
-    .replace(/\b(?:Icin|Isin|Izin|Aysin|Ishin)\b/gi, "Aisin")
+    .replace(/\b(?:Icin|Isin|Izin|IIN|Aysin|Ishin)\b/gi, "Aisin")
     .replace(/\bstock\s+of\s+nama\b/gi, "stock opname")
     .replace(/\bstock\s+of\s+name\b/gi, "stock opname")
     .replace(/\b(\d{1,2})\s+setengah(\s+hari)?\b/gi, "$1,5 hari")
-    .replace(/(\d{1,2})\.30\b/g, "$1,5 hari")
+    // Hanya 13.30 / 19.30 / 20.30 / 21.30 (bukan 22) yang diubah ke ,5 hari
+    .replace(/\b(13|19|20|21)\.30\b/g, "$1,5 hari")
+    .replace(/\b22\.(?:30|00)\b/g, "22 hari")
+    .replace(/\b22,5\s+hari\b/gi, "22 hari")
     .replace(/\b(\d{1,2})\.00\b/g, "$1 hari")
     .replace(/\bMay\b/g, "Mei")
-    .replace(/\bjatwal\b/gi, "jadwal")
-    .replace(/\bMuhammad\s+S\.?(?:\s*A\.?W\.?)?(?:\s+Awale)?\b/gi, "Muhammad SAW")
+    .replace(/\bChristus\b/gi, "Kristus")
+    .replace(/\bjatwal(\w*)\b/gi, "jadwal$1")
+    .replace(/\bMuhammad\s+(?:Es|S\.?)(?:\s*A\.?W\.?)?(?:\s+Awale)?\b/gi, "Muhammad SAW")
     .replace(/\bSAW\.?\s+Awale\b/gi, "SAW")
     .replace(/\s+/g, " ")
     .trim();
 }
-
 function toShortCaption(text = "", maxLen = 112) {
   const cleaned = cleanCaption(text);
   if (!cleaned) return "";
