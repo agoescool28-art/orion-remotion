@@ -40,7 +40,7 @@ const THEME_PALETTES = {
 
 function cleanCaption(text = "") {
   return String(text)
-    .replace(/\b(?:Icin|Isin|Izin|IIN|Aysin|Ishin)\b/gi, "Aisin"}
+    .replace(/\b(?:Icin|Isin|Izin|IIN|Aysin|Ishin)\b/gi, "Aisin")
     .replace(/\bstock\s+of\s+nam[ae]\b/gi, "stock opname")
     .replace(/\bmejatong\s+krongan\b/gi, "meja tongkrongan")
     .replace(/\bmencari\s+ku\b/gi, "mencariku")
@@ -102,8 +102,8 @@ function autoLayoutType(scene, text, idx, total, theme, isCalendarMode) {
   if (theme === "warm-noir") {
     if (idx === 0) return "noir-hero";
     if (idx === total - 1) return "noir-ember";
-    if (/(api|bara|percik|menyala|risiko|hangus|asap|gesek)/.test(lower)) return "noir-spark";
-    if (/(dipakai|dibuang|habis|diabaikan|ironi|padam|kosong)/.test(lower)) return "noir-stack";
+    if (/\b(api|bara|percik|menyala|risiko|hangus|asap|gesek)\b/.test(lower)) return "noir-spark";
+    if (/\b(dipakai|dibuang|habis|diabaikan|ironi|padam|kosong)\b/.test(lower)) return "noir-stack";
     return idx % 2 === 0 ? "noir-hero" : "noir-stack";
   }
 
@@ -114,7 +114,7 @@ function autoLayoutType(scene, text, idx, total, theme, isCalendarMode) {
   if (scene.visualData?.leftSide || scene.visualData?.rightSide) {
     return "split-comparison";
   }
-  if (/(vs|banding|perbedaan|sebelum|sesudah|shift|kelebihan|kekurangan)/.test(lower)) {
+  if (/\b(vs|banding|perbedaan|sebelum|sesudah|shift|kelebihan|kekurangan)\b/.test(lower)) {
     return "split-comparison";
   }
   if (idx === total - 1) return "cycle-loop";
@@ -125,7 +125,7 @@ function extractTitle(scene, text, idx, isCalendarMode) {
   const raw = String(scene.title || "").trim();
   const isStaleAisin = !isCalendarMode && /aisin|2027/i.test(raw);
   const source = raw.length > 2 && !isStaleAisin ? raw : text;
-  const trailingJunk = /^(aku|kau|lalu|tapi|dan|yang|di|ke|dari|siapa|bukan|bila|kalau|tak|pernah)$/i;
+  const trailingJunk = /^(aku|kau|lalu|tapi|dan|yang|di|ke|dari|siapa|bukan|bila|kalau|tak|pernah|nggak|tidak|bisa)$/i;
   const words = cleanCaption(source)
     .replace(/[.,!?;:"“”]+/g, " ")
     .split(/\s+/)
@@ -324,12 +324,10 @@ function main() {
 
     let layoutType = autoLayoutType(sc, baseText, idx, scenes.length, theme, isCalendarMode);
 
-    // 1. Cegah GATE ERROR: jangan pakai metric-chart kalau metrics/kpiCards kosong
     if (layoutType === "metric-chart" && (!detectedKpiCards || detectedKpiCards.length === 0)) {
       layoutType = "bullet-cards";
     }
 
-    // 2. Cegah duplikasi signature berurutan (non-calendar)
     if (!isCalendarMode && idx > 0) {
       const prevLayout = refined[idx - 1].layoutType;
       if (layoutType === prevLayout) {
