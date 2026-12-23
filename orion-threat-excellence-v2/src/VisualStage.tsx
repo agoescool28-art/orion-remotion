@@ -283,7 +283,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // 2. Noir Spark / Stack
+   // 2. Noir Spark / Stack
   if (layoutType === "noir-spark" || layoutType === "noir-stack") {
     const words = mergedData.stackWords || ["FOKUS", "PROSES", "MAKNA"];
     const activeIdx = Math.min(words.length - 1, Math.floor(progress * words.length));
@@ -296,3 +296,135 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           {words.map((word, idx) => {
             const isActive = idx === activeIdx;
             return (
+              <div
+                key={`${word}-${idx}`}
+                style={{
+                  background: isActive ? "rgba(255,106,26,0.16)" : cardBg,
+                  border: isActive ? `2.5px solid ${accentColor}` : borderStyle,
+                  borderRadius: 22,
+                  padding: "24px 28px",
+                  ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, safeDuration),
+                }}
+              >
+                <div style={{ fontSize: 52, fontWeight: 900, color: isActive ? accentColor : textColor, letterSpacing: 2 }}>
+                  {word}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {progressBar}
+      </div>
+    );
+  }
+
+  // 3. Metric Chart (universal)
+  if (layoutType === "metric-chart" && mergedData.metrics?.length) {
+    return (
+      <div style={wrapStyle}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, flex: 1, alignContent: "center" }}>
+          {mergedData.metrics.map((m, idx) => (
+            <div
+              key={`${m.label}-${idx}`}
+              style={{
+                background: cardBg,
+                border: borderStyle,
+                borderRadius: 24,
+                padding: 28,
+                ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, safeDuration),
+              }}
+            >
+              <div style={{ fontSize: 64, fontWeight: 900, color: accentColor, lineHeight: 1 }}>
+                {m.value}
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: textColor, marginTop: 10 }}>
+                {m.label}
+              </div>
+            </div>
+          ))}
+        </div>
+        {progressBar}
+      </div>
+    );
+  }
+
+  // 4. Split Comparison / Cycle Loop / Bullet Cards + SmartBeat SVG Cue
+  const steps = mergedData.steps || [];
+  return (
+    <div style={wrapStyle}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <div style={{ fontSize: 19, fontWeight: 800, color: accentColor, letterSpacing: 2 }}>
+          {mergedData.eyebrow || "RINGKASAN"}
+        </div>
+        {mergedData.metricBadge && (
+          <div
+            style={{
+              fontSize: 18,
+              fontWeight: 900,
+              color: "#08111E",
+              background: accentColor,
+              padding: "6px 14px",
+              borderRadius: 999,
+              letterSpacing: 0.6,
+            }}
+          >
+            {mergedData.metricBadge}
+          </div>
+        )}
+      </div>
+
+      {mergedData.visualCue && (
+        <div style={{ display: "flex", justifyContent: "center", alignItems: "center" }}>
+          <VisualCueGraphic cue={mergedData.visualCue} accentColor={accentColor} />
+        </div>
+      )}
+
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 18 }}>
+        {(steps.length > 0 ? steps : [{ title: mergedData.highlightWord || "POIN UTAMA", detail: mergedData.kicker }]).map(
+          (step, idx) => (
+            <div
+              key={`${step.title}-${idx}`}
+              style={{
+                background: cardBg,
+                border: borderStyle,
+                borderRadius: 22,
+                padding: "22px 24px",
+                display: "flex",
+                alignItems: "center",
+                gap: 18,
+                ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, safeDuration),
+              }}
+            >
+              <div
+                style={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: 14,
+                  background: accentColor,
+                  color: "#0F172A",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 24,
+                  fontWeight: 900,
+                  flexShrink: 0,
+                }}
+              >
+                {ICONS[step.icon || "check"] || "✦"}
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 28, fontWeight: 900, color: textColor }}>{step.title}</div>
+                {step.detail && (
+                  <div style={{ fontSize: 21, fontWeight: 600, color: subTextColor, marginTop: 4, lineHeight: 1.3 }}>
+                    {step.detail}
+                  </div>
+                )}
+              </div>
+            </div>
+          )
+        )}
+      </div>
+      {progressBar}
+    </div>
+  );
+};
