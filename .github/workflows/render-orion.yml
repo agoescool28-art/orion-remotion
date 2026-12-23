@@ -6,7 +6,7 @@ on:
       composition:
         description: "ID Komposisi Remotion"
         required: true
-        default: "MainVideo"
+        default: "DynamicMotionVideo"
       render_mp4:
         description: "Ikut render MP4 penuh?"
         type: boolean
