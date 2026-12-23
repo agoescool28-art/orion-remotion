@@ -240,7 +240,7 @@ export const VisualCueGraphic: React.FC<{
       <svg width={220} height={220} viewBox="0 0 220 220">
         <defs>
           <clipPath id="conveyor-clip">
-            <rect x={12} y={70} width={196} height={96} />
+            <rect x={2} y={70} width={216} height={96} />
           </clipPath>
         </defs>
         <line
