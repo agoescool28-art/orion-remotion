@@ -23,6 +23,7 @@ export interface VisualStep {
 export interface VisualData {
   eyebrow?: string;
   kicker?: string;
+  statusLabel?: string;
   highlightWord?: string;
   tags?: string[];
   steps?: VisualStep[];
@@ -48,16 +49,6 @@ interface VisualStageProps {
   cardAnimation?: CardAnimationPreset;
 }
 
-const ICONS: Record<string, string> = {
-  shield: "🛡️",
-  bolt: "⚡",
-  check: "✅",
-  alert: "⚠️",
-  chart: "📊",
-  gear: "⚙️",
-  fire: "🔥",
-};
-
 const PRESET_10: CardAnimationPreset[] = [
   "scale-pop",
   "slide-in",
@@ -70,6 +61,13 @@ const PRESET_10: CardAnimationPreset[] = [
   "orbit-card",
   "morph-card",
 ];
+
+const CUE_META: Record<string, { index: string; status: string }> = {
+  "radar-pulse": { index: "01", status: "ACTIVE" },
+  "node-mesh": { index: "02", status: "SYNCED" },
+  "shield-lock": { index: "03", status: "VERIFIED" },
+  "audit-timeline": { index: "04", status: "AUDITED" },
+};
 
 function getCardMotionStyle(
   preset: CardAnimationPreset,
@@ -134,7 +132,7 @@ function getCardMotionStyle(
 
 export const VisualStage: React.FC<VisualStageProps> = ({
   layoutType,
-  theme = "dark-glass",
+  theme = "claude-blueprint",
   accentColor,
   visualData,
   smartBeat,
@@ -152,6 +150,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     ? {
         ...visualData,
         eyebrow: visualData?.eyebrow || smartBeat.badge || smartBeat.kicker,
+        statusLabel: visualData?.statusLabel || smartBeat.status,
         highlightWord: visualData?.highlightWord || smartBeat.headline || smartBeat.title,
         kicker: visualData?.kicker || smartBeat.subheadline || smartBeat.subtitle,
         visualCue: visualData?.visualCue || smartBeat.visualCue,
@@ -164,12 +163,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                 {
                   title: smartBeat.headline || smartBeat.title || "POIN UTAMA",
                   detail: smartBeat.subheadline || smartBeat.subtitle,
-                  icon:
-                    smartBeat.visualCue === "shield-lock"
-                      ? "shield"
-                      : smartBeat.visualCue === "node-mesh"
-                      ? "chart"
-                      : "bolt",
                 },
               ],
       }
@@ -206,7 +199,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     : isNoir
     ? "rgba(13,14,18,0.82)"
     : isBlueprint
-    ? "rgba(11,18,32,0.86)"
+    ? "rgba(11,18,32,0.88)"
     : "rgba(15,23,42,0.88)";
   const textColor = isPaper ? "#0F172A" : isNoir ? "#E6D5B8" : "#F8FAFC";
   const subTextColor = isPaper ? "#475569" : isNoir ? "rgba(230,213,184,0.75)" : "#CBD5E1";
@@ -250,7 +243,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     </div>
   );
 
-  // 1. Noir Hero / Closing Ember
   if (layoutType === "noir-hero" || layoutType === "noir-ember") {
     const isEnd = layoutType === "noir-ember";
     return (
@@ -283,7 +275,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-   // 2. Noir Spark / Stack
   if (layoutType === "noir-spark" || layoutType === "noir-stack") {
     const words = mergedData.stackWords || ["FOKUS", "PROSES", "MAKNA"];
     const activeIdx = Math.min(words.length - 1, Math.floor(progress * words.length));
@@ -298,155 +289,3 @@ export const VisualStage: React.FC<VisualStageProps> = ({
             return (
               <div
                 key={`${word}-${idx}`}
-                style={{
-                  background: isActive ? "rgba(255,106,26,0.16)" : cardBg,
-                  border: isActive ? `2.5px solid ${accentColor}` : borderStyle,
-                  borderRadius: 22,
-                  padding: "24px 28px",
-                  ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, safeDuration),
-                }}
-              >
-                <div style={{ fontSize: 52, fontWeight: 900, color: isActive ? accentColor : textColor, letterSpacing: 2 }}>
-                  {word}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {progressBar}
-      </div>
-    );
-  }
-
-  // 3. Metric Chart (universal)
-  if (layoutType === "metric-chart" && mergedData.metrics?.length) {
-    return (
-      <div style={wrapStyle}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, flex: 1, alignContent: "center" }}>
-          {mergedData.metrics.map((m, idx) => (
-            <div
-              key={`${m.label}-${idx}`}
-              style={{
-                background: cardBg,
-                border: borderStyle,
-                borderRadius: 24,
-                padding: 28,
-                ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, safeDuration),
-              }}
-            >
-              <div style={{ fontSize: 64, fontWeight: 900, color: accentColor, lineHeight: 1 }}>
-                {m.value}
-              </div>
-              <div style={{ fontSize: 22, fontWeight: 700, color: textColor, marginTop: 10 }}>
-                {m.label}
-              </div>
-            </div>
-          ))}
-        </div>
-        {progressBar}
-      </div>
-    );
-  }
-
-    // 4. Split Comparison / Cycle Loop / Bullet Cards + SmartBeat SVG Cue
-  const steps = mergedData.steps || [];
-  const stageIndex =
-    mergedData.visualCue === "shield-lock"
-      ? "03"
-      : mergedData.visualCue === "node-mesh"
-      ? "02"
-      : "01";
-
-  return (
-    <div style={wrapStyle}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ fontSize: 20, fontWeight: 800, color: accentColor, letterSpacing: 2.2 }}>
-          {`STAGE ${stageIndex} • ${(mergedData.visualCue || "radar-pulse").toUpperCase()}`}
-        </div>
-        {mergedData.metricBadge && (
-          <div
-            style={{
-              fontSize: 22,
-              fontWeight: 900,
-              color: "#08111E",
-              background: accentColor,
-              padding: "8px 18px",
-              borderRadius: 999,
-              letterSpacing: 0.6,
-            }}
-          >
-            {mergedData.metricBadge}
-          </div>
-        )}
-      </div>
-
-      {mergedData.visualCue && (
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            minHeight: 0,
-          }}
-        >
-          <div style={{ transform: "scale(2.35)", transformOrigin: "center" }}>
-            <VisualCueGraphic cue={mergedData.visualCue} accentColor={accentColor} />
-          </div>
-        </div>
-      )}
-
-      <div style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 16 }}>
-        {(steps.length > 0 ? steps : [{ title: mergedData.highlightWord || "POIN UTAMA", detail: mergedData.kicker }]).map(
-          (step, idx) => (
-            <div
-              key={`${step.title}-${idx}`}
-              style={{
-                background: cardBg,
-                border: borderStyle,
-                borderRadius: 24,
-                padding: "28px 30px",
-                display: "flex",
-                alignItems: "center",
-                gap: 22,
-                ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, safeDuration),
-              }}
-            >
-              <div
-                style={{
-                  width: 68,
-                  height: 68,
-                  borderRadius: 18,
-                  background: accentColor,
-                  color: "#08111E",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 28,
-                  fontWeight: 900,
-                  letterSpacing: 1,
-                  flexShrink: 0,
-                }}
-              >
-                {stageIndex}
-              </div>
-              <div style={{ flex: 1 }}>
-                {mergedData.metricBadge && (
-                  <div style={{ fontSize: 42, fontWeight: 900, color: accentColor, lineHeight: 1.05 }}>
-                    {mergedData.metricBadge}
-                  </div>
-                )}
-                {step.detail && (
-                  <div style={{ fontSize: 25, fontWeight: 600, color: textColor, marginTop: 8, lineHeight: 1.35 }}>
-                    {step.detail}
-                  </div>
-                )}
-              </div>
-            </div>
-          )
-        )}
-      </div>
-      {progressBar}
-    </div>
-  );
-};
