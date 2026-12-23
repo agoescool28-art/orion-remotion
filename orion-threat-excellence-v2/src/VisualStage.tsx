@@ -311,7 +311,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  if (layoutMode === "metric-grid") {
+    if (layoutMode === "metric-grid") {
     const items =
       Array.isArray(smartBeat?.highlights) && smartBeat.highlights.length > 0
         ? smartBeat.highlights
@@ -324,7 +324,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
         {topBar}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 20 }}>
           {items.map((item, idx) => {
-                  {items.map((item, idx) => {
             const p = spring({
               frame: Math.max(0, frame - idx * 6),
               fps,
@@ -346,40 +345,17 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                   transform: `scale(${scaleVal})`,
                 }}
               >
-                <div
-                  style={{
-                    fontSize: 19,
-                    fontWeight: 800,
-                    color: subTextColor,
-                    letterSpacing: 1.8,
-                  }}
-                >
+                <div style={{ fontSize: 19, fontWeight: 800, color: subTextColor, letterSpacing: 1.8 }}>
                   {item.label}
                 </div>
-                <div
-                  style={{
-                    fontSize: 48,
-                    fontWeight: 900,
-                    color: activeAccent,
-                    marginTop: 8,
-                    lineHeight: 1.08,
-                  }}
-                >
+                <div style={{ fontSize: 48, fontWeight: 900, color: activeAccent, marginTop: 8, lineHeight: 1.08 }}>
                   {item.value}
                 </div>
               </div>
             );
           })}
           {detailText && (
-            <div
-              style={{
-                fontSize: 25,
-                fontWeight: 600,
-                color: textColor,
-                lineHeight: 1.35,
-                paddingTop: 6,
-              }}
-            >
+            <div style={{ fontSize: 25, fontWeight: 600, color: textColor, lineHeight: 1.35, paddingTop: 6 }}>
               {detailText}
             </div>
           )}
@@ -471,27 +447,12 @@ export const VisualStage: React.FC<VisualStageProps> = ({
         </div>
         <div style={{ flex: 1 }}>
           {metricText && (
-            <div
-              style={{
-                fontSize: 42,
-                fontWeight: 900,
-                color: activeAccent,
-                lineHeight: 1.05,
-              }}
-            >
+            <div style={{ fontSize: 42, fontWeight: 900, color: activeAccent, lineHeight: 1.05 }}>
               {metricText}
             </div>
           )}
           {detailText && (
-            <div
-              style={{
-                fontSize: 25,
-                fontWeight: 600,
-                color: textColor,
-                marginTop: 8,
-                lineHeight: 1.35,
-              }}
-            >
+            <div style={{ fontSize: 25, fontWeight: 600, color: textColor, marginTop: 8, lineHeight: 1.35 }}>
               {detailText}
             </div>
           )}
@@ -501,4 +462,3 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     </div>
   );
 };
-
