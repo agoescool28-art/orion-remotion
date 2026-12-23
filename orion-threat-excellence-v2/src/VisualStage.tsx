@@ -318,3 +318,105 @@ export const VisualStage: React.FC<VisualStageProps> = ({
         {topBar}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 20 }}>
           {items.map((item, idx) => {
+        const p = spring({
+frame: Math.max(0, frame - idx * 6),
+fps,
+config: { damping: 14, stiffness: 140 },
+});
+return (
+<div
+key={${item.label}-${idx}}
+style={{
+background: cardBg,
+border: borderStyle,
+borderRadius: 24,
+padding: "28px 32px",
+opacity: p,
+transform: scale(${interpolate(p, [0, 1], [0.9, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", })}),
+}}
+>
+<div style={{ fontSize: 19, fontWeight: 800, color: subTextColor, letterSpacing: 1.8 }}>
+{item.label}
+
+<div style={{ fontSize: 48, fontWeight: 900, color: activeAccent, marginTop: 8, lineHeight: 1.08 }}>
+{item.value}
+
+
+);
+})}
+{detailText && (
+<div style={{ fontSize: 25, fontWeight: 600, color: textColor, lineHeight: 1.35, paddingTop: 6 }}>
+{detailText}
+
+)}
+
+{progressBar}
+
+);
+}
+// Mode 4: Diagram Focus (SVG vektor dinamis + kartu metrik)
+return (
+
+{topBar}
+<div
+style={{
+flex: 1,
+display: "flex",
+justifyContent: "center",
+alignItems: "center",
+minHeight: 0,
+}}
+>
+<div style={{ transform: "scale(2.35)", transformOrigin: "center" }}>
+
+
+
+<div
+style={{
+background: cardBg,
+border: borderStyle,
+borderRadius: 24,
+padding: "28px 30px",
+display: "flex",
+alignItems: "center",
+gap: 22,
+opacity: enterPop,
+transform: translateY(${(1 - enterPop) * 24}px),
+}}
+>
+<div
+style={{
+width: 68,
+height: 68,
+borderRadius: 18,
+background: activeAccent,
+color: "#08111E",
+display: "flex",
+alignItems: "center",
+justifyContent: "center",
+fontSize: 28,
+fontWeight: 900,
+flexShrink: 0,
+}}
+>
+{beatNumber}
+
+<div style={{ flex: 1 }}>
+{metricText && (
+<div style={{ fontSize: 42, fontWeight: 900, color: activeAccent, lineHeight: 1.05 }}>
+{metricText}
+
+)}
+{detailText && (
+<div style={{ fontSize: 25, fontWeight: 600, color: textColor, marginTop: 8, lineHeight: 1.35 }}>
+{detailText}
+
+)}
+
+
+{progressBar}
+
+);
+};
+
+
