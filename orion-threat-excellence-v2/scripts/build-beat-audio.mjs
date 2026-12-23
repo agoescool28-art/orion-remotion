@@ -16,7 +16,15 @@ const audioDir = path.join(root, "public", "audio");
 fs.mkdirSync(sfxDir, { recursive: true });
 fs.mkdirSync(audioDir, { recursive: true });
 
+// Bersihkan MP3 lama agar file rusak dari run sebelumnya tidak terbawa
+for (const file of fs.readdirSync(audioDir)) {
+  if (/^beat-\d+\.mp3$/.test(file)) {
+    fs.unlinkSync(path.join(audioDir, file));
+  }
+}
+
 const PRONUNCIATION_MAP = [
+  [/\bMIFC\b/g, "M I F C"],
   [/\bPPIC\b/g, "P P I C"],
   [/\bSOP\b/g, "S O P"],
   [/\bKPI\b/g, "K P I"],
@@ -55,6 +63,27 @@ function writeMonoWav(filePath, sampleRate, samples) {
     buffer.writeInt16LE(Math.round(clamped * 32767), 44 + i * 2);
   }
   fs.writeFileSync(filePath, buffer);
+}
+
+function probeAudioDuration(filePath) {
+  if (!fs.existsSync(filePath) || fs.statSync(filePath).size < 1024) {
+    return 0;
+  }
+  const secOut = execFileSync(
+    "ffprobe",
+    [
+      "-v",
+      "error",
+      "-show_entries",
+      "format=duration",
+      "-of",
+      "default=noprint_wrappers=1:nokey=1",
+      filePath,
+    ],
+    { encoding: "utf8" }
+  ).trim();
+  const sec = parseFloat(secOut);
+  return Number.isFinite(sec) && sec > 0 ? sec : 0;
 }
 
 const sr = 24000;
@@ -96,39 +125,34 @@ for (let i = 0; i < beats.length; i++) {
   let fittedFrames = Math.max(90, Number(b.durationInFrames) || 150);
 
   if (spokenText) {
-    try {
-      execFileSync(
-        "edge-tts",
-        [
-          "--voice",
-          "id-ID-ArdiNeural",
-          "--rate=+14%",
-          "--text",
-          spokenText,
-          "--write-media",
-          outMp3,
-        ],
-        { stdio: "inherit" }
-      );
-      const secOut = execFileSync(
-        "ffprobe",
-        [
-          "-v",
-          "error",
-          "-show_entries",
-          "format=duration",
-          "-of",
-          "default=noprint_wrappers=1:nokey=1",
-          outMp3,
-        ],
-        { encoding: "utf8" }
-      ).trim();
-      const audioSec = parseFloat(secOut);
-      if (Number.isFinite(audioSec) && audioSec > 0) {
-        fittedFrames = Math.max(90, Math.ceil((audioSec + 0.55) * fps));
+    let audioSec = 0;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        if (fs.existsSync(outMp3)) fs.unlinkSync(outMp3);
+        execFileSync(
+          "edge-tts",
+          [
+            "--voice",
+            "id-ID-ArdiNeural",
+            "--rate=+14%",
+            "--text",
+            spokenText,
+            "--write-media",
+            outMp3,
+          ],
+          { stdio: "inherit" }
+        );
+        audioSec = probeAudioDuration(outMp3);
+        if (audioSec > 0) break;
+      } catch {
+        console.warn(`Percobaan ${attempt} TTS beat-${i + 1} gagal, mengulang...`);
       }
-    } catch {
-      console.warn(`Pakai durasi bawaan untuk beat-${i + 1}.`);
+    }
+
+    if (audioSec > 0) {
+      fittedFrames = Math.max(90, Math.ceil((audioSec + 0.55) * fps));
+    } else if (fs.existsSync(outMp3)) {
+      fs.unlinkSync(outMp3);
     }
   }
 
