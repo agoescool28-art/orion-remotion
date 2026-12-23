@@ -348,22 +348,29 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // 4. Split Comparison / Cycle Loop / Bullet Cards + SmartBeat SVG Cue
+    // 4. Split Comparison / Cycle Loop / Bullet Cards + SmartBeat SVG Cue
   const steps = mergedData.steps || [];
+  const stageIndex =
+    mergedData.visualCue === "shield-lock"
+      ? "03"
+      : mergedData.visualCue === "node-mesh"
+      ? "02"
+      : "01";
+
   return (
     <div style={wrapStyle}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ fontSize: 19, fontWeight: 800, color: accentColor, letterSpacing: 2 }}>
-          {mergedData.eyebrow || "RINGKASAN"}
+        <div style={{ fontSize: 20, fontWeight: 800, color: accentColor, letterSpacing: 2.2 }}>
+          {`STAGE ${stageIndex} • ${(mergedData.visualCue || "radar-pulse").toUpperCase()}`}
         </div>
         {mergedData.metricBadge && (
           <div
             style={{
-              fontSize: 18,
+              fontSize: 22,
               fontWeight: 900,
               color: "#08111E",
               background: accentColor,
-              padding: "6px 14px",
+              padding: "8px 18px",
               borderRadius: 999,
               letterSpacing: 0.6,
             }}
@@ -374,12 +381,22 @@ export const VisualStage: React.FC<VisualStageProps> = ({
       </div>
 
       {mergedData.visualCue && (
-        <div style={{ display: "flex", justifyContent: "center", alignItems: "center" }}>
-          <VisualCueGraphic cue={mergedData.visualCue} accentColor={accentColor} />
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            minHeight: 0,
+          }}
+        >
+          <div style={{ transform: "scale(2.35)", transformOrigin: "center" }}>
+            <VisualCueGraphic cue={mergedData.visualCue} accentColor={accentColor} />
+          </div>
         </div>
       )}
 
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 18 }}>
+      <div style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 16 }}>
         {(steps.length > 0 ? steps : [{ title: mergedData.highlightWord || "POIN UTAMA", detail: mergedData.kicker }]).map(
           (step, idx) => (
             <div
@@ -387,35 +404,40 @@ export const VisualStage: React.FC<VisualStageProps> = ({
               style={{
                 background: cardBg,
                 border: borderStyle,
-                borderRadius: 22,
-                padding: "22px 24px",
+                borderRadius: 24,
+                padding: "28px 30px",
                 display: "flex",
                 alignItems: "center",
-                gap: 18,
+                gap: 22,
                 ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, safeDuration),
               }}
             >
               <div
                 style={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: 14,
+                  width: 68,
+                  height: 68,
+                  borderRadius: 18,
                   background: accentColor,
-                  color: "#0F172A",
+                  color: "#08111E",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontSize: 24,
+                  fontSize: 28,
                   fontWeight: 900,
+                  letterSpacing: 1,
                   flexShrink: 0,
                 }}
               >
-                {ICONS[step.icon || "check"] || "✦"}
+                {stageIndex}
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 28, fontWeight: 900, color: textColor }}>{step.title}</div>
+                {mergedData.metricBadge && (
+                  <div style={{ fontSize: 42, fontWeight: 900, color: accentColor, lineHeight: 1.05 }}>
+                    {mergedData.metricBadge}
+                  </div>
+                )}
                 {step.detail && (
-                  <div style={{ fontSize: 21, fontWeight: 600, color: subTextColor, marginTop: 4, lineHeight: 1.3 }}>
+                  <div style={{ fontSize: 25, fontWeight: 600, color: textColor, marginTop: 8, lineHeight: 1.35 }}>
                     {step.detail}
                   </div>
                 )}
