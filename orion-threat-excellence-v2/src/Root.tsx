@@ -6,6 +6,7 @@ import {
   SmartSceneItem,
 } from "./DynamicMotionVideo";
 import defaultInputProps from "./input-props.json";
+import customSmartBeats from "../custom-smart-beats.json";
 
 const DEFAULT_FPS = 30;
 const DEFAULT_WIDTH = 1080;
@@ -54,8 +55,17 @@ const calculateDynamicMetadata: CalculateMetadataFunction<DynamicMotionVideoProp
       : DEFAULT_HEIGHT;
 
   const scenes = Array.isArray(rawProps.scenes) ? rawProps.scenes : [];
+  const smartBeats = Array.isArray(rawProps.smartBeats) ? rawProps.smartBeats : [];
   const summedSceneFrames = scenes.reduce(
     (sum, scene, idx) => sum + getSceneFrames(scene, fps, idx),
+    0
+  );
+  const summedBeatFrames = smartBeats.reduce(
+    (sum, beat) =>
+      sum +
+      (typeof beat?.durationInFrames === "number" && beat.durationInFrames > 0
+        ? Math.round(beat.durationInFrames)
+        : 90),
     0
   );
 
@@ -73,7 +83,7 @@ const calculateDynamicMetadata: CalculateMetadataFunction<DynamicMotionVideoProp
       : 0;
 
   const finalDuration = Math.max(
-    explicitFrames || audioFrames || summedSceneFrames || MIN_DURATION_FRAMES,
+    explicitFrames || audioFrames || summedSceneFrames || summedBeatFrames || MIN_DURATION_FRAMES,
     MIN_DURATION_FRAMES
   );
 
@@ -86,7 +96,20 @@ const calculateDynamicMetadata: CalculateMetadataFunction<DynamicMotionVideoProp
 };
 
 export const RemotionRoot: React.FC = () => {
-  const initialProps = (defaultInputProps || {}) as unknown as ExtendedProps;
+  const baseProps = (defaultInputProps || {}) as unknown as ExtendedProps;
+  const beatsProps = (customSmartBeats || {}) as unknown as ExtendedProps;
+  const hasCustomBeats =
+    Array.isArray(beatsProps.smartBeats) && beatsProps.smartBeats.length > 0;
+
+  const initialProps: ExtendedProps = {
+    ...baseProps,
+    ...beatsProps,
+    theme: beatsProps.theme || baseProps.theme || "claude-blueprint",
+    accentColor: baseProps.accentColor || "#38BDF8",
+    scenes: hasCustomBeats ? [] : baseProps.scenes || [],
+    smartBeats: hasCustomBeats ? beatsProps.smartBeats : baseProps.smartBeats || [],
+  };
+
   const initialFps =
     typeof initialProps.fps === "number" && initialProps.fps > 0
       ? Math.round(initialProps.fps)
