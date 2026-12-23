@@ -10,6 +10,24 @@ const audioDir = path.join(root, "public", "audio");
 fs.mkdirSync(sfxDir, { recursive: true });
 fs.mkdirSync(audioDir, { recursive: true });
 
+const PRONUNCIATION_MAP = [
+  [/\bPPIC\b/g, "P P I C"],
+  [/\bSOP\b/g, "S O P"],
+  [/\bKPI\b/g, "K P I"],
+  [/\bWIP\b/g, "W I P"],
+  [/\bOEE\b/g, "O E E"],
+  [/\bMTTR\b/g, "M T T R"],
+  [/\bSLA\b/g, "S L A"],
+];
+
+function normalizeForTts(input) {
+  let result = input;
+  for (const [pattern, spoken] of PRONUNCIATION_MAP) {
+    result = result.replace(pattern, spoken);
+  }
+  return result;
+}
+
 function writeMonoWav(filePath, sampleRate, samples) {
   const numSamples = samples.length;
   const buffer = Buffer.alloc(44 + numSamples * 2);
@@ -38,7 +56,10 @@ const whooshLen = Math.round(sr * 0.28);
 const whoosh = new Float32Array(whooshLen);
 for (let i = 0; i < whooshLen; i++) {
   const p = i / whooshLen;
-  whoosh[i] = Math.sin((2 * Math.PI * (180 + 520 * p) * i) / sr) * Math.sin(Math.PI * p) ** 1.6 * 0.35;
+  whoosh[i] =
+    Math.sin((2 * Math.PI * (180 + 520 * p) * i) / sr) *
+    Math.sin(Math.PI * p) ** 1.6 *
+    0.35;
 }
 writeMonoWav(path.join(sfxDir, "beat_whoosh.wav"), sr, whoosh);
 
@@ -63,20 +84,37 @@ let cursor = 0;
 
 for (let i = 0; i < beats.length; i++) {
   const b = beats[i];
-  const text = `${b.headline || b.title || ""}. ${b.subheadline || b.subtitle || ""}`.trim();
+  const displayText = `${b.headline || b.title || ""}. ${b.subheadline || b.subtitle || ""}`.trim();
+  const spokenText = normalizeForTts(displayText);
   const outMp3 = path.join(audioDir, `beat-${i + 1}.mp3`);
   let fittedFrames = Math.max(90, Number(b.durationInFrames) || 150);
 
-  if (text) {
+  if (spokenText) {
     try {
       execFileSync(
         "edge-tts",
-        ["--voice", "id-ID-ArdiNeural", "--rate=+14%", "--text", text, "--write-media", outMp3],
+        [
+          "--voice",
+          "id-ID-ArdiNeural",
+          "--rate=+14%",
+          "--text",
+          spokenText,
+          "--write-media",
+          outMp3,
+        ],
         { stdio: "inherit" }
       );
       const secOut = execFileSync(
         "ffprobe",
-        ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", outMp3],
+        [
+          "-v",
+          "error",
+          "-show_entries",
+          "format=duration",
+          "-of",
+          "default=noprint_wrappers=1:nokey=1",
+          outMp3,
+        ],
         { encoding: "utf8" }
       ).trim();
       const audioSec = parseFloat(secOut);
