@@ -5,7 +5,8 @@ export type VisualCueType =
   | "radar-pulse"
   | "node-mesh"
   | "shield-lock"
-  | "audit-timeline";
+  | "audit-timeline"
+  | "assembly-conveyor";
 
 export type SceneLayoutType =
   | "hero-statement"
@@ -35,6 +36,7 @@ export interface SmartBeat {
   metric?: string;
   visualCue?: VisualCueType | string;
   cueLabels?: string[];
+  mediaFile?: string;
   compareLeft?: CompareColumn;
   compareRight?: CompareColumn;
   highlights?: { label: string; value: string }[];
@@ -223,6 +225,90 @@ export const VisualCueGraphic: React.FC<{
             </g>
           );
         })}
+      </svg>
+    );
+  }
+
+  if (cue === "assembly-conveyor") {
+    const labels =
+      Array.isArray(cueLabels) && cueLabels.length >= 3
+        ? cueLabels
+        : ["SEDAN", "SUV", "MPV"];
+    const trackShift = (frame * 2.2) % 24;
+
+    return (
+      <svg width={220} height={220} viewBox="0 0 220 220">
+        <defs>
+          <clipPath id="conveyor-clip">
+            <rect x={12} y={70} width={196} height={96} />
+          </clipPath>
+        </defs>
+        <line
+          x1={14}
+          y1={142}
+          x2={206}
+          y2={142}
+          stroke={accentColor}
+          strokeWidth={1.6}
+        />
+        <line
+          x1={14}
+          y1={149}
+          x2={206}
+          y2={149}
+          stroke={accentColor}
+          strokeOpacity={0.45}
+          strokeWidth={1}
+          strokeDasharray="8 16"
+          strokeDashoffset={-trackShift}
+        />
+        <g clipPath="url(#conveyor-clip)">
+          {[0, 1, 2].map((idx) => {
+            const cycle = ((frame * 1.15 + idx * 72) % 216) - 28;
+            const isSuv = idx === 1;
+            const bodyTop = isSuv ? 104 : 111;
+            const roofLeft = isSuv ? 11 : 14;
+            const roofRight = isSuv ? 41 : 36;
+            return (
+              <g key={`${labels[idx]}-${idx}`} transform={`translate(${cycle}, 0)`}>
+                <path
+                  d={`M4 130 V120 L${roofLeft} ${bodyTop} H${roofRight} L47 120 H54 V130 Z`}
+                  fill={`${accentColor}29`}
+                  stroke={accentColor}
+                  strokeWidth={1.3}
+                  strokeLinejoin="round"
+                />
+                <circle
+                  cx={15}
+                  cy={132}
+                  r={5}
+                  fill="#0B0F17"
+                  stroke="#F8FAFC"
+                  strokeWidth={1.2}
+                />
+                <circle
+                  cx={42}
+                  cy={132}
+                  r={5}
+                  fill="#0B0F17"
+                  stroke="#F8FAFC"
+                  strokeWidth={1.2}
+                />
+                <text
+                  x={29}
+                  y={95}
+                  textAnchor="middle"
+                  fill="#F8FAFC"
+                  fontSize={7}
+                  fontWeight={800}
+                  letterSpacing={0.6}
+                >
+                  {labels[idx].slice(0, 7).toUpperCase()}
+                </text>
+              </g>
+            );
+          })}
+        </g>
       </svg>
     );
   }
