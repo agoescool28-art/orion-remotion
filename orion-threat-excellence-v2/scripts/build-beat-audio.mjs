@@ -3,7 +3,13 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 const root = process.cwd();
-const beatsPath = path.join(root, "custom-smart-beats.json");
+const requestedFile = (process.env.BEATS_FILE || "custom-smart-beats.json").trim();
+const beatsPath = path.resolve(root, requestedFile);
+
+if (!fs.existsSync(beatsPath)) {
+  throw new Error(`File JSON beat tidak ditemukan: ${requestedFile}`);
+}
+
 const sfxDir = path.join(root, "public", "sfx");
 const audioDir = path.join(root, "public", "audio");
 
@@ -135,3 +141,4 @@ for (let i = 0; i < beats.length; i++) {
 raw.durationInFrames = cursor;
 raw.smartBeats = beats;
 fs.writeFileSync(beatsPath, JSON.stringify(raw, null, 2) + "\n", "utf8");
+console.log(`Active beats file: ${requestedFile} (${cursor} frames)`);
