@@ -7,6 +7,10 @@ on:
         description: "ID Komposisi Remotion"
         required: true
         default: "DynamicMotionVideo"
+      beats_file:
+        description: "Path JSON episode (relatif ke orion-threat-excellence-v2)"
+        required: true
+        default: "custom-smart-beats.json"
       enable_audio:
         description: "Aktifkan narasi TTS & SFX transisi?"
         type: boolean
@@ -36,32 +40,57 @@ jobs:
 
       - name: Generate narasi TTS & SFX beat
         if: ${{ inputs.enable_audio }}
+        env:
+          BEATS_FILE: ${{ inputs.beats_file }}
         run: |
           python3 -m pip install --quiet edge-tts || true
           node scripts/build-beat-audio.mjs
 
+      - name: Siapkan props aktif
+        env:
+          BEATS_FILE: ${{ inputs.beats_file }}
+          ENABLE_AUDIO: ${{ inputs.enable_audio }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const data = JSON.parse(fs.readFileSync(process.env.BEATS_FILE, "utf8"));
+            const hasMp3 = fs.existsSync("public/audio/beat-1.mp3");
+            const audioOn = process.env.ENABLE_AUDIO === "true";
+            const props = {
+              ...data,
+              scenes: [],
+              enableBeatAudio: audioOn && hasMp3,
+              enableTransitionSfx: audioOn,
+            };
+            fs.writeFileSync("/tmp/active-props.json", JSON.stringify(props));
+          '
+
       - name: Cek TypeScript
         run: npx tsc --noEmit
 
-      - name: Render still frame 4 beat
+      - name: Render still frame semua beat
+        env:
+          BEATS_FILE: ${{ inputs.beats_file }}
         run: |
           mkdir -p out/latest
-          npx remotion still src/index.ts "${{ inputs.composition }}" out/latest/beat-1.png --frame=75
-          npx remotion still src/index.ts "${{ inputs.composition }}" out/latest/beat-2.png --frame=225
-          npx remotion still src/index.ts "${{ inputs.composition }}" out/latest/beat-3.png --frame=375
-          npx remotion still src/index.ts "${{ inputs.composition }}" out/latest/beat-4.png --frame=525
+          FRAMES=$(node -e '
+            const fs = require("node:fs");
+            const data = JSON.parse(fs.readFileSync(process.env.BEATS_FILE, "utf8"));
+            const mids = (data.smartBeats || []).map((b) =>
+              Math.floor((Number(b.startFrame || 0) + Number(b.endFrame || b.durationInFrames || 150)) / 2)
+            );
+            console.log(mids.join(" "));
+          ')
+          IDX=1
+          for F in $FRAMES; do
+            npx remotion still src/index.ts "${{ inputs.composition }}" "out/latest/beat-${IDX}.png" --frame="${F}" --props=/tmp/active-props.json
+            IDX=$((IDX + 1))
+          done
 
       - name: Render MP4 (opsional)
         if: ${{ inputs.render_mp4 }}
         run: |
-          if [ "${{ inputs.enable_audio }}" = "true" ] && [ -f public/audio/beat-1.mp3 ]; then
-            PROPS='{"enableBeatAudio":true,"enableTransitionSfx":true}'
-          elif [ "${{ inputs.enable_audio }}" = "true" ]; then
-            PROPS='{"enableBeatAudio":false,"enableTransitionSfx":true}'
-          else
-            PROPS='{}'
-          fi
-          npx remotion render src/index.ts "${{ inputs.composition }}" out/latest/orion-smart-auto.mp4 --codec=h264 --crf=18 --props="$PROPS"
+          npx remotion render src/index.ts "${{ inputs.composition }}" out/latest/orion-smart-auto.mp4 --codec=h264 --crf=18 --props=/tmp/active-props.json
 
       - name: Upload hasil render
         uses: actions/upload-artifact@v4
