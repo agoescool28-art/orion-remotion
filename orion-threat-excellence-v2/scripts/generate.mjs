@@ -110,6 +110,7 @@ function cleanText(input = "") {
     .replace(/\bstock\s+of\s+nam[ae]\b/gi, "stock opname")
     .replace(/\bmejatong\s+krongan\b/gi, "meja tongkrongan")
     .replace(/\bmencari\s+ku\b/gi, "mencariku")
+    .replace(/\bwarat\b/gi, "kuadrat")
     .replace(/["{}\[\]]/g, " ")
     .replace(/,\s*\d+\s*\.?$/g, "")
     .replace(/\s+([,.;:!?])/g, "$1")
@@ -242,7 +243,7 @@ function extractShortTitle(rawHint, text, idx, isCorporateCalendar) {
   if (hint && (isCorporateCalendar || !/aisin|2027/i.test(hint))) {
     return hint.toUpperCase();
   }
-  const trailingJunk = /^(aku|kau|lalu|tapi|dan|yang|di|ke|dari|siapa|bukan|bila|kalau|tak|pernah)$/i;
+  const trailingJunk = /^(aku|kau|lalu|tapi|dan|yang|di|ke|dari|siapa|bukan|bila|kalau|tak|pernah|nggak|tidak|bisa)$/i;
   const words = cleanText(text)
     .replace(/[.,!?;:"“”]+/g, " ")
     .split(/\s+/)
@@ -303,7 +304,7 @@ function detectGeneralSceneStyle(text, idx, total, theme, prevLayout) {
     let layout = "noir-stack";
     if (idx === 0) layout = "noir-hero";
     else if (idx === total - 1) layout = "noir-ember";
-    else if (/(api|bara|percik|menyala|risiko|hangus|asap|gesek)/.test(t)) layout = "noir-spark";
+    else if (/\b(api|bara|percik|menyala|risiko|hangus|asap|gesek)\b/.test(t)) layout = "noir-spark";
     else layout = idx % 2 === 0 ? "noir-hero" : "noir-stack";
 
     if (layout === prevLayout && idx > 0 && idx < total - 1) {
@@ -373,7 +374,7 @@ function buildImprovisedScenes(
   const targetCount =
     jsonScenes.length >= minScenes
       ? Math.min(12, jsonScenes.length)
-      : Math.max(minScenes, Math.min(10, Math.round(durationSec / 22)));
+      : Math.max(minScenes, Math.min(10, Math.round(durationSec / 13)));
   const baseChunk = Math.floor(totalFrames / targetCount);
 
   let prevSig = "";
