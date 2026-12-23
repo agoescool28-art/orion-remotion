@@ -7,11 +7,24 @@ export type VisualCueType =
   | "shield-lock"
   | "audit-timeline";
 
+export type SceneLayoutType =
+  | "hero-statement"
+  | "diagram-focus"
+  | "split-compare"
+  | "metric-grid";
+
+export interface CompareColumn {
+  label: string;
+  points: string[];
+}
+
 export interface SmartBeat {
   id: string;
-  startFrame: number;
-  endFrame: number;
+  startFrame?: number;
+  endFrame?: number;
   durationInFrames: number;
+  sceneLayout?: SceneLayoutType;
+  accentColor?: string;
   badge?: string;
   kicker?: string;
   status?: string;
@@ -21,13 +34,18 @@ export interface SmartBeat {
   subtitle?: string;
   metric?: string;
   visualCue?: VisualCueType | string;
+  cueLabels?: string[];
+  compareLeft?: CompareColumn;
+  compareRight?: CompareColumn;
+  highlights?: { label: string; value: string }[];
   opacityRange?: [number, number, number];
 }
 
 export const VisualCueGraphic: React.FC<{
   cue?: string;
   accentColor: string;
-}> = ({ cue = "radar-pulse", accentColor }) => {
+  cueLabels?: string[];
+}> = ({ cue = "radar-pulse", accentColor, cueLabels }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / Math.max(1, fps);
@@ -42,11 +60,15 @@ export const VisualCueGraphic: React.FC<{
   });
 
   if (cue === "node-mesh") {
+    const labels =
+      Array.isArray(cueLabels) && cueLabels.length >= 4
+        ? cueLabels
+        : ["INPUT", "DATA", "OUT", "CORE"];
     const nodes = [
-      { cx: 52, cy: 56, label: "EP" },
-      { cx: 168, cy: 48, label: "ID" },
-      { cx: 110, cy: 158, label: "NET" },
-      { cx: 110, cy: 96, label: "CORE" },
+      { cx: 52, cy: 56, label: labels[0].slice(0, 6) },
+      { cx: 168, cy: 48, label: labels[1].slice(0, 6) },
+      { cx: 110, cy: 158, label: labels[2].slice(0, 6) },
+      { cx: 110, cy: 96, label: labels[3].slice(0, 6) },
     ];
     return (
       <svg width={220} height={220} viewBox="0 0 220 220">
@@ -71,7 +93,7 @@ export const VisualCueGraphic: React.FC<{
             config: { damping: 14, stiffness: 130 },
           });
           return (
-            <g key={n.label} transform={`translate(${n.cx}, ${n.cy}) scale(${pop})`}>
+            <g key={`${n.label}-${i}`} transform={`translate(${n.cx}, ${n.cy}) scale(${pop})`}>
               <circle
                 r={i === 3 ? 23 : 17}
                 fill="#0B1220"
@@ -80,9 +102,9 @@ export const VisualCueGraphic: React.FC<{
               />
               <text
                 textAnchor="middle"
-                dy="4"
+                dy="3.5"
                 fill="#F8FAFC"
-                fontSize={i === 3 ? 9.5 : 8.5}
+                fontSize={i === 3 ? 8.5 : 7.5}
                 fontWeight={800}
               >
                 {n.label}
@@ -139,10 +161,14 @@ export const VisualCueGraphic: React.FC<{
   }
 
   if (cue === "audit-timeline") {
+    const labels =
+      Array.isArray(cueLabels) && cueLabels.length >= 3
+        ? cueLabels
+        : ["TAHAP 1", "TAHAP 2", "TAHAP 3"];
     const rows = [
-      { y: 66, w: 96, tag: "DETECT" },
-      { y: 110, w: 114, tag: "ISOLATE" },
-      { y: 154, w: 84, tag: "EXPORT" },
+      { y: 66, w: 96, tag: labels[0].slice(0, 14).toUpperCase() },
+      { y: 110, w: 114, tag: labels[1].slice(0, 14).toUpperCase() },
+      { y: 154, w: 84, tag: labels[2].slice(0, 14).toUpperCase() },
     ];
     return (
       <svg width={220} height={220} viewBox="0 0 220 220">
@@ -166,15 +192,15 @@ export const VisualCueGraphic: React.FC<{
             extrapolateRight: "clamp",
           });
           return (
-            <g key={row.tag} opacity={p}>
+            <g key={`${row.tag}-${idx}`} opacity={p}>
               <circle cx={46} cy={row.y} r={5.5} fill={accentColor} />
               <text
                 x={62}
                 y={row.y - 7}
                 fill="#CBD5E1"
-                fontSize={7.5}
+                fontSize={7.2}
                 fontWeight={800}
-                letterSpacing={0.8}
+                letterSpacing={0.7}
               >
                 {row.tag}
               </text>
