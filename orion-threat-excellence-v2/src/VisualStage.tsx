@@ -385,13 +385,12 @@ export const VisualStage: React.FC<VisualStageProps> = ({
               width: "100%",
               height: "100%",
               objectFit: "cover",
-              transform: `scale(${interpolate(progress, [0, 1], [1.02, 1.12], {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp",
-              })}) translateY(${interpolate(progress, [0, 1], [0, -14], {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp",
-              })}px)`,
+              transform: `scale(${interpolate(progress, [0, 1], [1.02, 1.12], { 
+                extrapolateLeft: "clamp", 
+                extrapolateRight: "clamp" 
+              })}) translateY(${interpolate(progress, [0, 1], [0, -14], { 
+                extrapolateLeft: "clamp", 
+                extrapolateRight: "clamp" })}px)`,
             }}
           />
         </div>
