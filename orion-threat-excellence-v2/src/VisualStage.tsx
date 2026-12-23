@@ -1,5 +1,5 @@
 import React from "react";
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { SceneLayoutType, SmartBeat, VisualCueGraphic } from "./VisualCueGraphic";
 
 export type CardAnimationPreset =
@@ -50,6 +50,7 @@ const CUE_META: Record<string, { index: string; status: string }> = {
   "node-mesh": { index: "02", status: "MAP" },
   "shield-lock": { index: "03", status: "PROOF" },
   "audit-timeline": { index: "04", status: "STEPS" },
+  "assembly-conveyor": { index: "02", status: "FLOW" },
 };
 
 const LAYOUT_ROTATION: SceneLayoutType[] = [
@@ -136,7 +137,15 @@ export const VisualStage: React.FC<VisualStageProps> = ({
   };
 
   const progressBar = (
-    <div style={{ width: "100%", height: 5, borderRadius: 99, background: "rgba(148,163,184,0.22)", overflow: "hidden" }}>
+    <div
+      style={{
+        width: "100%",
+        height: 5,
+        borderRadius: 99,
+        background: "rgba(148,163,184,0.22)",
+        overflow: "hidden",
+      }}
+    >
       <div style={{ width: `${progress * 100}%`, height: "100%", background: activeAccent }} />
     </div>
   );
@@ -178,7 +187,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
   const detailText =
     smartBeat?.subheadline || smartBeat?.subtitle || visualData?.kicker || "";
 
-  // Mode 1: Hero Statement (tipografi besar + aksen angka)
   if (layoutMode === "hero-statement") {
     return (
       <div style={wrapStyle}>
@@ -233,7 +241,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // Mode 2: Split Compare (sebelum vs sesudah / dua sisi argumen)
   if (layoutMode === "split-compare") {
     const left = smartBeat?.compareLeft || {
       label: "SEBELUM",
@@ -304,7 +311,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-    // Mode 3: Metric Grid (angka utama + kartu poin ringkas)
   if (layoutMode === "metric-grid") {
     const items =
       Array.isArray(smartBeat?.highlights) && smartBeat.highlights.length > 0
@@ -318,6 +324,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
         {topBar}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 20 }}>
           {items.map((item, idx) => {
+                  {items.map((item, idx) => {
             const p = spring({
               frame: Math.max(0, frame - idx * 6),
               fps,
@@ -339,17 +346,40 @@ export const VisualStage: React.FC<VisualStageProps> = ({
                   transform: `scale(${scaleVal})`,
                 }}
               >
-                <div style={{ fontSize: 19, fontWeight: 800, color: subTextColor, letterSpacing: 1.8 }}>
+                <div
+                  style={{
+                    fontSize: 19,
+                    fontWeight: 800,
+                    color: subTextColor,
+                    letterSpacing: 1.8,
+                  }}
+                >
                   {item.label}
                 </div>
-                <div style={{ fontSize: 48, fontWeight: 900, color: activeAccent, marginTop: 8, lineHeight: 1.08 }}>
+                <div
+                  style={{
+                    fontSize: 48,
+                    fontWeight: 900,
+                    color: activeAccent,
+                    marginTop: 8,
+                    lineHeight: 1.08,
+                  }}
+                >
                   {item.value}
                 </div>
               </div>
             );
           })}
           {detailText && (
-            <div style={{ fontSize: 25, fontWeight: 600, color: textColor, lineHeight: 1.35, paddingTop: 6 }}>
+            <div
+              style={{
+                fontSize: 25,
+                fontWeight: 600,
+                color: textColor,
+                lineHeight: 1.35,
+                paddingTop: 6,
+              }}
+            >
               {detailText}
             </div>
           )}
@@ -359,27 +389,55 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  // Mode 4: Diagram Focus (SVG vektor dinamis + kartu metrik)
   return (
     <div style={wrapStyle}>
       {topBar}
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          minHeight: 0,
-        }}
-      >
-        <div style={{ transform: "scale(2.35)", transformOrigin: "center" }}>
-          <VisualCueGraphic
-            cue={cueKey}
-            accentColor={activeAccent}
-            cueLabels={smartBeat?.cueLabels}
+      {smartBeat?.mediaFile ? (
+        <div
+          style={{
+            flex: 1,
+            borderRadius: 22,
+            overflow: "hidden",
+            border: borderStyle,
+            minHeight: 0,
+            position: "relative",
+          }}
+        >
+          <Img
+            src={staticFile(smartBeat.mediaFile)}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              transform: `scale(${interpolate(progress, [0, 1], [1.02, 1.12], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp",
+              })}) translateY(${interpolate(progress, [0, 1], [0, -14], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp",
+              })}px)`,
+            }}
           />
         </div>
-      </div>
+      ) : (
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            minHeight: 0,
+          }}
+        >
+          <div style={{ transform: "scale(2.35)", transformOrigin: "center" }}>
+            <VisualCueGraphic
+              cue={cueKey}
+              accentColor={activeAccent}
+              cueLabels={smartBeat?.cueLabels}
+            />
+          </div>
+        </div>
+      )}
 
       <div
         style={{
@@ -413,12 +471,27 @@ export const VisualStage: React.FC<VisualStageProps> = ({
         </div>
         <div style={{ flex: 1 }}>
           {metricText && (
-            <div style={{ fontSize: 42, fontWeight: 900, color: activeAccent, lineHeight: 1.05 }}>
+            <div
+              style={{
+                fontSize: 42,
+                fontWeight: 900,
+                color: activeAccent,
+                lineHeight: 1.05,
+              }}
+            >
               {metricText}
             </div>
           )}
           {detailText && (
-            <div style={{ fontSize: 25, fontWeight: 600, color: textColor, marginTop: 8, lineHeight: 1.35 }}>
+            <div
+              style={{
+                fontSize: 25,
+                fontWeight: 600,
+                color: textColor,
+                marginTop: 8,
+                lineHeight: 1.35,
+              }}
+            >
               {detailText}
             </div>
           )}
@@ -428,3 +501,4 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     </div>
   );
 };
+
