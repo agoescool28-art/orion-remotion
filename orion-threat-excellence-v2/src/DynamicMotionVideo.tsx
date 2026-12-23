@@ -9,6 +9,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { CardAnimationPreset, VisualData, VisualStage } from "./VisualStage";
+import type { SmartBeat } from "./VisualCueGraphic";
 
 export interface SubtitleSegmentItem {
   atSec: number;
@@ -31,11 +32,14 @@ export interface SmartSceneItem {
   narration?: string;
   subtitleSegments?: SubtitleSegmentItem[];
   visualData?: VisualData;
+  smartBeat?: SmartBeat;
 }
 
-export interface DynamicMotionVideoProps {
+export type SceneItem = SmartSceneItem;
+
+export type DynamicMotionVideoProps = {
   title?: string;
-  theme?: "editorial-paper" | "dark-glass" | "warm-noir" | string;
+  theme?: "editorial-paper" | "dark-glass" | "warm-noir" | "claude-blueprint" | string;
   bgColor?: string;
   accentColor?: string;
   fps?: number;
@@ -46,7 +50,9 @@ export interface DynamicMotionVideoProps {
   enableAmbientBed?: boolean;
   ambientAudioFile?: string;
   scenes?: SmartSceneItem[];
-}
+  smartBeats?: SmartBeat[];
+  [key: string]: unknown;
+};
 
 function sanitizeCaption(raw = "") {
   return String(raw ?? "")
@@ -131,7 +137,12 @@ const SceneBody: React.FC<{
     : undefined;
 
   const caption = sanitizeCaption(
-    activeSubSeg?.text || scene.narration || scene.subtitle || ""
+    activeSubSeg?.text ||
+      scene.narration ||
+      scene.subtitle ||
+      scene.smartBeat?.subheadline ||
+      scene.smartBeat?.subtitle ||
+      ""
   );
   const segFrame = activeSubSeg
     ? Math.max(0, Math.round((currentSec - activeSubSeg.atSec) * fps))
@@ -161,7 +172,9 @@ const SceneBody: React.FC<{
           }}
         >
           <span style={{ color: accentColor, fontSize: 21, fontWeight: 800, letterSpacing: 1.6 }}>
-            {sanitizeCaption(scene.chapterLabel || "ORION MOTION")}
+            {sanitizeCaption(
+              scene.chapterLabel || scene.smartBeat?.badge || scene.smartBeat?.kicker || "ORION MOTION"
+            )}
           </span>
           <span style={{ color: isPaper ? "#334155" : "#CBD5E1", fontSize: 18, fontWeight: 700, letterSpacing: 1.2 }}>
             {theme.toUpperCase()}
@@ -169,7 +182,9 @@ const SceneBody: React.FC<{
         </div>
 
         <div style={{ color: isPaper ? "#0F172A" : "#FFFFFF", fontSize: 44, fontWeight: 900, lineHeight: 1.06 }}>
-          {sanitizeCaption(scene.title || "ORION VIDEO")}
+          {sanitizeCaption(
+            scene.title || scene.smartBeat?.headline || scene.smartBeat?.title || "ORION VIDEO"
+          )}
         </div>
 
         <VisualStage
@@ -178,6 +193,7 @@ const SceneBody: React.FC<{
           accentColor={accentColor}
           cardAnimation={scene.cardAnimation}
           visualData={scene.visualData}
+          smartBeat={scene.smartBeat}
           sceneDurationInFrames={durationInFrames}
         />
       </div>
@@ -196,18 +212,36 @@ const SceneBody: React.FC<{
 };
 
 export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
-  theme = "dark-glass",
+  theme = "claude-blueprint",
   bgColor = "#0A0F1C",
   accentColor = "#38BDF8",
   audioFile,
   enableAmbientBed = false,
   ambientAudioFile = "sfx/ambient_bed.wav",
   scenes = [],
+  smartBeats = [],
 }) => {
   const { fps } = useVideoConfig();
 
+  const resolvedScenes: SmartSceneItem[] =
+    scenes.length > 0
+      ? scenes.map((scene, idx) => ({
+          ...scene,
+          smartBeat: scene.smartBeat || smartBeats[idx],
+        }))
+      : smartBeats.map((beat) => ({
+          id: beat.id,
+          chapterLabel: beat.badge || beat.kicker,
+          startFrame: beat.startFrame,
+          endFrame: beat.endFrame,
+          durationInFrames: beat.durationInFrames,
+          title: beat.headline || beat.title,
+          subtitle: beat.subheadline || beat.subtitle,
+          smartBeat: beat,
+        }));
+
   let cursor = 0;
-  const timedScenes = scenes.map((scene, idx) => {
+  const timedScenes = resolvedScenes.map((scene, idx) => {
     const dur =
       scene.durationInFrames ?? Math.max(30, Math.round((scene.durationInSeconds ?? 15) * fps));
     const from = scene.startFrame ?? cursor;
