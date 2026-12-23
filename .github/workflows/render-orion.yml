@@ -33,12 +33,13 @@ jobs:
       - name: Cek TypeScript
         run: npx tsc --noEmit
 
-      - name: Render still frame 3 beat
+      - name: Render still frame 4 beat
         run: |
           mkdir -p out/latest
           npx remotion still src/index.ts "${{ inputs.composition }}" out/latest/beat-1.png --frame=45
           npx remotion still src/index.ts "${{ inputs.composition }}" out/latest/beat-2.png --frame=135
           npx remotion still src/index.ts "${{ inputs.composition }}" out/latest/beat-3.png --frame=225
+          npx remotion still src/index.ts "${{ inputs.composition }}" out/latest/beat-4.png --frame=315
 
       - name: Render MP4 (opsional)
         if: ${{ inputs.render_mp4 }}
