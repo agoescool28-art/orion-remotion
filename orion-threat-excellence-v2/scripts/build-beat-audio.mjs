@@ -73,7 +73,7 @@ for (let i = 0; i < beats.length; i++) {
   try {
     execFileSync(
       "edge-tts",
-      ["--voice", "id-ID-ArdiNeural", "--rate=+12%", "--text", text, "--write-media", outMp3],
+      ["--voice", "id-ID-ArdiNeural", "--rate=+18%", "--text", text, "--write-media", outMp3],
       { stdio: "inherit" }
     );
   } catch {
