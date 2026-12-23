@@ -1,7 +1,11 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 
-export type VisualCueType = "radar-pulse" | "node-mesh" | "shield-lock";
+export type VisualCueType =
+  | "radar-pulse"
+  | "node-mesh"
+  | "shield-lock"
+  | "audit-timeline";
 
 export interface SmartBeat {
   id: string;
@@ -10,13 +14,14 @@ export interface SmartBeat {
   durationInFrames: number;
   badge?: string;
   kicker?: string;
+  status?: string;
   headline?: string;
   title?: string;
   subheadline?: string;
   subtitle?: string;
   metric?: string;
   visualCue?: VisualCueType | string;
-  opacityRange?: [number, number, number]; // [minOpacity, maxOpacity, fadeFrames]
+  opacityRange?: [number, number, number];
 }
 
 export const VisualCueGraphic: React.FC<{
@@ -53,10 +58,10 @@ export const VisualCueGraphic: React.FC<{
             x2={110}
             y2={96}
             stroke={accentColor}
-            strokeWidth={2}
-            strokeDasharray="6 6"
+            strokeWidth={1.1}
+            strokeDasharray="5 5"
             strokeDashoffset={-frame * 1.4}
-            opacity={0.75}
+            opacity={0.78}
           />
         ))}
         {nodes.map((n, i) => {
@@ -67,12 +72,17 @@ export const VisualCueGraphic: React.FC<{
           });
           return (
             <g key={n.label} transform={`translate(${n.cx}, ${n.cy}) scale(${pop})`}>
-              <circle r={i === 3 ? 24 : 18} fill="#0B1220" stroke={accentColor} strokeWidth={2.5} />
+              <circle
+                r={i === 3 ? 23 : 17}
+                fill="#0B1220"
+                stroke={accentColor}
+                strokeWidth={1.3}
+              />
               <text
                 textAnchor="middle"
-                dy="5"
+                dy="4"
                 fill="#F8FAFC"
-                fontSize={i === 3 ? 11 : 10}
+                fontSize={i === 3 ? 9.5 : 8.5}
                 fontWeight={800}
               >
                 {n.label}
@@ -98,23 +108,23 @@ export const VisualCueGraphic: React.FC<{
           r={82}
           fill="none"
           stroke={accentColor}
-          strokeWidth={1.5}
-          strokeDasharray="8 8"
+          strokeWidth={0.9}
+          strokeDasharray="6 6"
           transform={`rotate(${t * 24} 110 110)`}
-          opacity={0.5}
+          opacity={0.55}
         />
-        <g transform={`translate(110 110) scale(${0.85 + 0.15 * lockPop}) translate(-110 -110)`}>
+        <g transform={`translate(110 110) scale(${0.86 + 0.14 * lockPop}) translate(-110 -110)`}>
           <path
-            d="M110 38 L168 62 V112 C168 150 142 174 110 186 C78 174 52 150 52 112 V62 Z"
-            fill="rgba(56,189,248,0.12)"
+            d="M110 40 L166 63 V112 C166 149 141 173 110 184 C79 173 54 149 54 112 V63 Z"
+            fill="rgba(56,189,248,0.11)"
             stroke={accentColor}
-            strokeWidth={3}
+            strokeWidth={1.5}
           />
           <path
-            d="M86 112 L103 129 L137 93"
+            d="M87 112 L103 128 L136 94"
             fill="none"
             stroke="#F8FAFC"
-            strokeWidth={6}
+            strokeWidth={3.2}
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeDasharray={80}
@@ -128,11 +138,82 @@ export const VisualCueGraphic: React.FC<{
     );
   }
 
-  // Default: radar-pulse
+  if (cue === "audit-timeline") {
+    const rows = [
+      { y: 66, w: 96, tag: "DETECT" },
+      { y: 110, w: 114, tag: "ISOLATE" },
+      { y: 154, w: 84, tag: "EXPORT" },
+    ];
+    return (
+      <svg width={220} height={220} viewBox="0 0 220 220">
+        <line
+          x1={46}
+          y1={48}
+          x2={46}
+          y2={172}
+          stroke={accentColor}
+          strokeOpacity={0.35}
+          strokeWidth={1}
+        />
+        {rows.map((row, idx) => {
+          const p = spring({
+            frame: Math.max(0, frame - idx * 7),
+            fps,
+            config: { damping: 14, stiffness: 135 },
+          });
+          const barWidth = interpolate(p, [0, 1], [0, row.w], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          });
+          return (
+            <g key={row.tag} opacity={p}>
+              <circle cx={46} cy={row.y} r={5.5} fill={accentColor} />
+              <text
+                x={62}
+                y={row.y - 7}
+                fill="#CBD5E1"
+                fontSize={7.5}
+                fontWeight={800}
+                letterSpacing={0.8}
+              >
+                {row.tag}
+              </text>
+              <rect
+                x={62}
+                y={row.y}
+                width={118}
+                height={8}
+                rx={4}
+                fill="rgba(148,163,184,0.18)"
+              />
+              <rect
+                x={62}
+                y={row.y}
+                width={barWidth}
+                height={8}
+                rx={4}
+                fill={accentColor}
+              />
+            </g>
+          );
+        })}
+      </svg>
+    );
+  }
+
   return (
     <svg width={220} height={220} viewBox="0 0 220 220">
       {[34, 62, 90].map((r) => (
-        <circle key={r} cx={110} cy={110} r={r} fill="none" stroke={accentColor} strokeOpacity={0.28} strokeWidth={1.5} />
+        <circle
+          key={r}
+          cx={110}
+          cy={110}
+          r={r}
+          fill="none"
+          stroke={accentColor}
+          strokeOpacity={0.3}
+          strokeWidth={0.9}
+        />
       ))}
       <circle
         cx={110}
@@ -140,7 +221,7 @@ export const VisualCueGraphic: React.FC<{
         r={84 * ringScale}
         fill="none"
         stroke={accentColor}
-        strokeWidth={2.5}
+        strokeWidth={1.3}
         opacity={ringOpacity}
       />
       <line
@@ -149,11 +230,11 @@ export const VisualCueGraphic: React.FC<{
         x2={110}
         y2={20}
         stroke={accentColor}
-        strokeWidth={3}
+        strokeWidth={1.6}
         strokeLinecap="round"
         transform={`rotate(${sweepDeg} 110 110)`}
       />
-      <circle cx={110} cy={110} r={6} fill={accentColor} />
+      <circle cx={110} cy={110} r={4.2} fill={accentColor} />
     </svg>
   );
 };
