@@ -645,7 +645,7 @@ export const VisualCueGraphic: React.FC<{
     );
   }
 
-  return (
+    return (
     <svg width={220} height={220} viewBox="0 0 220 220">
       {[34, 62, 90].map((r) => (
         <circle
@@ -674,11 +674,11 @@ export const VisualCueGraphic: React.FC<{
         x2={110}
         y2={20}
         stroke={accentColor}
-     strokeWidth={1.6}
-strokeLinecap="round"
-transform={rotate(${sweepDeg} 110 110)}
-/>
-
-
-);
+        strokeWidth={1.6}
+        strokeLinecap="round"
+        transform={`rotate(${sweepDeg} 110 110)`}
+      />
+      <circle cx={110} cy={110} r={4.2} fill={accentColor} />
+    </svg>
+  );
 };
