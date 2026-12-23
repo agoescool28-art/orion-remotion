@@ -40,12 +40,13 @@ const THEME_PALETTES = {
 
 function cleanCaption(text = "") {
   return String(text)
-    .replace(/\b(?:Icin|Isin|Izin|IIN|Aysin|Ishin)\b/gi, "Aisin")
+    .replace(/\b(?:Icin|Isin|Izin|IIN|Aysin|Ishin)\b/gi, "Aisin"}
     .replace(/\bstock\s+of\s+nam[ae]\b/gi, "stock opname")
     .replace(/\bmejatong\s+krongan\b/gi, "meja tongkrongan")
     .replace(/\bmencari\s+ku\b/gi, "mencariku")
     .replace(/\b(\d{1,2})\s+setengah(\s+hari)?\b/gi, "$1,5 hari")
     .replace(/\bjatwal(\w*)\b/gi, "jadwal$1")
+    .replace(/\bwarat\b/gi, "kuadrat")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -84,10 +85,10 @@ function getAudioDurationSec(audioFile) {
 function detectTheme(manifest, fullText, isCalendarMode) {
   if (isCalendarMode) return "dark-glass";
   const t = fullText.toLowerCase();
-  if (/(korek|bara|kopi|sunyi|malam|gelap|noir|api|asap|hangus|rokok)/.test(t)) {
+  if (/\b(korek|bara|kopi|sunyi|malam|gelap|noir|api|asap|hangus|rokok)\b/.test(t)) {
     return "warm-noir";
   }
-  if (/(sejarah|sirah|tokoh|biografi|ulama|pesantren|klender|nusantara|hikmah)/.test(t)) {
+  if (/\b(sejarah|sirah|tokoh|biografi|ulama|pesantren|klender|nusantara|hikmah)\b/.test(t)) {
     return "editorial-paper";
   }
   if (manifest.theme && THEME_PALETTES[manifest.theme]) return manifest.theme;
