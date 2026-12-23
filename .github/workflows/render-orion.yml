@@ -7,10 +7,14 @@ on:
         description: "ID Komposisi Remotion"
         required: true
         default: "DynamicMotionVideo"
+      enable_audio:
+        description: "Aktifkan narasi TTS & SFX transisi?"
+        type: boolean
+        default: true
       render_mp4:
         description: "Ikut render MP4 penuh?"
         type: boolean
-        default: false
+        default: true
 
 jobs:
   render:
@@ -30,6 +34,12 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Generate narasi TTS & SFX beat
+        if: ${{ inputs.enable_audio }}
+        run: |
+          python3 -m pip install --quiet edge-tts || true
+          node scripts/build-beat-audio.mjs
+
       - name: Cek TypeScript
         run: npx tsc --noEmit
 
@@ -44,7 +54,14 @@ jobs:
       - name: Render MP4 (opsional)
         if: ${{ inputs.render_mp4 }}
         run: |
-          npx remotion render src/index.ts "${{ inputs.composition }}" out/latest/orion-smart-auto.mp4 --codec=h264 --crf=18
+          if [ "${{ inputs.enable_audio }}" = "true" ] && [ -f public/audio/beat-1.mp3 ]; then
+            PROPS='{"enableBeatAudio":true,"enableTransitionSfx":true}'
+          elif [ "${{ inputs.enable_audio }}" = "true" ]; then
+            PROPS='{"enableBeatAudio":false,"enableTransitionSfx":true}'
+          else
+            PROPS='{}'
+          fi
+          npx remotion render src/index.ts "${{ inputs.composition }}" out/latest/orion-smart-auto.mp4 --codec=h264 --crf=18 --props="$PROPS"
 
       - name: Upload hasil render
         uses: actions/upload-artifact@v4
