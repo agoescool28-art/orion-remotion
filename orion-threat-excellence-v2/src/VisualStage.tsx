@@ -275,7 +275,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  if (layoutType === "noir-spark" || layoutType === "noir-stack") {
+    if (layoutType === "noir-spark" || layoutType === "noir-stack") {
     const words = mergedData.stackWords || ["FOKUS", "PROSES", "MAKNA"];
     const activeIdx = Math.min(words.length - 1, Math.floor(progress * words.length));
     return (
@@ -289,3 +289,148 @@ export const VisualStage: React.FC<VisualStageProps> = ({
             return (
               <div
                 key={`${word}-${idx}`}
+                style={{
+                  background: isActive ? "rgba(255,106,26,0.16)" : cardBg,
+                  border: isActive ? `2.5px solid ${accentColor}` : borderStyle,
+                  borderRadius: 22,
+                  padding: "24px 28px",
+                  ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, safeDuration),
+                }}
+              >
+                <div style={{ fontSize: 52, fontWeight: 900, color: isActive ? accentColor : textColor, letterSpacing: 2 }}>
+                  {word}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {progressBar}
+      </div>
+    );
+  }
+
+  if (layoutType === "metric-chart" && mergedData.metrics?.length) {
+    return (
+      <div style={wrapStyle}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, flex: 1, alignContent: "center" }}>
+          {mergedData.metrics.map((m, idx) => (
+            <div
+              key={`${m.label}-${idx}`}
+              style={{
+                background: cardBg,
+                border: borderStyle,
+                borderRadius: 24,
+                padding: 28,
+                ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, safeDuration),
+              }}
+            >
+              <div style={{ fontSize: 64, fontWeight: 900, color: accentColor, lineHeight: 1 }}>
+                {m.value}
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: textColor, marginTop: 10 }}>
+                {m.label}
+              </div>
+            </div>
+          ))}
+        </div>
+        {progressBar}
+      </div>
+    );
+  }
+
+  const steps = mergedData.steps || [];
+  const cueKey = mergedData.visualCue || "radar-pulse";
+  const cueMeta = CUE_META[cueKey] || { index: "01", status: "ACTIVE" };
+  const statusPill = mergedData.statusLabel || cueMeta.status;
+
+  return (
+    <div style={wrapStyle}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <div style={{ fontSize: 20, fontWeight: 800, color: accentColor, letterSpacing: 2.2 }}>
+          {`STAGE ${cueMeta.index} • ${cueKey.toUpperCase()}`}
+        </div>
+        <div
+          style={{
+            fontSize: 18,
+            fontWeight: 900,
+            color: "#08111E",
+            background: accentColor,
+            padding: "7px 16px",
+            borderRadius: 999,
+            letterSpacing: 1.4,
+          }}
+        >
+          {statusPill}
+        </div>
+      </div>
+
+      {mergedData.visualCue && (
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            minHeight: 0,
+          }}
+        >
+          <div style={{ transform: "scale(2.35)", transformOrigin: "center" }}>
+            <VisualCueGraphic cue={mergedData.visualCue} accentColor={accentColor} />
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 16 }}>
+        {(steps.length > 0 ? steps : [{ title: mergedData.highlightWord || "POIN UTAMA", detail: mergedData.kicker }]).map(
+          (step, idx) => (
+            <div
+              key={`${step.title}-${idx}`}
+              style={{
+                background: cardBg,
+                border: borderStyle,
+                borderRadius: 24,
+                padding: "28px 30px",
+                display: "flex",
+                alignItems: "center",
+                gap: 22,
+                ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, safeDuration),
+              }}
+            >
+              <div
+                style={{
+                  width: 68,
+                  height: 68,
+                  borderRadius: 18,
+                  background: accentColor,
+                  color: "#08111E",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 28,
+                  fontWeight: 900,
+                  letterSpacing: 1,
+                  flexShrink: 0,
+                }}
+              >
+                {cueMeta.index}
+              </div>
+              <div style={{ flex: 1 }}>
+                {mergedData.metricBadge && (
+                  <div style={{ fontSize: 42, fontWeight: 900, color: accentColor, lineHeight: 1.05 }}>
+                    {mergedData.metricBadge}
+                  </div>
+                )}
+                {step.detail && (
+                  <div style={{ fontSize: 25, fontWeight: 600, color: textColor, marginTop: 8, lineHeight: 1.35 }}>
+                    {step.detail}
+                  </div>
+                )}
+              </div>
+            </div>
+          )
+        )}
+      </div>
+      {progressBar}
+    </div>
+  );
+};
