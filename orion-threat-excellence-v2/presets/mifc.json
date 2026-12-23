@@ -1,0 +1,128 @@
+{
+  "title": "MIFC: Material and Information Flow Chart",
+  "mode": "smart-auto",
+  "fps": 30,
+  "durationInFrames": 900,
+  "theme": "claude-blueprint",
+  "accentColor": "#38BDF8",
+  "bgColor": "#08111E",
+  "smartBeats": [
+    {
+      "id": "beat-1-definisi",
+      "startFrame": 0,
+      "endFrame": 150,
+      "durationInFrames": 150,
+      "sceneLayout": "hero-statement",
+      "badge": "00:00 • DEFINISI",
+      "kicker": "00:00 • DEFINISI",
+      "status": "CONCEPT",
+      "headline": "Apa Itu M I F C di Manufaktur?",
+      "title": "Apa Itu M I F C di Manufaktur?",
+      "subheadline": "Material and Information Flow Chart memetakan aliran barang dan informasi dari pemasok hingga pelanggan.",
+      "subtitle": "Material and Information Flow Chart memetakan aliran barang dan informasi dari pemasok hingga pelanggan.",
+      "metric": "MIFC",
+      "opacityRange": [0.25, 1, 12]
+    },
+    {
+      "id": "beat-2-alur-peta",
+      "startFrame": 150,
+      "endFrame": 300,
+      "durationInFrames": 150,
+      "sceneLayout": "diagram-focus",
+      "badge": "00:05 • STRUKTUR ALIRAN",
+      "kicker": "00:05 • STRUKTUR ALIRAN",
+      "status": "MAP",
+      "headline": "Dua Aliran dalam Satu Peta",
+      "title": "Dua Aliran dalam Satu Peta",
+      "subheadline": "Informasi pesanan bergerak dari pelanggan ke hulu, sedangkan material fisik mengalir menuju lini perakitan.",
+      "subtitle": "Informasi pesanan bergerak dari pelanggan ke hulu, sedangkan material fisik mengalir menuju lini perakitan.",
+      "metric": "2 Arah Alur",
+      "visualCue": "node-mesh",
+      "cueLabels": ["SUPP", "PLANT", "CUST", "INFO"],
+      "opacityRange": [0.35, 1, 10]
+    },
+    {
+      "id": "beat-3-fungsi",
+      "startFrame": 300,
+      "endFrame": 450,
+      "durationInFrames": 150,
+      "sceneLayout": "split-compare",
+      "badge": "00:10 • FUNGSI UTAMA",
+      "kicker": "00:10 • FUNGSI UTAMA",
+      "status": "COMPARE",
+      "headline": "Fungsi Peta Aliran Material dan Informasi",
+      "title": "Fungsi Peta Aliran Material dan Informasi",
+      "subheadline": "Tim operasional melihat titik tunggu, tumpukan stok, dan jeda instruksi kerja dalam satu tampilan utuh.",
+      "subtitle": "Tim operasional melihat titik tunggu, tumpukan stok, dan jeda instruksi kerja dalam satu tampilan utuh.",
+      "metric": "END-TO-END",
+      "compareLeft": {
+        "label": "FUNGSI PEMETAAN FISIK",
+        "points": [
+          "Melacak pergerakan bahan baku hingga produk jadi",
+          "Mengukur waktu proses dan waktu tunggu antar pos"
+        ]
+      },
+      "compareRight": {
+        "label": "FUNGSI PEMETAAN INFORMASI",
+        "points": [
+          "Menunjukkan pemicu jadwal produksi dan kartu kanban",
+          "Menyelaraskan instruksi antara gudang, lini, dan pemasok"
+        ]
+      },
+      "opacityRange": [0.35, 1, 10]
+    },
+    {
+      "id": "beat-4-tahap-kerja",
+      "startFrame": 450,
+      "endFrame": 600,
+      "durationInFrames": 150,
+      "sceneLayout": "diagram-focus",
+      "badge": "00:15 • CARA PAKAI",
+      "kicker": "00:15 • CARA PAKAI",
+      "status": "STEPS",
+      "headline": "Tiga Tahap Menyusun Peta Aliran",
+      "title": "Tiga Tahap Menyusun Peta Aliran",
+      "subheadline": "Tim mengamati kondisi aktual di lantai pabrik, menandai hambatan, lalu merancang kondisi target baru.",
+      "subtitle": "Tim mengamati kondisi aktual di lantai pabrik, menandai hambatan, lalu merancang kondisi target baru.",
+      "metric": "3 Langkah",
+      "visualCue": "audit-timeline",
+      "cueLabels": ["PETA AKTUAL", "CARI HAMBATAN", "DESAIN TARGET"],
+      "opacityRange": [0.35, 1, 10]
+    },
+    {
+      "id": "beat-5-manfaat",
+      "startFrame": 600,
+      "endFrame": 750,
+      "durationInFrames": 150,
+      "sceneLayout": "metric-grid",
+      "badge": "00:20 • MANFAAT",
+      "kicker": "00:20 • MANFAAT",
+      "status": "IMPACT",
+      "headline": "Manfaat Nyata bagi Lantai Produksi",
+      "title": "Manfaat Nyata bagi Lantai Produksi",
+      "subheadline": "Aliran yang transparan membantu memangkas waktu tunggu pengiriman serta mencegah stok berlebih di gudang.",
+      "subtitle": "Aliran yang transparan membantu memangkas waktu tunggu pengiriman serta mencegah stok berlebih di gudang.",
+      "highlights": [
+        { "label": "WAKTU & ALIRAN", "value": "Lead Time Lebih Singkat" },
+        { "label": "STOK & KOORDINASI", "value": "Pemborosan Lebih Terlihat" }
+      ],
+      "opacityRange": [0.35, 1, 10]
+    },
+    {
+      "id": "beat-6-penutup",
+      "startFrame": 750,
+      "endFrame": 900,
+      "durationInFrames": 150,
+      "sceneLayout": "hero-statement",
+      "badge": "00:25 • RINGKASAN",
+      "kicker": "00:25 • RINGKASAN",
+      "status": "SUMMARY",
+      "headline": "Lihat Alurnya, Perbaiki Akar Masalahnya",
+      "title": "Lihat Alurnya, Perbaiki Akar Masalahnya",
+      "subheadline": "Perbaikan pabrik dimulai dari peta aliran material dan informasi yang jelas serta disepakati semua tim.",
+      "subtitle": "Perbaikan pabrik dimulai dari peta aliran material dan informasi yang jelas serta disepakati semua tim.",
+      "metric": "CLEAR FLOW",
+      "opacityRange": [0.35, 1, 12]
+    }
+  ]
+}
