@@ -2,7 +2,7 @@
   "title": "ORION Threat Excellence - Smart Auto Mode",
   "mode": "smart-auto",
   "fps": 30,
-  "durationInFrames": 270,
+  "durationInFrames": 360,
   "theme": "claude-blueprint",
   "smartBeats": [
     {
@@ -12,6 +12,7 @@
       "durationInFrames": 90,
       "badge": "00:00 • SMART AUTO",
       "kicker": "00:00 • SMART AUTO",
+      "status": "ACTIVE",
       "headline": "Ancaman Prioritas 1",
       "title": "Ancaman Prioritas 1",
       "subheadline": "Deteksi anomali otomatis sebelum eskalasi berdampak",
@@ -27,6 +28,7 @@
       "durationInFrames": 90,
       "badge": "00:03 • CORRELATION",
       "kicker": "00:03 • CORRELATION",
+      "status": "SYNCED",
       "headline": "Korelasi Sinyal Real-Time",
       "title": "Korelasi Sinyal Real-Time",
       "subheadline": "Menyatukan telemetri endpoint, identitas, dan jaringan",
@@ -42,6 +44,7 @@
       "durationInFrames": 90,
       "badge": "00:06 • CONTAINMENT",
       "kicker": "00:06 • CONTAINMENT",
+      "status": "VERIFIED",
       "headline": "Respons Terukur & Terverifikasi",
       "title": "Respons Terukur & Terverifikasi",
       "subheadline": "Isolasi otomatis dengan jejak audit siap eskalasi",
@@ -49,6 +52,22 @@
       "metric": "99.2% Akurasi",
       "visualCue": "shield-lock",
       "opacityRange": [0.35, 1, 10]
+    },
+    {
+      "id": "beat-4-audit",
+      "startFrame": 270,
+      "endFrame": 360,
+      "durationInFrames": 90,
+      "badge": "00:09 • AUDIT TRAIL",
+      "kicker": "00:09 • AUDIT TRAIL",
+      "status": "AUDITED",
+      "headline": "Laporan Insiden Siap Eskalasi",
+      "title": "Laporan Insiden Siap Eskalasi",
+      "subheadline": "Kronologi bukti dan keputusan tercatat otomatis per detik",
+      "subtitle": "Kronologi bukti dan keputusan tercatat otomatis per detik",
+      "metric": "< 18 dtk Ekspor",
+      "visualCue": "audit-timeline",
+      "opacityRange": [0.35, 1, 12]
     }
   ]
 }
