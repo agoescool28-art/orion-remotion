@@ -1,6 +1,6 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { SmartBeat, VisualCueGraphic } from "./VisualCueGraphic";
+import { SceneLayoutType, SmartBeat, VisualCueGraphic } from "./VisualCueGraphic";
 
 export type CardAnimationPreset =
   | "slide-in"
@@ -28,11 +28,7 @@ export interface VisualData {
   tags?: string[];
   steps?: VisualStep[];
   metrics?: { label: string; value: number }[];
-  leftSide?: { label: string; points: string[]; isPositive?: boolean };
-  rightSide?: { label: string; points: string[]; isPositive?: boolean };
   stackWords?: string[];
-  subNotes?: string[];
-  closingLine?: string;
   cardAnimation?: CardAnimationPreset;
   visualCue?: string;
   metricBadge?: string;
@@ -49,126 +45,34 @@ interface VisualStageProps {
   cardAnimation?: CardAnimationPreset;
 }
 
-const PRESET_10: CardAnimationPreset[] = [
-  "scale-pop",
-  "slide-in",
-  "flip-card",
-  "split-reveal",
-  "stack-build",
-  "parallax-card",
-  "floating-card",
-  "stagger-reveal",
-  "orbit-card",
-  "morph-card",
-];
-
 const CUE_META: Record<string, { index: string; status: string }> = {
-  "radar-pulse": { index: "01", status: "ACTIVE" },
-  "node-mesh": { index: "02", status: "SYNCED" },
-  "shield-lock": { index: "03", status: "VERIFIED" },
-  "audit-timeline": { index: "04", status: "AUDITED" },
+  "radar-pulse": { index: "01", status: "HOOK" },
+  "node-mesh": { index: "02", status: "MAP" },
+  "shield-lock": { index: "03", status: "PROOF" },
+  "audit-timeline": { index: "04", status: "STEPS" },
 };
 
-function getCardMotionStyle(
-  preset: CardAnimationPreset,
-  index: number,
-  frame: number,
-  fps: number,
-  sceneDurationInFrames: number
-): React.CSSProperties {
-  const f = Math.max(0, frame - index * 5);
-  const p = spring({ frame: f, fps, config: { damping: 15, stiffness: 140 } });
-  const t = frame / Math.max(1, fps);
-  const progress = Math.min(1, Math.max(0, frame / Math.max(1, sceneDurationInFrames)));
-
-  switch (preset) {
-    case "slide-in":
-      return { opacity: p, transform: `translateX(${(1 - p) * 64 * (index % 2 === 0 ? -1 : 1)}px)` };
-    case "scale-pop":
-      return {
-        opacity: p,
-        transform: `scale(${interpolate(p, [0, 1], [0.82, 1], {
-          extrapolateLeft: "clamp",
-          extrapolateRight: "clamp",
-        })})`,
-      };
-    case "stagger-reveal":
-      return { opacity: p, transform: `translateY(${(1 - p) * 26}px)` };
-    case "flip-card":
-      return {
-        opacity: p,
-        transform: `perspective(1100px) rotateY(${interpolate(p, [0, 1], [48, 0], {
-          extrapolateLeft: "clamp",
-          extrapolateRight: "clamp",
-        })}deg)`,
-      };
-    case "floating-card":
-      return { opacity: p, transform: `translateY(${(1 - p) * 16 + Math.sin(t * 2.1 + index) * 4}px)` };
-    case "stack-build":
-      return { opacity: p, transform: `translateY(${(1 - p) * 28}px) scale(${0.96 + p * 0.04})` };
-    case "split-reveal": {
-      const insetX = interpolate(p, [0, 1], [30, 0], {
-        extrapolateLeft: "clamp",
-        extrapolateRight: "clamp",
-      });
-      return { opacity: p, clipPath: `inset(0% ${insetX}% 0% ${insetX}% round 20px)` };
-    }
-    case "orbit-card":
-      return { opacity: p, transform: `translate(${Math.cos(t + index) * 3}px, ${Math.sin(t + index) * 3}px)` };
-    case "morph-card":
-      return {
-        opacity: p,
-        borderRadius: interpolate(p, [0, 1], [44, 22], {
-          extrapolateLeft: "clamp",
-          extrapolateRight: "clamp",
-        }),
-        transform: `scale(${0.93 + p * 0.07})`,
-      };
-    case "parallax-card":
-    default:
-      return { opacity: p, transform: `translateY(${(1 - p) * 20 + ((index % 3) - 1) * 10 * (progress - 0.5)}px)` };
-  }
-}
+const LAYOUT_ROTATION: SceneLayoutType[] = [
+  "hero-statement",
+  "diagram-focus",
+  "split-compare",
+  "metric-grid",
+];
 
 export const VisualStage: React.FC<VisualStageProps> = ({
-  layoutType,
   theme = "claude-blueprint",
   accentColor,
   visualData,
   smartBeat,
   sceneDurationInFrames,
-  cardAnimation,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const t = frame / Math.max(1, fps);
   const safeDuration = Math.max(1, sceneDurationInFrames);
   const progress = Math.min(1, Math.max(0, frame / safeDuration));
-  const pulse = 0.88 + 0.12 * Math.sin(t * 3.5);
+  const activeAccent = smartBeat?.accentColor || accentColor;
 
-  const mergedData: VisualData = smartBeat
-    ? {
-        ...visualData,
-        eyebrow: visualData?.eyebrow || smartBeat.badge || smartBeat.kicker,
-        statusLabel: visualData?.statusLabel || smartBeat.status,
-        highlightWord: visualData?.highlightWord || smartBeat.headline || smartBeat.title,
-        kicker: visualData?.kicker || smartBeat.subheadline || smartBeat.subtitle,
-        visualCue: visualData?.visualCue || smartBeat.visualCue,
-        metricBadge: visualData?.metricBadge || smartBeat.metric,
-        opacityRange: visualData?.opacityRange || smartBeat.opacityRange,
-        steps:
-          visualData?.steps && visualData.steps.length > 0
-            ? visualData.steps
-            : [
-                {
-                  title: smartBeat.headline || smartBeat.title || "POIN UTAMA",
-                  detail: smartBeat.subheadline || smartBeat.subtitle,
-                },
-              ],
-      }
-    : visualData || {};
-
-  const opacityRange = mergedData.opacityRange;
+  const opacityRange = smartBeat?.opacityRange || visualData?.opacityRange;
   const stageOpacity = opacityRange
     ? (() => {
         const [minOp, maxOp, rawFade] = opacityRange;
@@ -207,12 +111,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     ? "2.5px solid #0F172A"
     : isNoir
     ? "1.5px solid rgba(230,213,184,0.20)"
-    : isBlueprint
-    ? "1.5px solid rgba(56,189,248,0.34)"
-    : "1.5px solid rgba(255,255,255,0.16)";
-
-  const resolvePreset = (i: number): CardAnimationPreset =>
-    cardAnimation || mergedData.cardAnimation || PRESET_10[i % PRESET_10.length];
+    : `1.5px solid ${activeAccent}55`;
 
   const wrapStyle: React.CSSProperties = {
     width: "100%",
@@ -223,82 +122,178 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     background: stageBg,
     ...(isBlueprint
       ? {
-          backgroundImage:
-            "linear-gradient(rgba(56,189,248,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.08) 1px, transparent 1px)",
+          backgroundImage: `linear-gradient(${activeAccent}14 1px, transparent 1px), linear-gradient(90deg, ${activeAccent}14 1px, transparent 1px)`,
           backgroundSize: "36px 36px",
         }
       : {}),
     border: borderStyle,
-    padding: 28,
+    padding: 30,
     display: "flex",
     flexDirection: "column",
     justifyContent: "space-between",
-    gap: 16,
+    gap: 18,
     opacity: stageOpacity,
   };
 
   const progressBar = (
     <div style={{ width: "100%", height: 5, borderRadius: 99, background: "rgba(148,163,184,0.22)", overflow: "hidden" }}>
-      <div style={{ width: `${progress * 100}%`, height: "100%", background: accentColor }} />
+      <div style={{ width: `${progress * 100}%`, height: "100%", background: activeAccent }} />
     </div>
   );
 
-  if (layoutType === "noir-hero" || layoutType === "noir-ember") {
-    const isEnd = layoutType === "noir-ember";
+  const cueKey = smartBeat?.visualCue || visualData?.visualCue || "radar-pulse";
+  const cueMeta = CUE_META[cueKey] || { index: "01", status: "ACTIVE" };
+  const statusPill = smartBeat?.status || visualData?.statusLabel || cueMeta.status;
+  const beatNumber = (() => {
+    const match = String(smartBeat?.id || "").match(/\d+/);
+    return match ? match[0].padStart(2, "0") : cueMeta.index;
+  })();
+  const layoutMode: SceneLayoutType =
+    smartBeat?.sceneLayout ||
+    LAYOUT_ROTATION[(Math.max(1, Number(beatNumber)) - 1) % LAYOUT_ROTATION.length];
+
+  const enterPop = spring({ frame, fps, config: { damping: 14, stiffness: 130 } });
+  const topBar = (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+      <div style={{ fontSize: 20, fontWeight: 800, color: activeAccent, letterSpacing: 2.2 }}>
+        {`BEAT ${beatNumber} • ${layoutMode.toUpperCase()}`}
+      </div>
+      <div
+        style={{
+          fontSize: 18,
+          fontWeight: 900,
+          color: "#08111E",
+          background: activeAccent,
+          padding: "7px 16px",
+          borderRadius: 999,
+          letterSpacing: 1.4,
+        }}
+      >
+        {statusPill}
+      </div>
+    </div>
+  );
+
+  const metricText = smartBeat?.metric || visualData?.metricBadge || "";
+  const detailText =
+    smartBeat?.subheadline || smartBeat?.subtitle || visualData?.kicker || "";
+
+  // Mode 1: Hero Statement (tipografi besar + aksen angka)
+  if (layoutMode === "hero-statement") {
     return (
       <div style={wrapStyle}>
-        <div style={{ fontSize: 19, fontWeight: 800, color: accentColor, letterSpacing: 2.2 }}>
-          {mergedData.eyebrow || "SOROTAN"}
-        </div>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 32, textAlign: "center" }}>
-          <div
-            style={{
-              width: isEnd ? 36 : 150,
-              height: isEnd ? 36 : 150,
-              borderRadius: "50%",
-              background: `radial-gradient(circle, #FFD28A 0%, ${accentColor} 55%, rgba(255,106,26,0) 78%)`,
-              boxShadow: `0 0 ${64 * pulse}px ${isEnd ? 22 : 12}px rgba(255,106,26,0.52)`,
-              transform: `scale(${0.92 + 0.14 * pulse})`,
-            }}
-          />
-          <div style={{ fontSize: 54, fontWeight: 900, color: textColor, letterSpacing: isEnd ? 4 : 1.5, lineHeight: 1.08 }}>
-            {mergedData.highlightWord || "SOROTAN UTAMA"}
-          </div>
-          {mergedData.kicker && (
-            <div style={{ fontSize: 24, color: subTextColor, maxWidth: 820, lineHeight: 1.35 }}>
-              {mergedData.kicker}
+        {topBar}
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            alignItems: "center",
+            textAlign: "center",
+            gap: 28,
+            transform: `translateY(${(1 - enterPop) * 32}px)`,
+          }}
+        >
+          {metricText && (
+            <div
+              style={{
+                fontSize: 82,
+                fontWeight: 900,
+                color: activeAccent,
+                lineHeight: 1,
+                letterSpacing: -1.5,
+              }}
+            >
+              {metricText}
             </div>
           )}
+          <div
+            style={{
+              width: 110,
+              height: 6,
+              borderRadius: 99,
+              background: activeAccent,
+            }}
+          />
+          <div
+            style={{
+              fontSize: 34,
+              fontWeight: 700,
+              color: textColor,
+              lineHeight: 1.35,
+              maxWidth: 820,
+            }}
+          >
+            {detailText}
+          </div>
         </div>
         {progressBar}
       </div>
     );
   }
 
-    if (layoutType === "noir-spark" || layoutType === "noir-stack") {
-    const words = mergedData.stackWords || ["FOKUS", "PROSES", "MAKNA"];
-    const activeIdx = Math.min(words.length - 1, Math.floor(progress * words.length));
+  // Mode 2: Split Compare (sebelum vs sesudah / dua sisi argumen)
+  if (layoutMode === "split-compare") {
+    const left = smartBeat?.compareLeft || {
+      label: "SEBELUM",
+      points: ["Proses manual lambat", "Konteks terpecah"],
+    };
+    const right = smartBeat?.compareRight || {
+      label: "SESUDAH",
+      points: [metricText || "Alur otomatis penuh", detailText || "Keputusan terukur"],
+    };
+    const columns = [
+      { data: left, highlight: false },
+      { data: right, highlight: true },
+    ];
     return (
       <div style={wrapStyle}>
-        <div style={{ fontSize: 19, fontWeight: 800, color: accentColor, letterSpacing: 2 }}>
-          {mergedData.eyebrow || "ALUR UTAMA"}
-        </div>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 20 }}>
-          {words.map((word, idx) => {
-            const isActive = idx === activeIdx;
+        {topBar}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 22 }}>
+          {columns.map((col, colIdx) => {
+            const p = spring({
+              frame: Math.max(0, frame - colIdx * 7),
+              fps,
+              config: { damping: 14, stiffness: 135 },
+            });
             return (
               <div
-                key={`${word}-${idx}`}
+                key={col.data.label}
                 style={{
-                  background: isActive ? "rgba(255,106,26,0.16)" : cardBg,
-                  border: isActive ? `2.5px solid ${accentColor}` : borderStyle,
-                  borderRadius: 22,
-                  padding: "24px 28px",
-                  ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, safeDuration),
+                  background: col.highlight ? `${activeAccent}18` : cardBg,
+                  border: col.highlight ? `2.5px solid ${activeAccent}` : borderStyle,
+                  borderRadius: 24,
+                  padding: "30px 32px",
+                  opacity: p,
+                  transform: `translateX(${(1 - p) * (colIdx === 0 ? -40 : 40)}px)`,
                 }}
               >
-                <div style={{ fontSize: 52, fontWeight: 900, color: isActive ? accentColor : textColor, letterSpacing: 2 }}>
-                  {word}
+                <div
+                  style={{
+                    fontSize: 22,
+                    fontWeight: 900,
+                    color: col.highlight ? activeAccent : subTextColor,
+                    letterSpacing: 2,
+                    marginBottom: 16,
+                  }}
+                >
+                  {col.data.label}
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                  {col.data.points.map((pt, i) => (
+                    <div
+                      key={`${pt}-${i}`}
+                      style={{
+                        fontSize: 28,
+                        fontWeight: 700,
+                        color: textColor,
+                        lineHeight: 1.3,
+                      }}
+                    >
+                      {`${i + 1}. ${pt}`}
+                    </div>
+                  ))}
                 </div>
               </div>
             );
@@ -309,128 +304,17 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-  if (layoutType === "metric-chart" && mergedData.metrics?.length) {
+  // Mode 3: Metric Grid (angka utama + kartu poin ringkas)
+  if (layoutMode === "metric-grid") {
+    const items =
+      Array.isArray(smartBeat?.highlights) && smartBeat.highlights.length > 0
+        ? smartBeat.highlights
+        : [
+            { label: "DAMPAK UTAMA", value: metricText || "TERUKUR" },
+            { label: "RINGKASAN", value: statusPill },
+          ];
     return (
       <div style={wrapStyle}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, flex: 1, alignContent: "center" }}>
-          {mergedData.metrics.map((m, idx) => (
-            <div
-              key={`${m.label}-${idx}`}
-              style={{
-                background: cardBg,
-                border: borderStyle,
-                borderRadius: 24,
-                padding: 28,
-                ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, safeDuration),
-              }}
-            >
-              <div style={{ fontSize: 64, fontWeight: 900, color: accentColor, lineHeight: 1 }}>
-                {m.value}
-              </div>
-              <div style={{ fontSize: 22, fontWeight: 700, color: textColor, marginTop: 10 }}>
-                {m.label}
-              </div>
-            </div>
-          ))}
-        </div>
-        {progressBar}
-      </div>
-    );
-  }
-
-  const steps = mergedData.steps || [];
-  const cueKey = mergedData.visualCue || "radar-pulse";
-  const cueMeta = CUE_META[cueKey] || { index: "01", status: "ACTIVE" };
-  const statusPill = mergedData.statusLabel || cueMeta.status;
-
-  return (
-    <div style={wrapStyle}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ fontSize: 20, fontWeight: 800, color: accentColor, letterSpacing: 2.2 }}>
-          {`STAGE ${cueMeta.index} • ${cueKey.toUpperCase()}`}
-        </div>
-        <div
-          style={{
-            fontSize: 18,
-            fontWeight: 900,
-            color: "#08111E",
-            background: accentColor,
-            padding: "7px 16px",
-            borderRadius: 999,
-            letterSpacing: 1.4,
-          }}
-        >
-          {statusPill}
-        </div>
-      </div>
-
-      {mergedData.visualCue && (
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            minHeight: 0,
-          }}
-        >
-          <div style={{ transform: "scale(2.35)", transformOrigin: "center" }}>
-            <VisualCueGraphic cue={mergedData.visualCue} accentColor={accentColor} />
-          </div>
-        </div>
-      )}
-
-      <div style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 16 }}>
-        {(steps.length > 0 ? steps : [{ title: mergedData.highlightWord || "POIN UTAMA", detail: mergedData.kicker }]).map(
-          (step, idx) => (
-            <div
-              key={`${step.title}-${idx}`}
-              style={{
-                background: cardBg,
-                border: borderStyle,
-                borderRadius: 24,
-                padding: "28px 30px",
-                display: "flex",
-                alignItems: "center",
-                gap: 22,
-                ...getCardMotionStyle(resolvePreset(idx), idx, frame, fps, safeDuration),
-              }}
-            >
-              <div
-                style={{
-                  width: 68,
-                  height: 68,
-                  borderRadius: 18,
-                  background: accentColor,
-                  color: "#08111E",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 28,
-                  fontWeight: 900,
-                  letterSpacing: 1,
-                  flexShrink: 0,
-                }}
-              >
-                {cueMeta.index}
-              </div>
-              <div style={{ flex: 1 }}>
-                {mergedData.metricBadge && (
-                  <div style={{ fontSize: 42, fontWeight: 900, color: accentColor, lineHeight: 1.05 }}>
-                    {mergedData.metricBadge}
-                  </div>
-                )}
-                {step.detail && (
-                  <div style={{ fontSize: 25, fontWeight: 600, color: textColor, marginTop: 8, lineHeight: 1.35 }}>
-                    {step.detail}
-                  </div>
-                )}
-              </div>
-            </div>
-          )
-        )}
-      </div>
-      {progressBar}
-    </div>
-  );
-};
+        {topBar}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 20 }}>
+          {items.map((item, idx) => {
