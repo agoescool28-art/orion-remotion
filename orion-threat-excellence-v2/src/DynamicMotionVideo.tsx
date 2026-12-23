@@ -30,6 +30,7 @@ export interface SmartSceneItem {
   title?: string;
   subtitle?: string;
   narration?: string;
+  beatAudioFile?: string;
   subtitleSegments?: SubtitleSegmentItem[];
   visualData?: VisualData;
   smartBeat?: SmartBeat;
@@ -49,6 +50,8 @@ export type DynamicMotionVideoProps = {
   audioFile?: string;
   enableAmbientBed?: boolean;
   ambientAudioFile?: string;
+  enableBeatAudio?: boolean;
+  enableTransitionSfx?: boolean;
   scenes?: SmartSceneItem[];
   smartBeats?: SmartBeat[];
   [key: string]: unknown;
@@ -126,7 +129,16 @@ const SceneBody: React.FC<{
   durationInFrames: number;
   theme: string;
   accentColor: string;
-}> = ({ scene, durationInFrames, theme, accentColor }) => {
+  enableBeatAudio: boolean;
+  enableTransitionSfx: boolean;
+}> = ({
+  scene,
+  durationInFrames,
+  theme,
+  accentColor,
+  enableBeatAudio,
+  enableTransitionSfx,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const currentSec = frame / Math.max(1, fps);
@@ -161,6 +173,15 @@ const SceneBody: React.FC<{
         overflow: "hidden",
       }}
     >
+      {enableTransitionSfx && (
+        <Audio src={staticFile("sfx/beat_whoosh.wav")} volume={0.32} />
+      )}
+      {enableBeatAudio && scene.beatAudioFile && (
+        <Sequence from={3}>
+          <Audio src={staticFile(scene.beatAudioFile)} volume={0.96} />
+        </Sequence>
+      )}
+
       <div style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1, minHeight: 0 }}>
         <div
           style={{
@@ -216,8 +237,10 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
   bgColor = "#0A0F1C",
   accentColor = "#38BDF8",
   audioFile,
-  enableAmbientBed = false,
-  ambientAudioFile = "sfx/ambient_bed.wav",
+  enableAmbientBed = true,
+  ambientAudioFile = "sfx/blueprint_bed.wav",
+  enableBeatAudio = false,
+  enableTransitionSfx = false,
   scenes = [],
   smartBeats = [],
 }) => {
@@ -227,9 +250,10 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
     scenes.length > 0
       ? scenes.map((scene, idx) => ({
           ...scene,
+          beatAudioFile: scene.beatAudioFile || `audio/beat-${idx + 1}.mp3`,
           smartBeat: scene.smartBeat || smartBeats[idx],
         }))
-      : smartBeats.map((beat) => ({
+      : smartBeats.map((beat, idx) => ({
           id: beat.id,
           chapterLabel: beat.badge || beat.kicker,
           startFrame: beat.startFrame,
@@ -237,6 +261,7 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
           durationInFrames: beat.durationInFrames,
           title: beat.headline || beat.title,
           subtitle: beat.subheadline || beat.subtitle,
+          beatAudioFile: `audio/beat-${idx + 1}.mp3`,
           smartBeat: beat,
         }));
 
@@ -252,9 +277,9 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
   return (
     <AbsoluteFill style={{ backgroundColor: bgColor, fontFamily: "Inter, system-ui, sans-serif" }}>
       {audioFile && <Audio src={staticFile(audioFile)} />}
-      {enableAmbientBed && ambientAudioFile && (
+      {enableAmbientBed && ambientAudioFile && enableTransitionSfx && (
         <Loop durationInFrames={fps * 12}>
-          <Audio src={staticFile(ambientAudioFile)} volume={0.08} />
+          <Audio src={staticFile(ambientAudioFile)} volume={enableBeatAudio ? 0.11 : 0.2} />
         </Loop>
       )}
       {timedScenes.map(({ scene, from, dur, key }) => (
@@ -264,6 +289,8 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
             durationInFrames={dur}
             theme={theme}
             accentColor={accentColor}
+            enableBeatAudio={enableBeatAudio}
+            enableTransitionSfx={enableTransitionSfx}
           />
         </Sequence>
       ))}
