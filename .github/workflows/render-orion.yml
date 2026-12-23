@@ -35,19 +35,19 @@ jobs:
 
       - name: Render still frame 3 beat
         run: |
-          mkdir -p out
-          npx remotion still src/index.ts "${{ inputs.composition }}" out/beat-1.png --frame=45
-          npx remotion still src/index.ts "${{ inputs.composition }}" out/beat-2.png --frame=135
-          npx remotion still src/index.ts "${{ inputs.composition }}" out/beat-3.png --frame=165
+          mkdir -p out/latest
+          npx remotion still src/index.ts "${{ inputs.composition }}" out/latest/beat-1.png --frame=45
+          npx remotion still src/index.ts "${{ inputs.composition }}" out/latest/beat-2.png --frame=135
+          npx remotion still src/index.ts "${{ inputs.composition }}" out/latest/beat-3.png --frame=225
 
       - name: Render MP4 (opsional)
         if: ${{ inputs.render_mp4 }}
         run: |
-          npx remotion render src/index.ts "${{ inputs.composition }}" out/orion-smart-auto.mp4 --codec=h264 --crf=18
+          npx remotion render src/index.ts "${{ inputs.composition }}" out/latest/orion-smart-auto.mp4 --codec=h264 --crf=18
 
       - name: Upload hasil render
         uses: actions/upload-artifact@v4
         with:
           name: orion-render-output
-          path: orion-threat-excellence-v2/out/
+          path: orion-threat-excellence-v2/out/latest/
           retention-days: 7
