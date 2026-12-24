@@ -1,0 +1,52 @@
+name: ORION V9.1 Interactive Motion MP4
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - orion-v9-1-clean
+    paths:
+      - "orion-app/src/Root.tsx"
+      - "orion-app/src/narrative/InteractiveMotionUpgrade.tsx"
+      - ".github/workflows/orion-v9-1-interactive-render.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: orion-app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: orion-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Ensure Remotion browser
+        run: npx remotion browser ensure
+
+      - name: Lint and typecheck
+        run: npm run lint
+
+      - name: Render interactive motion MP4
+        run: npx remotion render src/index.ts ORION-V9-1-INTERACTIVE-MOTION out/orion-v9-1-interactive-motion.mp4
+
+      - name: Upload MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: orion-v9-1-interactive-motion-mp4
+          path: orion-app/out/orion-v9-1-interactive-motion.mp4
+          if-no-files-found: error
+          retention-days: 14
