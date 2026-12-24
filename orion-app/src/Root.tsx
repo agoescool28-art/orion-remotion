@@ -20,6 +20,7 @@ import {
   InteractiveMotionUpgrade,
   INTERACTIVE_MOTION_DURATION,
 } from "./narrative/InteractiveMotionUpgrade";
+import { AisinIndonesiaFilm, AISIN_DURATION } from "./narrative/AisinIndonesiaFilm";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -57,6 +58,14 @@ export const RemotionRoot: React.FC = () => {
         id="ORION-V9-1-INTERACTIVE-MOTION"
         component={InteractiveMotionUpgrade}
         durationInFrames={INTERACTIVE_MOTION_DURATION}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="ORION-AISIN-INDONESIA"
+        component={AisinIndonesiaFilm}
+        durationInFrames={AISIN_DURATION}
         fps={30}
         width={1080}
         height={1920}
