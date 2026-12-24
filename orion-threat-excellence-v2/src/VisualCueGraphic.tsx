@@ -13,6 +13,7 @@ export type VisualCueType =
   | "funnel-flow"
   | "cycle-loop"
   | "andon-matrix";
+  | "mifc-map"
 
 export type SceneLayoutType =
   | "hero-statement"
@@ -641,6 +642,150 @@ export const VisualCueGraphic: React.FC<{
             </g>
           );
         })}
+      </svg>
+    );
+  }
+  if (cue === "mifc-map") {
+    const labels =
+      Array.isArray(cueLabels) && cueLabels.length >= 3
+        ? cueLabels
+        : ["STAMP", "WELD", "ASSY"];
+    const truckX = interpolate(frame % 90, [0, 90], [28, 74], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    });
+    const leadDraw = spring({
+      frame: Math.max(0, frame - 10),
+      fps,
+      config: { damping: 16, stiffness: 100 },
+    });
+    const ladderOffset = interpolate(leadDraw, [0, 1], [220, 0], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    });
+
+    return (
+      <svg width={220} height={220} viewBox="0 0 220 220">
+        {/* Kotak Kontrol Informasi (atas tengah) */}
+        <rect
+          x={64}
+          y={20}
+          width={92}
+          height={26}
+          rx={4}
+          fill={`${accentColor}22`}
+          stroke={accentColor}
+          strokeWidth={1.3}
+        />
+        <text
+          x={110}
+          y={36}
+          textAnchor="middle"
+          fill="currentColor"
+          fontSize={6.8}
+          fontWeight={900}
+          letterSpacing={0.6}
+        >
+          KONTROL PPIC
+        </text>
+
+        {/* Garis sinyal informasi patah-patah (petir MIFC) */}
+        <polyline
+          points="64,33 34,33 38,54 30,58 34,82"
+          fill="none"
+          stroke={accentColor}
+          strokeWidth={1.1}
+          strokeDasharray="4 3"
+          strokeDashoffset={-frame * 1.1}
+        />
+        <polyline
+          points="156,33 186,33 182,54 190,58 186,82"
+          fill="none"
+          stroke={accentColor}
+          strokeWidth={1.1}
+          strokeDasharray="4 3"
+          strokeDashoffset={-frame * 1.1}
+        />
+
+        {/* Pemasok (kiri) & Pelanggan (kanan) */}
+        <polygon
+          points="12,92 22,82 32,92 42,82 52,92 52,118 12,118"
+          fill={`${accentColor}1A`}
+          stroke={accentColor}
+          strokeWidth={1.1}
+        />
+        <text x={32} y={109} textAnchor="middle" fill="currentColor" fontSize={5.5} fontWeight={800}>
+          SUPP
+        </text>
+
+        <polygon
+          points="168,92 178,82 188,92 198,82 208,92 208,118 168,118"
+          fill={`${accentColor}1A`}
+          stroke={accentColor}
+          strokeWidth={1.1}
+        />
+        <text x={188} y={109} textAnchor="middle" fill="currentColor" fontSize={5.5} fontWeight={800}>
+          CUST
+        </text>
+
+        {/* Truk pengiriman bergerak dari pemasok ke stasiun pertama */}
+        <g transform={`translate(${truckX}, 68)`}>
+          <rect x={0} y={0} width={14} height={8} rx={1.5} fill={accentColor} />
+          <rect x={14} y={2.5} width={5} height={5.5} rx={1} fill="currentColor" />
+          <circle cx={4} cy={9.5} r={2} fill="currentColor" />
+          <circle cx={15} cy={9.5} r={2} fill="currentColor" />
+        </g>
+
+        {/* 3 Stasiun Proses + Segitiga Stok WIP */}
+        {[64, 102, 140].map((x, idx) => (
+          <g key={`${labels[idx]}-${idx}`}>
+            <rect
+              x={x}
+              y={94}
+              width={26}
+              height={32}
+              rx={3}
+              fill={`${accentColor}26`}
+              stroke={accentColor}
+              strokeWidth={1.2}
+            />
+            <text
+              x={x + 13}
+              y={113}
+              textAnchor="middle"
+              fill="currentColor"
+              fontSize={5.2}
+              fontWeight={900}
+            >
+              {labels[idx].slice(0, 5).toUpperCase()}
+            </text>
+            {idx < 2 && (
+              <g transform={`translate(${x + 32}, 116)`}>
+                <polygon
+                  points="0,-11 6,2 -6,2"
+                  fill="#F59E0B"
+                  opacity={0.7 + 0.3 * Math.sin(frame * 0.16 + idx * 2)}
+                />
+                <text y={0.5} textAnchor="middle" fill="#0B0F17" fontSize={4.8} fontWeight={900}>
+                  I
+                </text>
+              </g>
+            )}
+          </g>
+        ))}
+
+        {/* Garis tangga Lead Time di bagian bawah */}
+        <polyline
+          points="14,158 64,158 64,174 90,174 90,158 102,158 102,174 128,174 128,158 140,158 140,174 166,174 166,158 206,158"
+          fill="none"
+          stroke={accentColor}
+          strokeWidth={1.6}
+          strokeDasharray={220}
+          strokeDashoffset={ladderOffset}
+        />
+        <text x={110} y={194} textAnchor="middle" fill={accentColor} fontSize={6.2} fontWeight={900} letterSpacing={0.8}>
+          LEAD TIME VS WAKTU PROSES
+        </text>
       </svg>
     );
   }
