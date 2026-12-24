@@ -10,7 +10,6 @@ import {
   useVideoConfig,
 } from "remotion";
 
-const FPS = 30;
 export const AISIN_DURATION = 5004;
 const C = {
   bg: "#07151E",
@@ -48,7 +47,6 @@ const chapters: Chapter[] = [
 const MetalPart: React.FC<{ frame: number; variant: number }> = ({ frame, variant }) => {
   const bob = Math.sin(frame * 0.055) * 9;
   const spin = interpolate(frame, [0, 160], [-18, 18], { extrapolateRight: "clamp" });
-  const stroke = variant === 7 ? C.gold : C.steel;
   return (
     <svg viewBox="0 0 900 720" width="100%" height="100%">
       <defs>
