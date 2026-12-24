@@ -410,7 +410,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
             minHeight: 0,
           }}
         >
-          <div style={{ transform: "scale(2.35)", transformOrigin: "center" }}>
+          <div style={{ transform: "scale(2.45)", transformOrigin: "center", color: textColor }}>
             <VisualCueGraphic
               cue={cueKey}
               accentColor={activeAccent}
