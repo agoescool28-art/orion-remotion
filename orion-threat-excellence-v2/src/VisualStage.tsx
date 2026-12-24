@@ -98,9 +98,6 @@ export const VisualStage: React.FC<VisualStageProps> = ({
       ? "#FFFFFF"
       : isNoir
       ? "radial-gradient(circle at 50% 42%, rgba(255,106,26,0.16) 0%, #171A21 48%, #0D0E12 100%)"
-      : isBlueprint
-      ? "#08111E"
-      : "radial-gradient(circle at 50% 25%, rgba(56,189,248,0.14) 0%, #0F172A 60%, #070B14 100%)";
     : isBlueprint
     ? "#08111E"
     : "radial-gradient(circle at 50% 25%, rgba(56,189,248,0.14) 0%, #0F172A 60%, #070B14 100%)";
