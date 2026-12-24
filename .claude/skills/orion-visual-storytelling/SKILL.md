@@ -327,3 +327,127 @@ Required checks:
 - Render a short MP4 sample and inspect it for blank frames, clipping, crop/safe-area violations, visual repetition, timing drift, and audio defects before full render.
 
 Report each capability as one of: implemented and validated, implemented but not yet visually validated, prototype only, or proposed. A passing lint/CI run is not proof of visual or MP4 quality.
+
+
+## Lemo Opuscar reference integration
+
+Purpose: use Lemo Opuscar as a directing, visual-style and production-QC reference for ORION. This is a selective adaptation, not a replacement renderer and not a claim that all 99 styles are implemented in ORION.
+
+### Source references
+
+- Upstream repository: https://github.com/lemomo-ai/lemo-opuscar
+- Director method: https://github.com/lemomo-ai/lemo-opuscar/blob/main/DIRECTOR.md
+- Production technique: https://github.com/lemomo-ai/lemo-opuscar/blob/main/TECHNIQUE.md
+- Style index: https://github.com/lemomo-ai/lemo-opuscar/blob/main/styles/README.md
+- Gallery: https://lemomo-ai.github.io/lemo-opuscar/
+
+Treat upstream documentation as a reference. Do not copy demo stories, shot sequences, characters, props, music, logos, or timing. Extract visual grammar and production techniques only; create original ORION scenes from the user's narration and authorized assets.
+
+### Architecture decision: Remotion remains the renderer
+
+Lemo's pipeline uses a deterministic `render(t)` page, Canvas 2D / Three.js / WebGL, headless Chrome frame capture, separate audio production and FFmpeg muxing. ORION uses React/Remotion and its existing frame-based composition system.
+
+Therefore:
+- Keep Remotion as the single final video renderer.
+- Do not add a parallel headless-Chrome renderer or duplicate timeline.
+- Do not port Lemo's `core/`, setup scripts, package tree, or Python environment into the ORION app as a prerequisite.
+- Translate reusable ideas into typed ORION scene data, composable Remotion components, frame-based events, and existing validation/QC tools.
+- Keep any future experimental renderer isolated behind an explicit prototype; it must not replace the production path without a separate approved migration.
+
+### Lemo directing workflow adapted for ORION
+
+Before implementing scenes, create a concise treatment containing:
+1. Three possible story structures and the selected structure with rationale.
+2. Logline and narrative arc: setup → turn → payoff.
+3. One or two visual benchmarks, documenting what to learn (composition, pacing, camera grammar, color logic, sound structure) and what must not be copied.
+4. A shot list with framing, angle, camera move, duration in frames, focal subject, and the reason for the shot.
+5. A beat sheet tied to narration cues.
+6. A cue map for VO phrases, visual reveals, key actions, transitions and SFX.
+7. A sound-design plan separating ambience, action-linked foley, music and silence.
+8. Typography and subtitle treatment.
+
+The opening must create an immediate visual or narrative hook. Give the story a meaningful turn and a deliberate ending. Use a signature visual action or medium-specific transition only when it strengthens the subject. Do not add a long logo reveal before the story begins.
+
+A storyboard is optional: prepare and present one only when the user asks to review it before production. Otherwise continue to production without an unnecessary approval stop.
+
+### Style library adapter
+
+Use Lemo's 99-style catalog as a source of visual vocabulary, not as 99 mandatory ORION templates. Select styles by semantic fit, then map them to the current ORION archetypes:
+
+| Lemo style / grammar | ORION mapping | Use |
+|---|---|---|
+| Swiss Motion Graphics | `editorial_storytelling`, `kinetic_data` | Kinetic type, precise grids, geometric transitions |
+| Isometric Infographic | `animated_diagram`, `object_transformation` | Spatial process explanation and miniature systems |
+| Exploded Teardown | `product_exploded_view` | Component separation, inspection and reassembly |
+| Assembly-Line Diagram | `animated_diagram`, `timeline` | Sequential manufacturing and process flow |
+| Data Storytelling | `kinetic_data`, `financial_infographic` | Evidence-led charts, counters and comparisons |
+| Watercolor Brush / Ukiyo-e | `editorial_storytelling`, `visual_metaphor` | Illustrative or historical passages; prototype if the renderer lacks the medium |
+| Stick-figure Explainer / Isometric People Scene | `character_action`, `character_split_screen` | Human behavior, comparison and consequences |
+| Paper Pop-up Book / 3D Miniature | `object_transformation`, `visual_metaphor` | Layered environments and spatial reveals |
+| Blueprint / Line-Art Cutaway | `animated_diagram`, `product_exploded_view` | Engineering, mechanisms and technical explanation |
+| Satellite Briefing / LiDAR Survey | `map_journey`, `editorial_storytelling` | Only when verified geospatial or scan data is available |
+
+The table is a directing map, not proof that every style is implemented. Before selecting a style, inspect its upstream `STYLE.md` and verify whether its defining medium can be reproduced with existing ORION components. If not, label it as a prototype or proposed capability. Never fake a shader, 3D rig, image-generation capability, or source-data integration.
+
+Keep the style's visual invariants (material, palette logic, typography, motion character, camera grammar and sound palette) coherent. The story, facts, characters, shot sequence and timing must remain original and topic-led. A single film may combine compatible visual grammars when the narration changes purpose; do not force a style change every few seconds.
+
+### Motion, camera and performance rules
+
+Direct the subject, not just the layout:
+- Every meaningful action should read as anticipation → action/contact → follow-through → reaction where appropriate.
+- Give each shot a focal subject, clear silhouette, motivated framing and a camera move with a reason.
+- Use at least four different camera behaviors across a longer film when the story supports them; do not add arbitrary camera movement to short scenes.
+- Vary pace: combine fast readable actions with held moments, one purposeful acceleration or deceleration, and visual breathing room.
+- Prefer transitions native to the visual medium (object morph, line continuation, page/fold transition, match cut, camera push-through or layered wipe) when they explain the relationship between scenes.
+- Avoid default fades, repeated entrances, constant bobbing, decorative particles and identical compositions in adjacent scenes.
+- Preserve character identity, prop attachment, spatial continuity and motion continuity. Never switch a character pose abruptly inside a conditional branch; interpolate poses with frame-based keyframes and easing.
+
+### Unified timeline and audio adaptation
+
+Lemo's strongest production principle is one timeline as the source of truth. Apply that principle through ORION's existing `unifiedTimeline.ts`; do not create a second clock.
+
+- Keep all runtime events in integer frames at the composition FPS.
+- Existing supplied VO audio and validated word-alignment cues remain authoritative.
+- Derive phrase groups from word cues for graphic reveals; use word cues for exact kinetic emphasis.
+- Never regenerate, stretch, shift, or silently estimate supplied VO timing to fit a visual.
+- If timestamps are absent, run an explicit transcription/alignment step and mark unverified timings as estimated until checked.
+- Tie SFX to the frame of a visible contact, click, movement, reveal or transition. Missing SFX files should warn or fall back safely, never break the render.
+- Plan ambience, foley, music and silence separately. Duck music and effects under narration; VO remains the primary audio focus.
+- Use Lemo's speech-recognition back-check as an optional QA concept for generated TTS, not as a reason to replace or rewrite a user's supplied recording.
+- Apply loudness targets from the current ORION production standard. Lemo's approximately −14 LUFS is a useful reference, not permission to override an existing project-specific delivery requirement.
+
+### Deterministic rendering and visual QA
+
+Borrow the deterministic-rendering discipline:
+- A given frame must render independently and consistently; avoid `Date.now()`, unseeded randomness, and state carried from the previous frame.
+- Use Remotion's frame and video configuration APIs; do not use wall-clock timers or browser animation loops for scene timing.
+- Make camera and screen-space effects follow the same world-to-screen transform as the subject.
+- Inspect representative stills, a contact sheet, short action strips at roughly 0.2-second intervals, transitions, and one full-speed playback with sound.
+- Check text reading time, subject scale, contrast, safe-area placement, clipping, blank/black frames, NaN values, prop/limb continuity, audio clipping, VO intelligibility, cue drift and missing assets.
+- Run the repository lint/tests, preview affected compositions, and render a short MP4 sample before a full render.
+- Perform one focused correction pass, then re-check. Report unresolved issues honestly.
+
+### Environment and installation boundary
+
+The upstream Lemo plugin is designed for Claude Code with a local shell. Its documented setup expects Node.js 20+, FFmpeg 7+, and Python 3.11+ (or uv), and its core dependency tier is approximately 350 MB before optional voice, music and sample libraries. The complete production workflow can also consume substantial agent time and tokens.
+
+ORION's existing constraint is that development must remain workable in GitHub Codespaces without requiring a local Node.js installation. Therefore:
+- Do not run Lemo's `setup.sh` or install its dependencies into the ORION runtime as part of ordinary ORION work.
+- Do not tell the user that the upstream plugin is installed merely because this reference section exists.
+- If the user later explicitly requests a standalone Lemo runtime, assess the active Codespaces environment, available disk, Node/FFmpeg/Python versions and quota before installation.
+- Keep ORION skill guidance self-contained and usable without downloading Lemo's full demo library.
+
+### Acceptance checklist for Lemo-inspired ORION work
+
+A Lemo-inspired enhancement is accepted only when:
+1. The selected visual grammar is justified by the narration and mapped to an existing archetype or explicitly labeled prototype.
+2. The treatment, shot plan and action beats are defined before implementation.
+3. The actual rendered scene—not just a label—shows the intended medium, action and camera behavior.
+4. The existing unified frame timeline remains the sole timing authority.
+5. Supplied VO and word-level kinetic typography remain unchanged and synchronized.
+6. SFX, music and ambience support visible actions without masking VO.
+7. Rendering is deterministic and the 9:16 phone-first safe area is respected.
+8. Existing compositions still load and render; changes remain additive.
+9. Lint/tests, representative frame review, action-strip review, short MP4 and audio QC are completed.
+10. Capability status is reported accurately as implemented and validated, implemented but not visually validated, prototype only, or proposed.
+
