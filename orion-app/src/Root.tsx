@@ -4,6 +4,7 @@ import {project} from "./project";
 import {FullNarrative} from "./FullNarrative";
 import {IndustryEvolution, INDUSTRY_DURATION} from "./IndustryEvolution";
 import { InteractiveMotionUpgrade, INTERACTIVE_MOTION_DURATION } from "./narrative/InteractiveMotionUpgrade";
+import { InteractiveStorytellingV92, V92_DURATION } from "./narrative/InteractiveStorytellingV92";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -25,6 +26,14 @@ export const RemotionRoot: React.FC = () => {
         id="ORION-V9-1-INTERACTIVE-MOTION"
         component={InteractiveMotionUpgrade}
         durationInFrames={INTERACTIVE_MOTION_DURATION}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="ORION-V9-2-INTERACTIVE-STORY"
+        component={InteractiveStorytellingV92}
+        durationInFrames={V92_DURATION}
         fps={30}
         width={1080}
         height={1920}
