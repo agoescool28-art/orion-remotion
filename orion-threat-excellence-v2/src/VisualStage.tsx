@@ -87,14 +87,20 @@ export const VisualStage: React.FC<VisualStageProps> = ({
       })()
     : 1;
 
-  const isPaper = theme === "editorial-paper";
+  const isPaper = theme === "editorial-paper" || theme === "industrial-slate";
   const isNoir = theme === "warm-noir";
   const isBlueprint = theme === "claude-blueprint";
 
-  const stageBg = isPaper
-    ? "#FFFFFF"
-    : isNoir
-    ? "radial-gradient(circle at 50% 42%, rgba(255,106,26,0.16) 0%, #171A21 48%, #0D0E12 100%)"
+  const stageBg =
+    theme === "industrial-slate"
+      ? "#F4F6F9"
+      : isPaper
+      ? "#FFFFFF"
+      : isNoir
+      ? "radial-gradient(circle at 50% 42%, rgba(255,106,26,0.16) 0%, #171A21 48%, #0D0E12 100%)"
+      : isBlueprint
+      ? "#08111E"
+      : "radial-gradient(circle at 50% 25%, rgba(56,189,248,0.14) 0%, #0F172A 60%, #070B14 100%)";
     : isBlueprint
     ? "#08111E"
     : "radial-gradient(circle at 50% 25%, rgba(56,189,248,0.14) 0%, #0F172A 60%, #070B14 100%)";
