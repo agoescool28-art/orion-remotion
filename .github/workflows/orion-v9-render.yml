@@ -1,4 +1,4 @@
-name: ORION V9 Adaptive Renderer MP4
+name: ORION V9.1 Interactive Motion MP4
 
 on:
   workflow_dispatch:
@@ -7,6 +7,8 @@ on:
       - orion-v9-adaptive-storytelling
     paths:
       - ".github/workflows/orion-v9-render.yml"
+      - "orion-app/src/Root.tsx"
+      - "orion-app/src/narrative/**"
 
 permissions:
   contents: read
@@ -38,13 +40,13 @@ jobs:
       - name: Lint and typecheck
         run: npm run lint
 
-      - name: Render MP4
-        run: npx remotion render src/index.ts ORION-V9-ADAPTIVE-RENDERER out/orion-v9-adaptive-test.mp4
+      - name: Render interactive motion MP4
+        run: npx remotion render src/index.ts ORION-V9.1-INTERACTIVE-MOTION out/orion-v9.1-interactive-motion.mp4
 
       - name: Upload MP4 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: orion-v9-adaptive-test-mp4
-          path: orion-app/out/orion-v9-adaptive-test.mp4
+          name: orion-v9.1-interactive-motion-mp4
+          path: orion-app/out/orion-v9.1-interactive-motion.mp4
           if-no-files-found: error
           retention-days: 14
