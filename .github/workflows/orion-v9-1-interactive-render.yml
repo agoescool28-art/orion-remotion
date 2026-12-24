@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - orion-v9-1-clean
     paths:
       - "orion-app/src/Root.tsx"
