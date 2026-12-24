@@ -16,6 +16,10 @@ import {
   KitabShalatEpisode01,
   KITAB_SHALAT_EPISODE_01_DURATION,
 } from "./narrative/KitabShalatEpisode01";
+import {
+  InteractiveMotionUpgrade,
+  INTERACTIVE_MOTION_DURATION,
+} from "./narrative/InteractiveMotionUpgrade";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -48,6 +52,14 @@ export const RemotionRoot: React.FC = () => {
         fps={project.fps}
         width={project.width}
         height={project.height}
+      />
+      <Composition
+        id="ORION-V9.1-INTERACTIVE-MOTION"
+        component={InteractiveMotionUpgrade}
+        durationInFrames={INTERACTIVE_MOTION_DURATION}
+        fps={30}
+        width={1080}
+        height={1920}
       />
       <Composition
         id="ORION-V9-INFOGRAPHIC-SHOWCASE"
