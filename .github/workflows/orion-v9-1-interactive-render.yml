@@ -1,4 +1,4 @@
-name: ORION V9.1 Interactive Motion MP4
+name: ORION V9.2 Interactive Storytelling MP4
 
 on:
   workflow_dispatch:
@@ -9,6 +9,7 @@ on:
     paths:
       - "orion-app/src/Root.tsx"
       - "orion-app/src/narrative/InteractiveMotionUpgrade.tsx"
+      - "orion-app/src/narrative/InteractiveStorytellingV92.tsx"
       - ".github/workflows/orion-v9-1-interactive-render.yml"
 
 permissions:
@@ -43,18 +44,18 @@ jobs:
         continue-on-error: true
 
       - name: Lint changed composition files
-        run: npx eslint src/Root.tsx src/narrative/InteractiveMotionUpgrade.tsx
+        run: npx eslint src/Root.tsx src/narrative/InteractiveMotionUpgrade.tsx src/narrative/InteractiveStorytellingV92.tsx
 
       - name: TypeScript check
         run: npx tsc --noEmit
 
-      - name: Render interactive motion MP4
-        run: npx remotion render src/index.ts ORION-V9-1-INTERACTIVE-MOTION out/orion-v9-1-interactive-motion.mp4
+      - name: Render V9.2 interactive storytelling MP4
+        run: npx remotion render src/index.ts ORION-V9-2-INTERACTIVE-STORY out/orion-v9-2-interactive-story.mp4
 
       - name: Upload MP4 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: orion-v9-1-interactive-motion-mp4
-          path: orion-app/out/orion-v9-1-interactive-motion.mp4
+          name: orion-v9-2-interactive-story-mp4
+          path: orion-app/out/orion-v9-2-interactive-story.mp4
           if-no-files-found: error
           retention-days: 14
