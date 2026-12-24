@@ -47,7 +47,6 @@ const FactoryStory: React.FC = () => {
   const scan = interpolate(f, [360, 390, 500, 540], [0, 1, 1, 0], clamp);
   const scanY = interpolate(f, [360, 540], [300, 510], clamp);
   const pass = interpolate(f, [540, 590, 720], [0, 1, 1], clamp);
-  const reject = interpolate(f, [540, 590, 720], [0, 0, 0], clamp);
   const handX = 290 + reach * 105;
   const handY = 360 - lift * 95;
   const wordIn = spring({ frame: Math.max(0, local), fps, config: { damping: 14, stiffness: 130 } });
