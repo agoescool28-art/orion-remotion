@@ -54,7 +54,7 @@ export const RemotionRoot: React.FC = () => {
         height={project.height}
       />
       <Composition
-        id="ORION-V9.1-INTERACTIVE-MOTION"
+        id="ORION-V9-1-INTERACTIVE-MOTION"
         component={InteractiveMotionUpgrade}
         durationInFrames={INTERACTIVE_MOTION_DURATION}
         fps={30}
