@@ -12,8 +12,8 @@ export type VisualCueType =
   | "growth-curve"
   | "funnel-flow"
   | "cycle-loop"
-  | "andon-matrix";
-  | "mifc-map"
+  | "andon-matrix"
+  | "mifc-map";
 
 export type SceneLayoutType =
   | "hero-statement"
