@@ -1,0 +1,48 @@
+name: ORION Crane Stability EP01 - Render MP4
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-crane:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: orion-app
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: orion-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint and typecheck
+        run: npm run lint
+
+      - name: Verify Remotion composition
+        run: npx remotion compositions src/index.ts
+
+      - name: Prepare Remotion browser
+        run: npx remotion browser ensure
+
+      - name: Render Crane Stability episode
+        run: npx remotion render src/index.ts ORION-CRANE-STABILITY-EP01 out/crane-stability-ep01.mp4 --codec=h264 --audio-codec=aac --crf=20 --pixel-format=yuv420p --concurrency=2
+
+      - name: Upload MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORION-CRANE-STABILITY-EP01-MP4
+          path: orion-app/out/crane-stability-ep01.mp4
+          if-no-files-found: error
+          retention-days: 7
