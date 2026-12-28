@@ -56,6 +56,8 @@ jobs:
           echo "/tmp/tts-venv/bin" >> "$GITHUB_PATH"
           export PATH="/tmp/tts-venv/bin:$PATH"
           edge-tts --version
+          edge-tts --voice id-ID-ArdiNeural --text "Tes suara satu dua tiga" --write-media /tmp/test-tts.mp3
+          ls -lh /tmp/test-tts.mp3
           node scripts/build-beat-audio.mjs
 
       - name: Siapkan props aktif
