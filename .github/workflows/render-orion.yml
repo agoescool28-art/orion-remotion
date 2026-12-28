@@ -51,7 +51,11 @@ jobs:
         env:
           BEATS_FILE: ${{ inputs.beats_file }}
         run: |
-          python3 -m pip install --quiet edge-tts || true
+          python3 -m venv /tmp/tts-venv
+          /tmp/tts-venv/bin/pip install --upgrade edge-tts
+          echo "/tmp/tts-venv/bin" >> "$GITHUB_PATH"
+          export PATH="/tmp/tts-venv/bin:$PATH"
+          edge-tts --version
           node scripts/build-beat-audio.mjs
 
       - name: Siapkan props aktif
@@ -59,11 +63,19 @@ jobs:
           BEATS_FILE: ${{ inputs.beats_file }}
           ENABLE_AUDIO: ${{ inputs.enable_audio }}
         run: |
+          echo "=== ISI FOLDER public/audio ==="
+          ls -la public/audio || echo "Folder public/audio tidak ditemukan!"
+
           node -e '
             const fs = require("node:fs");
             const data = JSON.parse(fs.readFileSync(process.env.BEATS_FILE, "utf8"));
             const hasMp3 = fs.existsSync("public/audio/beat-1.mp3");
             const audioOn = process.env.ENABLE_AUDIO === "true";
+            console.log({ audioOn, hasMp3 });
+            if (audioOn && !hasMp3) {
+              console.error("ERROR: enable_audio=true tapi public/audio/beat-1.mp3 tidak ditemukan!");
+              process.exit(1);
+            }
             const props = {
               ...data,
               scenes: [],
@@ -71,7 +83,7 @@ jobs:
               enableTransitionSfx: audioOn,
             };
             fs.writeFileSync("/tmp/active-props.json", JSON.stringify(props));
-          '
+          '          '
 
       - name: Cek TypeScript
         run: npx tsc --noEmit
