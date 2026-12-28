@@ -50,6 +50,13 @@ function resolveEdgeTtsBin() {
   return "edge-tts";
 }
 
+function formatTimecode(totalSeconds) {
+  const sec = Math.max(0, Math.floor(totalSeconds));
+  const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+  const ss = String(sec % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
+}
+
 function writeMonoWav(filePath, sampleRate, samples) {
   const numSamples = samples.length;
   const buffer = Buffer.alloc(44 + numSamples * 2);
@@ -179,6 +186,17 @@ for (let i = 0; i < beats.length; i++) {
   b.startFrame = cursor;
   b.endFrame = cursor + fittedFrames;
   b.durationInFrames = fittedFrames;
+
+  const formattedTime = formatTimecode(cursor / fps);
+  if (typeof b.badge === "string") {
+    b.badge = b.badge.replace(/^\d{2}:\d{2}\s*•/, `${formattedTime} •`);
+  }
+  if (typeof b.kicker === "string") {
+    b.kicker = b.kicker.replace(/^\d{2}:\d{2}\s*•/, `${formattedTime} •`);
+  }
+  if ("timecode" in b) b.timecode = formattedTime;
+  if ("timestamp" in b) b.timestamp = formattedTime;
+
   cursor = b.endFrame;
 }
 
