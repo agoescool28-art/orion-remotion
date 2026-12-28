@@ -21,6 +21,7 @@ import {
   INTERACTIVE_MOTION_DURATION,
 } from "./narrative/InteractiveMotionUpgrade";
 import { AisinIndonesiaFilm, AISIN_DURATION } from "./narrative/AisinIndonesiaFilm";
+import { CraneStabilityEpisode01, CRANE_STABILITY_DURATION } from "./narrative/CraneStabilityEpisode01";
 
 const TOTAL_FRAMES = project.scenes.reduce(
   (total, scene) => total + scene.durationFrames,
@@ -90,6 +91,14 @@ export const RemotionRoot: React.FC = () => {
         id="RUBU-IBADAT-KITAB-SHALAT-EP01"
         component={KitabShalatEpisode01}
         durationInFrames={KITAB_SHALAT_EPISODE_01_DURATION}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="ORION-CRANE-STABILITY-EP01"
+        component={CraneStabilityEpisode01}
+        durationInFrames={CRANE_STABILITY_DURATION}
         fps={30}
         width={1080}
         height={1920}
