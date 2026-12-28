@@ -19,6 +19,14 @@ on:
         description: "Ikut render MP4 penuh?"
         type: boolean
         default: true
+      expected_width:
+        description: "Target lebar video QC (px)"
+        required: false
+        default: "1080"
+      expected_height:
+        description: "Target tinggi video QC (px)"
+        required: false
+        default: "1920"
 
 jobs:
   render:
@@ -92,9 +100,177 @@ jobs:
         run: |
           npx remotion render src/index.ts "${{ inputs.composition }}" out/latest/orion-smart-auto.mp4 --codec=h264 --crf=18 --props=/tmp/active-props.json
 
+      - name: Run Automated FFmpeg QC
+        id: qc
+        if: ${{ inputs.render_mp4 }}
+        shell: bash
+        env:
+          VIDEO_FILE: "out/latest/orion-smart-auto.mp4"
+          REPORT_FILE: "out/latest/qc_report.txt"
+          BEATS_FILE: ${{ inputs.beats_file }}
+          ENABLE_AUDIO: ${{ inputs.enable_audio }}
+          EXPECTED_W: ${{ inputs.expected_width }}
+          EXPECTED_H: ${{ inputs.expected_height }}
+          EXPECTED_FPS: "30"
+          DUR_TOLERANCE: "3.0"
+        run: |
+          set -uo pipefail
+          mkdir -p out/latest
+
+          # Pastikan ffprobe & ffmpeg tersedia
+          if ! command -v ffprobe >/dev/null 2>&1 || ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+
+          # Hitung estimasi durasi dari beats JSON (jika ada)
+          EXPECTED_DUR=$(node -e '
+            const fs = require("node:fs");
+            try {
+              const data = JSON.parse(fs.readFileSync(process.env.BEATS_FILE, "utf8"));
+              const fps = Number(data.fps || 30);
+              const beats = data.smartBeats || [];
+              if (data.durationInFrames) {
+                console.log((Number(data.durationInFrames) / fps).toFixed(2));
+              } else if (beats.length > 0) {
+                const maxEnd = Math.max(...beats.map(b => Number(b.endFrame || 0)));
+                console.log(maxEnd > 0 ? (maxEnd / fps).toFixed(2) : "0");
+              } else {
+                console.log("0");
+              }
+            } catch {
+              console.log("0");
+            }
+          ')
+
+          FAILED=0
+          {
+            echo "=== LAPORAN QC OTOMATIS: $VIDEO_FILE ==="
+            if [ ! -f "$VIDEO_FILE" ]; then
+              echo "[GAGAL] File MP4 tidak ditemukan: $VIDEO_FILE"
+              FAILED=1
+              echo "exit_code=1" >> "$GITHUB_OUTPUT"
+              echo "status_text=GAGAL ❌" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            HAS_VIDEO=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 "$VIDEO_FILE" || true)
+            HAS_AUDIO=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$VIDEO_FILE" || true)
+            echo "Stream Video: ${HAS_VIDEO:-tidak ada}"
+            echo "Stream Audio: ${HAS_AUDIO:-tidak ada}"
+            [ -n "$HAS_VIDEO" ] || FAILED=1
+            if [ "$ENABLE_AUDIO" = "true" ] && [ -z "$HAS_AUDIO" ]; then
+              FAILED=1
+            fi
+
+            WIDTH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width -of csv=p=0 "$VIDEO_FILE" || echo "0")
+            HEIGHT=$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$VIDEO_FILE" || echo "0")
+            if [ "$WIDTH" = "$EXPECTED_W" ] && [ "$HEIGHT" = "$EXPECTED_H" ]; then
+              echo "[OK] Resolusi: ${WIDTH}x${HEIGHT}"
+            else
+              echo "[GAGAL] Resolusi: ${WIDTH}x${HEIGHT} (target: ${EXPECTED_W}x${EXPECTED_H})"
+              FAILED=1
+            fi
+
+            FPS_RAW=$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 "$VIDEO_FILE" || echo "0/1")
+            FPS_VAL=$(awk -F'/' '{ if ($2 > 0) printf "%.2f", $1/$2; else print $1 }' <<< "$FPS_RAW")
+            FPS_OK=$(awk -v a="$FPS_VAL" -v b="$EXPECTED_FPS" 'BEGIN { d=a-b; if (d<0) d=-d; print (d<=0.1 ? 1 : 0) }')
+            if [ "$FPS_OK" = "1" ]; then
+              echo "[OK] FPS: $FPS_VAL"
+            else
+              echo "[GAGAL] FPS: $FPS_VAL (target: $EXPECTED_FPS)"
+              FAILED=1
+            fi
+
+            DURATION=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$VIDEO_FILE" || echo "0")
+            if [ "$(awk -v e="$EXPECTED_DUR" 'BEGIN { print (e > 0 ? 1 : 0) }')" = "1" ]; then
+              DUR_OK=$(awk -v a="$DURATION" -v b="$EXPECTED_DUR" -v t="$DUR_TOLERANCE" 'BEGIN { d=a-b; if (d<0) d=-d; print (d<=t ? 1 : 0) }')
+              if [ "$DUR_OK" = "1" ]; then
+                echo "[OK] Durasi: ${DURATION}s (target: ${EXPECTED_DUR}s ±${DUR_TOLERANCE}s)"
+              else
+                echo "[GAGAL] Durasi: ${DURATION}s (target: ${EXPECTED_DUR}s ±${DUR_TOLERANCE}s)"
+                FAILED=1
+              fi
+            else
+              echo "[OK] Durasi: ${DURATION}s (tanpa target JSON)"
+            fi
+
+            MAX_VOL="n/a"
+            if [ -n "$HAS_AUDIO" ]; then
+              MAX_VOL=$(ffmpeg -i "$VIDEO_FILE" -af "volumedetect" -vn -sn -dn -f null - 2>&1 \
+                | grep "max_volume:" | awk '{print $5}' || echo "n/a")
+              if [ "$MAX_VOL" != "n/a" ]; then
+                CLIP_BAD=$(awk -v v="$MAX_VOL" 'BEGIN { print (v >= -0.2 ? 1 : 0) }')
+                if [ "$CLIP_BAD" = "0" ]; then
+                  echo "[OK] max_volume: ${MAX_VOL} dB (bebas clipping)"
+                else
+                  echo "[GAGAL] max_volume: ${MAX_VOL} dB (berpotensi clipping)"
+                  FAILED=1
+                fi
+              fi
+            fi
+
+            echo "exit_code=$FAILED" >> "$GITHUB_OUTPUT"
+            if [ "$FAILED" -eq 0 ]; then
+              echo "status_text=LULUS ✅" >> "$GITHUB_OUTPUT"
+              echo "HASIL: LULUS SEMUA"
+            else
+              echo "status_text=GAGAL ❌" >> "$GITHUB_OUTPUT"
+              echo "HASIL: QC GAGAL"
+            fi
+
+            echo "res=${WIDTH}x${HEIGHT}" >> "$GITHUB_OUTPUT"
+            echo "fps=$FPS_VAL" >> "$GITHUB_OUTPUT"
+            echo "dur=${DURATION}s" >> "$GITHUB_OUTPUT"
+            echo "vol=${MAX_VOL} dB" >> "$GITHUB_OUTPUT"
+          } | tee "$REPORT_FILE"
+
+      - name: Send QC Report to Telegram
+        if: always() && inputs.render_mp4
+        shell: bash
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          STATUS_TEXT: ${{ steps.qc.outputs.status_text }}
+          RES: ${{ steps.qc.outputs.res }}
+          FPS: ${{ steps.qc.outputs.fps }}
+          DUR: ${{ steps.qc.outputs.dur }}
+          VOL: ${{ steps.qc.outputs.vol }}
+          BEATS_FILE: ${{ inputs.beats_file }}
+          RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Secret TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID belum diset, lewati notifikasi Telegram."
+            exit 0
+          fi
+
+          MESSAGE="<b>🎬 LAPORAN QC REMOTION</b>
+          <b>Status:</b> ${STATUS_TEXT:-GAGAL ❌}
+          <b>Episode:</b> <code>${BEATS_FILE}</code>
+
+          <b>📐 Resolusi:</b> <code>${RES:-n/a}</code>
+          <b>🎞 FPS:</b> <code>${FPS:-n/a}</code>
+          <b>⏱ Durasi:</b> <code>${DUR:-n/a}</code>
+          <b>🔊 Max Volume:</b> <code>${VOL:-n/a}</code>
+
+          <a href=\"${RUN_URL}\">Lihat Log &amp; Artifact</a>"
+
+          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -d "chat_id=${TELEGRAM_CHAT_ID}" \
+            -d "parse_mode=HTML" \
+            -d "disable_web_page_preview=true" \
+            --data-urlencode "text=${MESSAGE}" > /dev/null
+
       - name: Upload hasil render
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: orion-render-output
           path: orion-threat-excellence-v2/out/latest/
+          if-no-files-found: warn
           retention-days: 7
+
+      - name: Fail Job if QC Failed
+        if: inputs.render_mp4 && steps.qc.outputs.exit_code != '0'
+        run: |
+          echo "QC gagal — cek detail di Telegram atau artifact qc_report.txt."
+          exit 1
