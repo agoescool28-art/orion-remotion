@@ -16,8 +16,8 @@
       "badge": "00:00 • DEFINISI",
       "kicker": "00:00 • DEFINISI",
       "status": "CONCEPT",
-      "headline": "Apa Itu M I F C di Manufaktur?",
-      "title": "Apa Itu M I F C di Manufaktur?",
+      "headline": "Apa Itu MIFC di Manufaktur?",
+      "title": "Apa Itu MIFC di Manufaktur?",
       "subheadline": "Material and Information Flow Chart memetakan aliran barang dan informasi dari pemasok hingga pelanggan.",
       "subtitle": "Material and Information Flow Chart memetakan aliran barang dan informasi dari pemasok hingga pelanggan.",
       "metric": "MIFC",
@@ -58,15 +58,15 @@
       "compareLeft": {
         "label": "FUNGSI PEMETAAN FISIK",
         "points": [
-          "1. Melacak pergerakan bahan baku hingga produk jadi",
-          "2. Mengukur waktu proses dan waktu tunggu antar pos"
+          "Melacak pergerakan bahan baku hingga produk jadi",
+          "Mengukur waktu proses dan waktu tunggu antar pos"
         ]
       },
       "compareRight": {
         "label": "FUNGSI PEMETAAN INFORMASI",
         "points": [
-          "1. Menunjukkan pemicu jadwal produksi dan kartu kanban",
-          "2. Menyelaraskan instruksi antara gudang, lini, dan pemasok"
+          "Menunjukkan pemicu jadwal produksi dan kartu kanban",
+          "Menyelaraskan instruksi antara gudang, lini, dan pemasok"
         ]
       },
       "opacityRange": [0.35, 1, 10]
