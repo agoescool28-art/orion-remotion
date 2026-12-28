@@ -8,7 +8,6 @@ import {
   useVideoConfig,
 } from "remotion";
 
-const FPS = 30;
 const SCENE_FRAMES = 675;
 export const CRANE_STABILITY_DURATION = SCENE_FRAMES * 8;
 
