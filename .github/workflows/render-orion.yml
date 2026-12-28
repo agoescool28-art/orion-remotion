@@ -83,7 +83,7 @@ jobs:
               enableTransitionSfx: audioOn,
             };
             fs.writeFileSync("/tmp/active-props.json", JSON.stringify(props));
-          '          '
+          '       
 
       - name: Cek TypeScript
         run: npx tsc --noEmit
