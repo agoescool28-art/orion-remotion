@@ -42,6 +42,14 @@ function normalizeForTts(input) {
   return result;
 }
 
+function resolveEdgeTtsBin() {
+  const venvBin = "/tmp/tts-venv/bin/edge-tts";
+  if (fs.existsSync(venvBin)) {
+    return venvBin;
+  }
+  return "edge-tts";
+}
+
 function writeMonoWav(filePath, sampleRate, samples) {
   const numSamples = samples.length;
   const buffer = Buffer.alloc(44 + numSamples * 2);
@@ -66,24 +74,32 @@ function writeMonoWav(filePath, sampleRate, samples) {
 }
 
 function probeAudioDuration(filePath) {
-  if (!fs.existsSync(filePath) || fs.statSync(filePath).size < 1024) {
-    return 0;
+  if (!fs.existsSync(filePath)) return 0;
+  const size = fs.statSync(filePath).size;
+  if (size < 1024) return 0;
+
+  try {
+    const secOut = execFileSync(
+      "ffprobe",
+      [
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration",
+        "-of",
+        "default=noprint_wrappers=1:nokey=1",
+        filePath,
+      ],
+      { encoding: "utf8" }
+    ).trim();
+    const sec = parseFloat(secOut);
+    if (Number.isFinite(sec) && sec > 0) return sec;
+  } catch (err) {
+    console.warn(`ffprobe tidak tersedia/gagal (${err.message}), memakai estimasi durasi.`);
   }
-  const secOut = execFileSync(
-    "ffprobe",
-    [
-      "-v",
-      "error",
-      "-show_entries",
-      "format=duration",
-      "-of",
-      "default=noprint_wrappers=1:nokey=1",
-      filePath,
-    ],
-    { encoding: "utf8" }
-  ).trim();
-  const sec = parseFloat(secOut);
-  return Number.isFinite(sec) && sec > 0 ? sec : 0;
+
+  // Fallback estimasi untuk MP3 edge-tts (~48 kbps = ~6000 bytes/detik)
+  return Math.max(1.5, size / 6000);
 }
 
 const sr = 24000;
@@ -112,6 +128,7 @@ for (let i = 0; i < bedLen; i++) {
 }
 writeMonoWav(path.join(sfxDir, "blueprint_bed.wav"), sr, bed);
 
+const edgeTtsBin = resolveEdgeTtsBin();
 const raw = JSON.parse(fs.readFileSync(beatsPath, "utf8"));
 const fps = Number(raw.fps) || 30;
 const beats = Array.isArray(raw.smartBeats) ? raw.smartBeats : [];
@@ -130,7 +147,7 @@ for (let i = 0; i < beats.length; i++) {
       try {
         if (fs.existsSync(outMp3)) fs.unlinkSync(outMp3);
         execFileSync(
-          "edge-tts",
+          edgeTtsBin,
           [
             "--voice",
             "id-ID-ArdiNeural",
@@ -143,15 +160,18 @@ for (let i = 0; i < beats.length; i++) {
           { stdio: "inherit" }
         );
         audioSec = probeAudioDuration(outMp3);
-        if (audioSec > 0) break;
-      } catch {
-        console.warn(`Percobaan ${attempt} TTS beat-${i + 1} gagal, mengulang...`);
+        if (audioSec > 0) {
+          console.log(`OK TTS beat-${i + 1}: ${audioSec.toFixed(2)}s (${outMp3})`);
+          break;
+        }
+      } catch (err) {
+        console.warn(`Percobaan ${attempt} TTS beat-${i + 1} gagal: ${err.message}`);
       }
     }
 
     if (audioSec > 0) {
       fittedFrames = Math.max(90, Math.ceil((audioSec + 0.55) * fps));
-    } else if (fs.existsSync(outMp3)) {
+    } else if (fs.existsSync(outMp3) && fs.statSync(outMp3).size < 1024) {
       fs.unlinkSync(outMp3);
     }
   }
