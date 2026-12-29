@@ -143,7 +143,7 @@ let cursor = 0;
 
 for (let i = 0; i < beats.length; i++) {
   const b = beats[i];
-  const displayText = `${b.headline || b.title || ""}. ${b.subheadline || b.subtitle || ""}`.trim();
+  const displayText = (b.narration || `${b.headline || b.title || ""}. ${b.subheadline || b.subtitle || ""}`).trim();
   const spokenText = normalizeForTts(displayText);
   const outMp3 = path.join(audioDir, `beat-${i + 1}.mp3`);
   let fittedFrames = Math.max(90, Number(b.durationInFrames) || 150);
@@ -158,7 +158,11 @@ for (let i = 0; i < beats.length; i++) {
           [
             "--voice",
             "id-ID-ArdiNeural",
-            "--rate=+14%",
+            "--voice",
+            "id-ID-ArdiNeural",
+            "--rate=+8%",
+            "--pitch=+1Hz",
+            text",
             "--text",
             spokenText,
             "--write-media",
