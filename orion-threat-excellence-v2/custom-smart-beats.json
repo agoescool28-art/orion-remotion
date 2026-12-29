@@ -20,6 +20,7 @@
       "title": "Apa Itu MIFC di Manufaktur?",
       "subheadline": "Material and Information Flow Chart memetakan aliran barang dan informasi dari pemasok hingga pelanggan.",
       "subtitle": "Material and Information Flow Chart memetakan aliran barang dan informasi dari pemasok hingga pelanggan.",
+      "narration": "Pernah bingung kenapa barang sering numpuk di lini produksi? Nah, kenalan sama MIFC. Simpelnya, ini peta yang nunjukin aliran barang sekaligus aliran informasi... dari pemasok, sampai ke tangan pelanggan.",
       "metric": "MIFC",
       "opacityRange": [0.25, 1, 12]
     },
@@ -36,6 +37,7 @@
       "title": "Dua Aliran dalam Satu Peta",
       "subheadline": "Informasi pesanan bergerak dari pelanggan ke hulu, sedangkan material fisik mengalir menuju lini perakitan.",
       "subtitle": "Informasi pesanan bergerak dari pelanggan ke hulu, sedangkan material fisik mengalir menuju lini perakitan.",
+      "narration": "Kuncinya ada di dua arah ini. Pesanan bergerak mundur dari pelanggan ke bagian perencanaan, sementara barang fisiknya mengalir maju... dari stamping, welding, sampai perakitan.",
       "metric": "2 Arah Alur",
       "visualCue": "mifc-map",
       "cueLabels": ["STAMP", "WELD", "ASSY"],
@@ -54,6 +56,7 @@
       "title": "Fungsi Peta Aliran Material dan Informasi",
       "subheadline": "Tim operasional melihat titik tunggu, tumpukan stok, dan jeda instruksi kerja dalam satu tampilan utuh.",
       "subtitle": "Tim operasional melihat titik tunggu, tumpukan stok, dan jeda instruksi kerja dalam satu tampilan utuh.",
+      "narration": "Begitu keduanya digambar bareng, semuanya langsung kebuka. Jalur fisik nunjukin di mana barang antre dan numpuk, sedangkan jalur informasi nunjukin kapan jadwal dan kartu kanban mulai jalan.",
       "metric": "FISIK + INFO",
       "compareLeft": {
         "label": "FUNGSI PEMETAAN FISIK",
@@ -84,6 +87,7 @@
       "title": "Merancang Aliran Target Tanpa Hambatan",
       "subheadline": "Setelah titik tunggu terlihat, tim memangkas stok antara dan menyambung jadwal tarik antar stasiun.",
       "subtitle": "Setelah titik tunggu terlihat, tim memangkas stok antara dan menyambung jadwal tarik antar stasiun.",
+      "narration": "Kalau titik macetnya sudah kelihatan, kita nggak perlu nebak-nebak lagi. Tinggal pangkas stok antara, lalu sambung alur tarik biar tiap stasiun kerja dengan ritme yang sama.",
       "metric": "Target State",
       "visualCue": "mifc-map",
       "cueLabels": ["TARIK", "SEL", "KIRIM"],
@@ -102,6 +106,7 @@
       "title": "Manfaat Nyata bagi Lantai Produksi",
       "subheadline": "Aliran yang transparan membantu memangkas waktu tunggu pengiriman serta mencegah stok berlebih di gudang.",
       "subtitle": "Aliran yang transparan membantu memangkas waktu tunggu pengiriman serta mencegah stok berlebih di gudang.",
+      "narration": "Hasilnya langsung terasa di lantai produksi. Lead time jadi jauh lebih singkat, dan pemborosan yang tadinya tersembunyi... sekarang langsung kelihatan sejak awal.",
       "highlights": [
         { "label": "WAKTU & ALIRAN", "value": "Lead Time Lebih Singkat" },
         { "label": "STOK & KOORDINASI", "value": "Pemborosan Lebih Terlihat" }
@@ -121,6 +126,7 @@
       "title": "Lihat Alurnya, Perbaiki Akar Masalahnya",
       "subheadline": "Perbaikan pabrik dimulai dari peta aliran material dan informasi yang jelas serta disepakati semua tim.",
       "subtitle": "Perbaikan pabrik dimulai dari peta aliran material dan informasi yang jelas serta disepakati semua tim.",
+      "narration": "Intinya satu... jangan buru-buru perbaiki mesin sebelum lihat alurnya utuh. Peta yang jelas bikin semua tim satu suara dalam membereskan akar masalah.",
       "metric": "CLEAR FLOW",
       "opacityRange": [0.35, 1, 12]
     }
