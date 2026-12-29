@@ -4,12 +4,12 @@ import {
   Audio,
   Loop,
   Sequence,
-  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
 import { CardAnimationPreset, VisualData, VisualStage } from "./VisualStage";
 import type { SmartBeat } from "./VisualCueGraphic";
+import { resolvePublicAsset } from "./motionPresets";
 
 export interface SubtitleSegmentItem {
   atSec: number;
@@ -174,11 +174,11 @@ const SceneBody: React.FC<{
       }}
     >
       {enableTransitionSfx && (
-        <Audio src={staticFile("sfx/beat_whoosh.wav")} volume={0.32} />
+        <Audio src={resolvePublicAsset("sfx/beat_whoosh.wav")} volume={0.32} />
       )}
       {enableBeatAudio && scene.beatAudioFile && (
         <Sequence from={3}>
-          <Audio src={staticFile(scene.beatAudioFile)} volume={0.96} />
+          <Audio src={resolvePublicAsset(scene.beatAudioFile)} volume={0.96} />
         </Sequence>
       )}
 
@@ -276,10 +276,10 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
 
   return (
     <AbsoluteFill style={{ backgroundColor: bgColor, fontFamily: "Inter, system-ui, sans-serif" }}>
-      {audioFile && <Audio src={staticFile(audioFile)} />}
+      {audioFile && <Audio src={resolvePublicAsset(audioFile)} />}
       {enableAmbientBed && ambientAudioFile && enableTransitionSfx && (
         <Loop durationInFrames={fps * 12}>
-          <Audio src={staticFile(ambientAudioFile)} volume={enableBeatAudio ? 0.11 : 0.2} />
+          <Audio src={resolvePublicAsset(ambientAudioFile)} volume={enableBeatAudio ? 0.11 : 0.2} />
         </Loop>
       )}
       {timedScenes.map(({ scene, from, dur, key }) => (
