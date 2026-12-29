@@ -35,6 +35,16 @@ function getSceneFrames(scene: SmartSceneItem, fps: number) {
   return 150;
 }
 
+function toSafeSlug(raw: string): string {
+  return (
+    raw
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "orion-video"
+  );
+}
+
 const calculateDynamicMetadata: CalculateMetadataFunction<DynamicMotionVideoProps> = ({
   props,
 }) => {
@@ -69,7 +79,15 @@ const calculateDynamicMetadata: CalculateMetadataFunction<DynamicMotionVideoProp
     MIN_DURATION_FRAMES
   );
 
-  return { durationInFrames: finalDuration, fps, width, height };
+  const safeOutName = toSafeSlug(String(rawProps.title || "orion-video"));
+
+  return {
+    durationInFrames: finalDuration,
+    fps,
+    width,
+    height,
+    defaultOutName: `${safeOutName}.mp4`,
+  };
 };
 
 export const RemotionRoot: React.FC = () => {
@@ -115,4 +133,3 @@ export const RemotionRoot: React.FC = () => {
 };
 
 export default RemotionRoot;
-
