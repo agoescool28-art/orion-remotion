@@ -12,14 +12,11 @@
     "tts:full": "node scripts/generate-tts.mjs --mode=full"
   },
   "dependencies": {
-    "@remotion/bundler": "4.0.542",
-    "@remotion/cli": "4.0.542",
-    "@remotion/layout-utils": "4.0.542",
-    "@remotion/renderer": "4.0.542",
     "@google/genai": "1.0.0",
     "@react-three/fiber": "8.18.0",
     "@remotion/bundler": "4.0.542",
     "@remotion/cli": "4.0.542",
+    "@remotion/layout-utils": "4.0.542",
     "@remotion/renderer": "4.0.542",
     "@types/three": "0.170.0",
     "express": "5.3.0",
