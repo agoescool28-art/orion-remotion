@@ -27,6 +27,10 @@ on:
         description: "Target tinggi video QC (px)"
         required: false
         default: "1920"
+      beats_json:
+        description: "Paste JSON episode langsung di sini (kosongkan jika pakai beats_file)"
+        required: false
+        default: ""
 
 jobs:
   render:
@@ -46,24 +50,43 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Siapkan file beats aktif (manual atau repo)
+        env:
+          BEATS_FILE: ${{ inputs.beats_file }}
+          BEATS_JSON: ${{ inputs.beats_json }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const rawJson = (process.env.BEATS_JSON || "").trim();
+            if (rawJson) {
+              const parsed = JSON.parse(rawJson);
+              const outPath = "/tmp/manual-beats.json";
+              fs.writeFileSync(outPath, JSON.stringify(parsed, null, 2) + "\n", "utf8");
+              fs.appendFileSync(process.env.GITHUB_ENV, `ACTIVE_BEATS_FILE=${outPath}\n`);
+              console.log("Mode: JSON manual ditempel dari Run workflow");
+            } else {
+              const filePath = process.env.BEATS_FILE || "custom-smart-beats.json";
+              fs.appendFileSync(process.env.GITHUB_ENV, `ACTIVE_BEATS_FILE=${filePath}\n`);
+              console.log(`Mode: pakai file repo (${filePath})`);
+            }
+          '
+
       - name: Generate narasi TTS & SFX beat
         if: ${{ inputs.enable_audio }}
         env:
-          BEATS_FILE: ${{ inputs.beats_file }}
+          BEATS_FILE: ${{ env.ACTIVE_BEATS_FILE }}
         run: |
           python3 -m venv /tmp/tts-venv
           /tmp/tts-venv/bin/pip install --upgrade edge-tts
           echo "/tmp/tts-venv/bin" >> "$GITHUB_PATH"
           export PATH="/tmp/tts-venv/bin:$PATH"
           edge-tts --version
-          edge-tts --voice id-ID-ArdiNeural --text "Tes suara satu dua tiga" --write-media /tmp/test-tts.mp3
-          ls -lh /tmp/test-tts.mp3
           command -v ffprobe >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           node scripts/build-beat-audio.mjs
 
       - name: Siapkan props aktif
         env:
-          BEATS_FILE: ${{ inputs.beats_file }}
+          BEATS_FILE: ${{ env.ACTIVE_BEATS_FILE }}
           ENABLE_AUDIO: ${{ inputs.enable_audio }}
         run: |
           echo "=== ISI FOLDER public/audio ==="
@@ -86,14 +109,14 @@ jobs:
               enableTransitionSfx: audioOn,
             };
             fs.writeFileSync("/tmp/active-props.json", JSON.stringify(props));
-          '       
+          '
 
       - name: Cek TypeScript
         run: npx tsc --noEmit
 
       - name: Render still frame semua beat
         env:
-          BEATS_FILE: ${{ inputs.beats_file }}
+          BEATS_FILE: ${{ env.ACTIVE_BEATS_FILE }}
         run: |
           mkdir -p out/latest
           FRAMES=$(node -e '
@@ -122,7 +145,7 @@ jobs:
         env:
           VIDEO_FILE: "out/latest/orion-smart-auto.mp4"
           REPORT_FILE: "out/latest/qc_report.txt"
-          BEATS_FILE: ${{ inputs.beats_file }}
+          BEATS_FILE: ${{ env.ACTIVE_BEATS_FILE }}
           ENABLE_AUDIO: ${{ inputs.enable_audio }}
           EXPECTED_W: ${{ inputs.expected_width }}
           EXPECTED_H: ${{ inputs.expected_height }}
@@ -132,12 +155,10 @@ jobs:
           set -uo pipefail
           mkdir -p out/latest
 
-          # Pastikan ffprobe & ffmpeg tersedia
           if ! command -v ffprobe >/dev/null 2>&1 || ! command -v ffmpeg >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           fi
 
-          # Hitung estimasi durasi dari beats JSON (jika ada)
           EXPECTED_DUR=$(node -e '
             const fs = require("node:fs");
             try {
@@ -250,7 +271,7 @@ jobs:
           FPS: ${{ steps.qc.outputs.fps }}
           DUR: ${{ steps.qc.outputs.dur }}
           VOL: ${{ steps.qc.outputs.vol }}
-          BEATS_FILE: ${{ inputs.beats_file }}
+          BEATS_FILE: ${{ env.ACTIVE_BEATS_FILE }}
           RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
         run: |
           if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
