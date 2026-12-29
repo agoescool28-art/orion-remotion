@@ -1,3 +1,4 @@
+import React from "react";
 import { Img, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { SceneLayoutType, SmartBeat, VisualCueGraphic } from "./VisualCueGraphic";
 import {
@@ -5,6 +6,7 @@ import {
   clampedInterpolate,
   resolvePublicAsset,
 } from "./motionPresets";
+
 export type CardAnimationPreset =
   | "slide-in"
   | "scale-pop"
@@ -81,12 +83,13 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     ? (() => {
         const [minOp, maxOp, rawFade] = opacityRange;
         const fade = Math.max(1, Math.min(rawFade, Math.floor(safeDuration / 2) - 1));
-        return interpolate(
+        const fadeIn = clampedInterpolate(frame, [0, fade], [minOp, maxOp]);
+        const fadeOut = clampedInterpolate(
           frame,
-          [0, fade, Math.max(fade + 1, safeDuration - fade), safeDuration],
-          [minOp, maxOp, maxOp, minOp],
-          { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+          [Math.max(fade + 1, safeDuration - fade), safeDuration],
+          [maxOp, minOp]
         );
+        return frame < safeDuration / 2 ? fadeIn : fadeOut;
       })()
     : 1;
 
@@ -101,9 +104,9 @@ export const VisualStage: React.FC<VisualStageProps> = ({
       ? "#FFFFFF"
       : isNoir
       ? "radial-gradient(circle at 50% 42%, rgba(255,106,26,0.16) 0%, #171A21 48%, #0D0E12 100%)"
-    : isBlueprint
-    ? "#08111E"
-    : "radial-gradient(circle at 50% 25%, rgba(56,189,248,0.14) 0%, #0F172A 60%, #070B14 100%)";
+      : isBlueprint
+      ? "#08111E"
+      : "radial-gradient(circle at 50% 25%, rgba(56,189,248,0.14) 0%, #0F172A 60%, #070B14 100%)";
 
   const cardBg = isPaper
     ? "#F8F5EE"
@@ -167,7 +170,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     smartBeat?.sceneLayout ||
     LAYOUT_ROTATION[(Math.max(1, Number(beatNumber)) - 1) % LAYOUT_ROTATION.length];
 
-  const enterPop = spring({ frame, fps, config: { damping: 14, stiffness: 130 } });
+  const enterPop = spring({ frame, fps, config: SPRING_PRESETS.snappy });
   const topBar = (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
       <div style={{ fontSize: 20, fontWeight: 800, color: activeAccent, letterSpacing: 2.2 }}>
@@ -268,7 +271,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
             const p = spring({
               frame: Math.max(0, frame - colIdx * 7),
               fps,
-              config: { damping: 14, stiffness: 135 },
+              config: SPRING_PRESETS.snappy,
             });
             return (
               <div
@@ -317,7 +320,7 @@ export const VisualStage: React.FC<VisualStageProps> = ({
     );
   }
 
-    if (layoutMode === "metric-grid") {
+  if (layoutMode === "metric-grid") {
     const items =
       Array.isArray(smartBeat?.highlights) && smartBeat.highlights.length > 0
         ? smartBeat.highlights
@@ -333,12 +336,9 @@ export const VisualStage: React.FC<VisualStageProps> = ({
             const p = spring({
               frame: Math.max(0, frame - idx * 6),
               fps,
-              config: { damping: 14, stiffness: 140 },
+              config: SPRING_PRESETS.snappy,
             });
-            const scaleVal = interpolate(p, [0, 1], [0.9, 1], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-            });
+            const scaleVal = clampedInterpolate(p, [0, 1], [0.9, 1]);
             return (
               <div
                 key={`${item.label}-${idx}`}
@@ -386,17 +386,12 @@ export const VisualStage: React.FC<VisualStageProps> = ({
           }}
         >
           <Img
-            src={staticFile(smartBeat.mediaFile)}
+            src={resolvePublicAsset(smartBeat.mediaFile)}
             style={{
               width: "100%",
               height: "100%",
               objectFit: "cover",
-              transform: `scale(${interpolate(progress, [0, 1], [1.02, 1.12], { 
-                extrapolateLeft: "clamp", 
-                extrapolateRight: "clamp" 
-              })}) translateY(${interpolate(progress, [0, 1], [0, -14], { 
-                extrapolateLeft: "clamp", 
-                extrapolateRight: "clamp" })}px)`,
+              transform: `scale(${clampedInterpolate(progress, [0, 1], [1.02, 1.12])}) translateY(${clampedInterpolate(progress, [0, 1], [0, -14])}px)`,
             }}
           />
         </div>
