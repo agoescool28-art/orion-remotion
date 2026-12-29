@@ -1,7 +1,10 @@
-import React from "react";
-import { Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { Img, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { SceneLayoutType, SmartBeat, VisualCueGraphic } from "./VisualCueGraphic";
-
+import {
+  SPRING_PRESETS,
+  clampedInterpolate,
+  resolvePublicAsset,
+} from "./motionPresets";
 export type CardAnimationPreset =
   | "slide-in"
   | "scale-pop"
