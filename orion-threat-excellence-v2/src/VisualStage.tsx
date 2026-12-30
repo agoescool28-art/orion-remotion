@@ -183,7 +183,7 @@ const HeroVisualMotif: React.FC<{
           {metricText && (
             <div
               style={{
-                fontSize: metricText.length > 7 ? 42 : 78,
+                fontSize: metricText.length > 7 ? 40 : 78,
                 fontWeight: 900,
                 color: accentColor,
                 lineHeight: 1.02,
