@@ -148,9 +148,11 @@ const SceneBody: React.FC<{
     ? scene.subtitleSegments.find((s) => currentSec >= s.atSec && currentSec <= s.endSec)
     : undefined;
 
+  const beatNarration = (scene.smartBeat as { narration?: string } | undefined)?.narration;
   const caption = sanitizeCaption(
     activeSubSeg?.text ||
       scene.narration ||
+      beatNarration ||
       scene.subtitle ||
       scene.smartBeat?.subheadline ||
       scene.smartBeat?.subtitle ||
@@ -248,11 +250,16 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
 
   const resolvedScenes: SmartSceneItem[] =
     scenes.length > 0
-      ? scenes.map((scene, idx) => ({
-          ...scene,
-          beatAudioFile: scene.beatAudioFile || `audio/beat-${idx + 1}.mp3`,
-          smartBeat: scene.smartBeat || smartBeats[idx],
-        }))
+      ? scenes.map((scene, idx) => {
+          const fallbackBeat = scene.smartBeat || smartBeats[idx];
+          const fallbackNarration = (fallbackBeat as { narration?: string } | undefined)?.narration;
+          return {
+            ...scene,
+            narration: scene.narration || fallbackNarration,
+            beatAudioFile: scene.beatAudioFile || `audio/beat-${idx + 1}.mp3`,
+            smartBeat: fallbackBeat,
+          };
+        })
       : smartBeats.map((beat, idx) => ({
           id: beat.id,
           chapterLabel: beat.badge || beat.kicker,
@@ -261,6 +268,7 @@ export const DynamicMotionVideo: React.FC<DynamicMotionVideoProps> = ({
           durationInFrames: beat.durationInFrames,
           title: beat.headline || beat.title,
           subtitle: beat.subheadline || beat.subtitle,
+          narration: (beat as { narration?: string }).narration,
           beatAudioFile: `audio/beat-${idx + 1}.mp3`,
           smartBeat: beat,
         }));
