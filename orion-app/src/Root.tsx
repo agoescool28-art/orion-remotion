@@ -1,6 +1,7 @@
 import React from "react";
 import {Composition} from "remotion";
 import {KanbanSystemVideo, KANBAN_DURATION} from "./KanbanSystemVideo";
+import { KanbanInteractiveLong, KANBAN_INTERACTIVE_DURATION } from "./KanbanInteractiveLong";
 import {project} from "./project";
 import {FullNarrative} from "./FullNarrative";
 import {IndustryEvolution, INDUSTRY_DURATION} from "./IndustryEvolution";
@@ -19,6 +20,14 @@ export const RemotionRoot: React.FC = () => {
         id="ORION-KANBAN-SYSTEM"
         component={KanbanSystemVideo}
         durationInFrames={KANBAN_DURATION}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="ORION-KANBAN-INTERACTIVE-LONG"
+        component={KanbanInteractiveLong}
+        durationInFrames={KANBAN_INTERACTIVE_DURATION}
         fps={30}
         width={1080}
         height={1920}
