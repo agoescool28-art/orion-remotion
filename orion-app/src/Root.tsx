@@ -1,5 +1,6 @@
 import React from "react";
 import {Composition} from "remotion";
+import {KanbanSystemVideo, KANBAN_DURATION} from "./KanbanSystemVideo";
 import {project} from "./project";
 import {FullNarrative} from "./FullNarrative";
 import {IndustryEvolution, INDUSTRY_DURATION} from "./IndustryEvolution";
