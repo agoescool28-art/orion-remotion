@@ -10,9 +10,9 @@ import {
 } from "remotion";
 
 const C = {
-  bg: "#F8F6F1", ink: "#18181B", blue: "#2563EB", orange: "#F97316",
-  green: "#16A34A", red: "#EF4444", navy: "#101C32", yellow: "#F5C542",
-  white: "#FFFFFF", muted: "#64748B", line: "#D8D5CE",
+  bg: "#101C32", ink: "#F4F5F7", blue: "#26364D", orange: "#F5C542",
+  green: "#36B879", red: "#E76F51", navy: "#101C32", yellow: "#F5C542",
+  white: "#F4F5F7", muted: "#AAB6C5", line: "#718096",
 };
 const clamp = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
 const pop = (f: number, at: number, fps = 30) =>
@@ -96,6 +96,22 @@ const InfinityTrack: React.FC<{frame:number}> = ({frame}) => {
   </div>;
 };
 
+
+const SignalFlow: React.FC<{frame:number}> = ({frame}) => {
+  const phase = (frame % 210) / 210;
+  const x = 110 + phase * 760;
+  const y = 560 + Math.sin(phase * Math.PI * 2) * 14;
+  return <>
+    <div style={{position:"absolute",left:105,top:615,width:850,height:12,background:"#26364D",borderRadius:12,border:"2px solid #718096"}}/>
+    {Array.from({length:11},(_,i)=><div key={i} style={{position:"absolute",left:125+i*78,top:620,width:30,height:5,background:"#718096",borderRadius:5,opacity:.8}}/>)}
+    <div style={{position:"absolute",left:120,top:505,width:145,height:94,border:"4px solid #36B879",borderRadius:14,background:"#26364D",display:"flex",alignItems:"center",justifyContent:"center",color:"#F4F5F7",fontWeight:900,fontSize:20}}>PULL</div>
+    <div style={{position:"absolute",left:815,top:505,width:145,height:94,border:"4px solid #F5C542",borderRadius:14,background:"#26364D",display:"flex",alignItems:"center",justifyContent:"center",color:"#F4F5F7",fontWeight:900,fontSize:20}}>REFILL</div>
+    {Array.from({length:7},(_,i)=><div key={i} style={{position:"absolute",left:x-i*24,top:y+8,width:18-i*1.7,height:7,borderRadius:8,background:"#F5C542",opacity:.85-i*.1}}/>)}
+    <div style={{position:"absolute",left:x,top:y-40,width:120,height:76,background:"#36B879",border:"4px solid #F4F5F7",borderRadius:12,boxShadow:"0 10px 20px rgba(0,0,0,.25)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,fontWeight:900,color:"#101C32",transform:"rotate("+(Math.sin(frame/10)*5)+"deg)"}}>KANBAN</div>
+    <div style={{position:"absolute",left:120,top:665,width:840,height:5,background:"#36B879",transform:"scaleX("+phase+")",transformOrigin:"left",opacity:.75}}/>
+  </>;
+};
+
 const KanbanStory: React.FC = () => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -150,7 +166,7 @@ const KanbanStory: React.FC = () => {
       </div>
       <KanbanCard x={120+(f*5)%760} y={1030+Math.sin(f/9)*15} color={C.blue} rotate={Math.sin(f/12)*8}/>
       <Box x={780-(f*4)%500} y={850} color={C.green}/>
-      <Worker x={410} y={1060} color={C.orange} move={Math.sin(f/10)*20} role="OPERATOR"/>
+      <Worker x={410} y={1060} color={C.orange} move={Math.sin(f/10)*20} role="OPERATOR"/>\n      <SignalFlow frame={f}/>\n      <div style={{position:"absolute",left:100,top:1450,color:C.green,fontWeight:900,fontSize:25}}>SIGNAL BERGERAK → MATERIAL MENYUSUL → LINE BERJALAN</div>
     </>}
     {section===3 && <>
       <div style={{position:"absolute",left:70,top:330,width:940,height:700,background:C.white,borderRadius:32,border:"4px solid #E8E2D8",boxShadow:"0 16px 0 rgba(16,28,50,.08)",padding:35}}>
@@ -196,7 +212,7 @@ const KanbanStory: React.FC = () => {
         <Label size={34} color={C.yellow}>CUSTOMER HAPPY.</Label>
       </div>
     </>}
-    <div style={{position:"absolute",right:50,bottom:85,fontSize:17,fontWeight:800,color:C.muted}}>ORION INDUSTRIAL MOTION GRAPHICS</div>
+    <div style={{position:"absolute",right:50,bottom:85,fontSize:17,fontWeight:800,color:C.green,letterSpacing:2}}>ORION / INDUSTRIAL MOTION GRAPHICS V1.0</div>
   </AbsoluteFill>;
 };
 
