@@ -1,8 +1,8 @@
 import React from "react";
-import { AbsoluteFill, Audio, interpolate, spring, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Audio, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 
 export const KANBAN_INTERACTIVE_DURATION = 4440;
-const C = { bg:"#101C32", ink:"#F4F5F7", navy:"#26364D", yellow:"#F5C542", green:"#36B879", red:"#E76F51", muted:"#AAB6C5", steel:"#718096", paper:"#F4F5F7" };
+const C = { bg:"#101C32", ink:"#F4F5F7", navy:"#26364D", blue:"#4C86C6", orange:"#E79A4B", yellow:"#F5C542", green:"#36B879", red:"#E76F51", muted:"#AAB6C5", steel:"#718096", paper:"#F4F5F7" };
 const clamp = { extrapolateLeft:"clamp" as const, extrapolateRight:"clamp" as const };
 const springIn = (f:number, at:number, fps:number) => spring({frame:Math.max(0,f-at),fps,config:{damping:15,stiffness:135,mass:.55}});
 
@@ -46,7 +46,7 @@ const Header:React.FC<{title:string;tag:string;accent:string;progress:number}> =
   </>;
 
 const KanbanLongStory:React.FC = () => {
-  const f=useCurrentFrame(); const sec=f/30;
+  const f=useCurrentFrame(); const {fps}=useVideoConfig(); const sec=f/fps;
   const section=sec<20?0:sec<47?1:sec<76?2:sec<114?3:sec<137?4:5;
   const start=[0,20,47,76,114,137][section], end=[20,47,76,114,137,148][section];
   const local=(sec-start)/(end-start); const progress=sec/148;
