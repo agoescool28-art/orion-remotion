@@ -1,12 +1,10 @@
 import React from "react";
-import { AbsoluteFill, Audio, Easing, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, interpolate, spring, staticFile, useCurrentFrame } from "remotion";
 
 export const KANBAN_INTERACTIVE_DURATION = 4440;
 const C = { bg:"#101C32", ink:"#F4F5F7", navy:"#26364D", yellow:"#F5C542", green:"#36B879", red:"#E76F51", muted:"#AAB6C5", steel:"#718096", paper:"#F4F5F7" };
 const clamp = { extrapolateLeft:"clamp" as const, extrapolateRight:"clamp" as const };
-const ease = (f:number, a:number, b:number) => interpolate(f,[a,b],[0,1],{...clamp,easing:Easing.out(Easing.cubic)});
 const springIn = (f:number, at:number, fps:number) => spring({frame:Math.max(0,f-at),fps,config:{damping:15,stiffness:135,mass:.55}});
-const show = (f:number, at:number, fps:number) => springIn(f,at,fps);
 
 const Text:React.FC<{children:React.ReactNode;size?:number;color?:string;style?:React.CSSProperties}> = ({children,size=30,color=C.ink,style}) =>
   <div style={{fontFamily:"Arial, sans-serif",fontWeight:900,fontSize:size,lineHeight:1.08,letterSpacing:-.8,color,...style}}>{children}</div>;
@@ -47,38 +45,8 @@ const Header:React.FC<{title:string;tag:string;accent:string;progress:number}> =
     </div>
   </>;
 
-const Machine:React.FC<{frame:number;stage:number}> = ({frame,stage}) => {
-  const belt=(frame*3)%64;
-  const partX=interpolate(stage,[0,.18,.35,.55,.72,.9,1],[120,260,330,480,610,760,850],clamp);
-  const lift=interpolate(stage,[.16,.24,.32,.4],[0,1,1,0],clamp);
-  const scan=interpolate(stage,[.42,.52,.66,.75],[0,1,1,0],clamp);
-  const pass=interpolate(stage,[.72,.84,1],[0,1,1],clamp);
-  return <svg viewBox="0 0 960 650" width="100%" height="100%">
-    <defs>
-      <linearGradient id="kanban-metal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#E8EEF2"/><stop offset="1" stopColor="#718096"/></linearGradient>
-    </defs>
-    <ellipse cx="480" cy="590" rx="430" ry="30" fill="#000" opacity=".22"/>
-    <path d="M35 430H925L875 520H85Z" fill={C.navy} stroke={C.steel} strokeWidth="8"/>
-    <path d="M80 465H880" stroke="#AAB6C5" strokeWidth="8" strokeDasharray="25 32" strokeDashoffset={-belt}/>
-    {Array.from({length:8},(_,i)=><g key={i}><circle cx={110+i*105} cy="535" r="22" fill={C.bg} stroke={C.steel} strokeWidth="7"/><circle cx={110+i*105} cy="535" r="6" fill={C.yellow}/></g>)}
-    <path d="M500 430V190Q500 155 535 155H680Q715 155 715 190V430" fill="none" stroke="#718096" strokeWidth="22" strokeLinecap="round"/>
-    <rect x="555" y="165" width="105" height="32" rx="8" fill={C.yellow}/>
-    <path d="M607 200V425" stroke={C.green} strokeWidth={10+scan*20} opacity={scan*.85}/>
-    <circle cx="607" cy="310" r={28+scan*25} fill="none" stroke={C.green} strokeWidth="5" opacity={scan}/>
-    <g transform={`translate(${partX} ${385-lift*55}) rotate(${-lift*7})`}>
-      <rect x="-65" y="-48" width="130" height="96" rx="12" fill="url(#kanban-metal)" stroke={pass?C.green:C.yellow} strokeWidth="7"/>
-      <path d="M-42 -15H42M-42 10H42" stroke={C.navy} strokeWidth="9" strokeLinecap="round"/>
-      {pass>.6&&<path d="M-22 0L-5 18L30 -22" fill="none" stroke={C.green} strokeWidth="10" strokeLinecap="round" strokeLinejoin="round"/>}
-    </g>
-    <rect x="755" y="200" width="155" height="155" rx="18" fill={C.navy} stroke={pass?C.green:C.steel} strokeWidth="7"/>
-    <circle cx="832" cy="255" r="23" fill={pass?C.green:scan?C.yellow:C.steel}/>
-    <text x="832" y="310" fill={C.ink} fontSize="19" fontWeight="900" textAnchor="middle">{pass?"PASS":scan?"SCANNING":"READY"}</text>
-    <path d="M50 560H910" stroke={C.green} strokeWidth="5" strokeDasharray="12 14" opacity={pass}/>
-  </svg>;
-};
-
 const KanbanLongStory:React.FC = () => {
-  const f=useCurrentFrame(); const {fps}=useVideoConfig(); const sec=f/fps;
+  const f=useCurrentFrame(); const sec=f/30;
   const section=sec<20?0:sec<47?1:sec<76?2:sec<114?3:sec<137?4:5;
   const start=[0,20,47,76,114,137][section], end=[20,47,76,114,137,148][section];
   const local=(sec-start)/(end-start); const progress=sec/148;
