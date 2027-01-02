@@ -16,6 +16,14 @@ export const RemotionRoot: React.FC = () => {
   return (
     <>
       <Composition
+        id="ORION-KANBAN-SYSTEM"
+        component={KanbanSystemVideo}
+        durationInFrames={KANBAN_DURATION}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
         id="ORION-FULL-NARRATIVE"
         component={FullNarrative}
         durationInFrames={TOTAL_FRAMES}
