@@ -1,4 +1,5 @@
 name: ORION Kanban Interactive Long Render
+# Full-duration composition: 148 seconds at 30 FPS.
 
 on:
   push:
