@@ -2,8 +2,6 @@ import React from "react";
 import {
   AbsoluteFill,
   Audio,
-  Composition,
-  Easing,
   interpolate,
   spring,
   staticFile,
